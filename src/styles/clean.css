@@ -3311,10 +3311,25 @@ textarea,
   color: #64748b;
 }
 .honors__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-  align-items: start;
+  display: block;
+  columns: 4;
+  column-gap: 12px;
+}
+.honors__grid > * {
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  page-break-inside: avoid;
+  margin: 0 0 12px;
+}
+@media (max-width: 1060px) {
+  .honors__grid {
+    columns: 3;
+  }
+}
+@media (max-width: 860px) {
+  .honors__grid {
+    columns: 2;
+  }
 }
 .honor-card {
   padding: 18px;
@@ -3518,7 +3533,7 @@ textarea,
     align-items: flex-start;
   }
   .honors__grid {
-    grid-template-columns: minmax(0, 1fr);
+    columns: 1;
   }
   .honor-card {
     padding: 16px;
