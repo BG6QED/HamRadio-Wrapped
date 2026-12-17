@@ -1394,21 +1394,23 @@ export function drawGlobeBase(env: SceneEnv, proj: GeoProjection, cx: number, cy
   const { ctx } = env;
   const path = geoPath(proj, ctx);
 
-  // Atmosphere
-  drawGlow(ctx, cx, cy, R * 1.55, '#4A8DDE', 0.16);
+  // Atmosphere — layered, airy glow so the globe sits softly on light backdrops
+  drawGlow(ctx, cx, cy, R * 1.62, '#60A5FA', 0.26);
+  drawGlow(ctx, cx, cy, R * 1.2, '#38BDF8', 0.14);
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, R + 10, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(14,165,233,0.18)';
-  ctx.lineWidth = 2.5;
+  ctx.arc(cx, cy, R + 11, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(96,165,250,0.38)';
+  ctx.lineWidth = 3;
   ctx.stroke();
   ctx.restore();
 
-  // Sphere fill
-  const sg = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.4, R * 0.1, cx, cy, R * 1.08);
-  sg.addColorStop(0, '#234570');
-  sg.addColorStop(0.55, '#102544');
-  sg.addColorStop(1, '#071123');
+  // Sphere fill — bright ocean blue with depth, matching the landscape renderer
+  const sg = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.4, R * 0.08, cx, cy, R * 1.06);
+  sg.addColorStop(0, '#93C5FD');
+  sg.addColorStop(0.38, '#3B82F6');
+  sg.addColorStop(0.74, '#1D4ED8');
+  sg.addColorStop(1, '#0B1E4B');
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -1423,21 +1425,38 @@ export function drawGlobeBase(env: SceneEnv, proj: GeoProjection, cx: number, cy
   ctx.clip();
   ctx.beginPath();
   path(geoGraticule10() as never);
-  ctx.strokeStyle = 'rgba(214,232,255,0.075)';
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = 'rgba(191,219,254,0.18)';
+  ctx.lineWidth = 1;
   ctx.stroke();
   ctx.beginPath();
   path(WORLD as never);
-  ctx.fillStyle = 'rgba(15,23,42,0.13)';
+  ctx.fillStyle = 'rgba(110,231,183,0.6)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(15,23,42,0.26)';
-  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = 'rgba(220,252,231,0.42)';
+  ctx.lineWidth = 1;
   ctx.stroke();
-  // terminator shade
+  // Soft, deterministic cloud bands drifting across the globe
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.399963;
+    const rr = 0.18 + 0.6 * (0.5 + 0.5 * Math.sin(i * 1.7 + 0.6));
+    ctx.beginPath();
+    ctx.ellipse(
+      cx + Math.cos(a) * R * rr,
+      cy + Math.sin(a) * R * rr * 0.82,
+      R * (0.15 + 0.13 * (0.5 + 0.5 * Math.cos(i * 2.3))),
+      R * (0.035 + 0.03 * (0.5 + 0.5 * Math.sin(i * 1.9))),
+      a * 0.5,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fill();
+  }
+  // Terminator shade — keep the lit side bright, soften only the far edge
   const shade = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-  shade.addColorStop(0, 'rgba(255,255,255,0.05)');
-  shade.addColorStop(0.5, 'rgba(0,0,0,0)');
-  shade.addColorStop(1, 'rgba(15,23,42,0.14)');
+  shade.addColorStop(0, 'rgba(255,255,255,0.06)');
+  shade.addColorStop(0.38, 'rgba(0,0,0,0)');
+  shade.addColorStop(1, 'rgba(2,6,23,0.5)');
   ctx.fillStyle = shade;
   ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
   ctx.restore();
@@ -1446,8 +1465,8 @@ export function drawGlobeBase(env: SceneEnv, proj: GeoProjection, cx: number, cy
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, R, Math.PI * 0.82, Math.PI * 1.68);
-  ctx.strokeStyle = 'rgba(157,211,255,0.44)';
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(191,219,254,0.72)';
+  ctx.lineWidth = 2.6;
   ctx.lineCap = 'round';
   ctx.stroke();
   ctx.restore();
