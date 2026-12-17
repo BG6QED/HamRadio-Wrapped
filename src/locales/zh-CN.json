@@ -556,7 +556,7 @@
       "zonesTitle": "CQ / ITU 分区",
       "cqZonesLabel": "CQ 分区",
       "ituZonesLabel": "ITU 分区",
-      "activationsTitle": "便携与远征",
+      "activationsTitle": "异地通联与远征",
       "activationsUnit": "次激活",
       "activationGrids": "个网格",
       "portableCalls": "{{count}} 个呼号 / 变体",
