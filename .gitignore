@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+*.local
+
+# Local workspace / editor artifacts
+.workbuddy/
+.wbapp_*.genie
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local screenshots / temporary scripts
+shots*/
+.tmp-*

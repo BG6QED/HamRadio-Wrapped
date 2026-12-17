@@ -1,0 +1,301 @@
+/**
+ * Core data contracts for Ham Radio Wrapped.
+ * Every input source (ADIF, ADX, Cabrillo, CSV, Wavelog) is normalised into
+ * NormalizedQSO; every statistic is derived from it in one pure pass.
+ */
+
+export type Lang = 'zh-CN' | 'en';
+export type TzMode = 'utc' | 'local';
+export type Orientation = 'portrait' | 'landscape';
+export type LogSource = 'file' | 'csv' | 'wavelog';
+
+export interface NormalizedQSO {
+  id: string;
+  call: string;
+  /** ISO 8601 calendar date, YYYY-MM-DD (UTC in ADI/ADX sources). */
+  qsoDate: string;
+  /** HHMMSS, UTC. Missing time is normalised to 000000. */
+  timeOn: string;
+  band?: string;
+  /** MHz. ADIF FREQ is already MHz; Wavelog API v2 Hz is converted on ingest. */
+  freq?: number;
+  mode: string;
+  submode?: string;
+  propMode?: string;
+  satName?: string;
+  /** ADIF CONTEST_ID or Cabrillo CONTEST header value, raw uppercase. */
+  contestId?: string;
+  gridsquare?: string;
+  myGridsquare?: string;
+  dxcc?: number;
+  /** Canonical English country name, or the raw value when unknown. */
+  country?: string;
+  lat?: number;
+  lon?: number;
+  myLat?: number;
+  myLon?: number;
+  /** Distance supplied by the logger, km. Only used when grids are unavailable. */
+  distanceKm?: number;
+  operator?: string;
+  stationCallsign?: string;
+  myCity?: string;
+  myCountry?: string;
+  cqZone?: number;
+  ituZone?: number;
+  qsl?: { lotwRcvd?: boolean; eqslRcvd?: boolean; qslRcvd?: boolean };
+  raw: Record<string, unknown>;
+}
+
+export interface ContactProfile {
+  call: string;
+  country?: string;
+  dxcc?: number;
+  totalCount: number;
+  firstDate: string;
+  lastDate: string;
+  monthsActive: number[];
+  bands: string[];
+  modes: string[];
+  longestGapDays: number;
+  specialDates: string[];
+  /** QSO count per calendar date, used by the relationship timeline renderer. */
+  dateCounts: Record<string, number>;
+}
+
+export interface Reunion {
+  call: string;
+  country?: string;
+  gapDays: number;
+  date: string;
+  previousDate: string;
+}
+
+export interface RelationGraph {
+  contacts: Map<string, ContactProfile>;
+  /** Calls heard for the first time inside this window. */
+  newFriends: string[];
+  /** Calls worked at least 3 times inside this window. */
+  oldFriends: string[];
+  /** Calls present in at least 6 distinct months inside this window. */
+  steadyCompanions: string[];
+  /** Consecutive contacts to the same call separated by more than 180 days. */
+  reunions: Reunion[];
+}
+
+export interface GeoPoint {
+  lat: number;
+  lon: number;
+}
+
+export interface FarthestContact {
+  call: string;
+  country?: string;
+  dxcc?: number;
+  distanceKm: number;
+  qsoDate: string;
+  grid?: string;
+  band?: string;
+  mode: string;
+  myPoint?: GeoPoint;
+  dxPoint?: GeoPoint;
+}
+
+export interface RarePropContact {
+  kind: 'EME' | 'TEP' | 'AS';
+  modeLabel: string;
+  count: number;
+  call: string;
+  country?: string;
+  qsoDate: string;
+  band?: string;
+  distanceKm?: number;
+}
+
+export interface SatelliteStat {
+  name: string;
+  count: number;
+  firstDate: string;
+  country?: string;
+  call: string;
+  noradId?: number;
+}
+
+/** Distinct station callsigns and operating grids used inside the window. */
+export interface StationCallStat {
+  call: string;
+  count: number;
+  grids: string[];
+}
+
+export interface GridStat {
+  grid: string;
+  count: number;
+}
+
+export interface ContestStat {
+  id: string;
+  count: number;
+  firstDate: string;
+  lastDate: string;
+}
+
+export interface SpecialMoment {
+  kind: 'newYear' | 'yearEnd' | 'hamDay' | 'holiday';
+  date: string;
+  qsoCount: number;
+  call: string;
+  country?: string;
+}
+
+export interface HeatCell {
+  date: string;
+  count: number;
+  /** Column, Monday = row 0. */
+  week: number;
+  /** 0..6, Monday..Sunday. */
+  weekday: number;
+  /** 0..11, for labels. */
+  month: number;
+}
+
+export interface HeatmapData {
+  cells: HeatCell[];
+  weekCount: number;
+  monthLabels: Array<{ month: number; week: number }>;
+  /** Layout may span two calendar years (e.g. a 12-month rolling window). */
+  startDate: string;
+  endDate: string;
+}
+
+export interface WrappedWindow {
+  kind: 'year' | 'custom';
+  year?: number;
+  anchorYear: number;
+  startMs: number;
+  endMs: number;
+  startDate: string;
+  endDate: string;
+  label: string;
+}
+
+export interface WrappedData {
+  operator?: string;
+  stationCall?: string;
+  myGrid?: string;
+  /** All callsigns used inside the window, most used first. */
+  stationCalls: StationCallStat[];
+  /** All MY_GRIDSQUARE values operated from inside the window. */
+  myGrids: GridStat[];
+  /** Distinct worked grid squares inside the window. */
+  workedGridCount: number;
+  /** Worked grid squares with QSO counts, most worked first. */
+  workedGrids: GridStat[];
+  /** DXCC entities worked for the first time inside the window. */
+  newDxccCount: number;
+  window: WrappedWindow;
+  totalQso: number;
+  uniqueCalls: number;
+  dxccCount: number;
+  countryCount: number;
+  bandCount: number;
+  modeCount: number;
+  bands: Array<{ name: string; count: number }>;
+  modes: Array<{ name: string; count: number }>;
+  months: number[];
+  hours: number[];
+  peakHour: number;
+  peakHourCount: number;
+  firstQso: NormalizedQSO;
+  lastQso: NormalizedQSO;
+  activeDays: number;
+  longestStreak: number;
+  busiestDay: { date: string; count: number };
+  dailyCounts: Array<{ date: string; count: number }>;
+  heatmap: HeatmapData;
+  relation: RelationGraph;
+  oldFriends: string[];
+  steadyCompanions: string[];
+  newFriends: string[];
+  reunions: Reunion[];
+  farthest?: FarthestContact;
+  /** Farthest contact per band (only bands with at least one distance). */
+  farthestByBand: Array<{
+    band: string;
+    distanceKm: number;
+    call: string;
+    country?: string;
+    qsoDate: string;
+    mode: string;
+  }>;
+  /** Farthest new friend when distance data exists, otherwise a representative new call. */
+  newFriendHighlight?: {
+    call: string;
+    country?: string;
+    dxcc?: number;
+    qsoDate: string;
+    distanceKm?: number;
+  };
+  /** Distinct map endpoints (one per new friend with usable coordinates). */
+  newFriendPoints: Array<{ call: string; lat: number; lon: number; country?: string }>;
+  rareProps: RarePropContact[];
+  satellites: SatelliteStat[];
+  satelliteQsoCount: number;
+  /** Distinct worked grid squares via satellite (VUCC satellite style). */
+  satelliteGrids: string[];
+  satelliteGridCount: number;
+  satelliteDxccCount: number;
+  /** Contests identified from CONTEST_ID or Cabrillo headers. */
+  contests: ContestStat[];
+  contestQsoCount: number;
+  specialMoment?: SpecialMoment;
+  yearOverYear?: { prevYear: number; prevTotal: number; delta: number };
+  lowVolume: boolean;
+  bestBand?: { name: string; count: number };
+  topFriend?: ContactProfile;
+  tzMode: TzMode;
+  /** Smallest UTC offset magnitude in hours for boundary hint. */
+  localOffsetHours: number;
+}
+
+export interface AwardImage {
+  id: string;
+  name: string;
+  bitmap: ImageBitmap;
+  width: number;
+  height: number;
+  /** undefined / 0 means "all years"; otherwise only shown for that anchor year. */
+  year?: number;
+  captionZh?: string;
+  captionEn?: string;
+}
+
+export interface ParseNotice {
+  key: string;
+  params?: Record<string, unknown>;
+}
+
+export interface ParsedLog {
+  qsos: NormalizedQSO[];
+  format: 'adi' | 'adx' | 'cabrillo' | 'csv';
+  headers?: string[];
+  warnings: string[];
+  /** i18n keys translated by the UI (data layer never hardcodes user-facing copy). */
+  notices?: ParseNotice[];
+  meta?: { callsign?: string; contest?: string; contestRecognised?: boolean };
+}
+
+export interface WavelogConfig {
+  baseUrl: string;
+  apiKey: string;
+  version: 'v1' | 'v2';
+  stationId?: string;
+  /** v1 station profiles to pull in one go; falls back to stationId. */
+  stationIds?: string[];
+}
+
+export interface WavelogStation {
+  id: string;
+  name: string;
+  callsign: string;
+  grid?: string;
+}

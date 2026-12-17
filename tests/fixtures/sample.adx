@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ADX>
+  <HEADER>
+    <ADIF_VER>3.1.0</ADIF_VER>
+    <PROGRAMID>HamWrappedFixture</PROGRAMID>
+  </HEADER>
+  <RECORDS>
+    <RECORD>
+      <CALL>DL1ABC</CALL>
+      <QSO_DATE>20240601</QSO_DATE>
+      <TIME_ON>120000</TIME_ON>
+      <BAND>20M</BAND>
+      <MODE>FT8</MODE>
+      <FREQ>14.074</FREQ>
+      <GRIDSQUARE>JO31</GRIDSQUARE>
+      <COUNTRY>Germany</COUNTRY>
+      <DXCC>230</DXCC>
+    </RECORD>
+    <RECORD>
+      <CALL>JA1ABC</CALL>
+      <QSO_DATE>20240715</QSO_DATE>
+      <TIME_ON>093000</TIME_ON>
+      <BAND>20M</BAND>
+      <MODE>FT8</MODE>
+      <GRIDSQUARE>PM95WR</GRIDSQUARE>
+      <COUNTRY>Japan</COUNTRY>
+      <DXCC>339</DXCC>
+    </RECORD>
+    <RECORD>
+      <CALL>VK2ABC</CALL>
+      <QSO_DATE>20240920</QSO_DATE>
+      <TIME_ON>063000</TIME_ON>
+      <BAND>15M</BAND>
+      <MODE>SSB</MODE>
+      <GRIDSQUARE>QF56</GRIDSQUARE>
+      <COUNTRY>Australia</COUNTRY>
+      <DXCC>150</DXCC>
+      <PROP_MODE>SAT</PROP_MODE>
+      <SAT_NAME>QO-100</SAT_NAME>
+    </RECORD>
+  </RECORDS>
+</ADX>

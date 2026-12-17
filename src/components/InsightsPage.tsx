@@ -1,0 +1,680 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useT } from '../hooks/useT';
+import { useAppStore } from '../store/appStore';
+import {
+  buildHeatmap,
+  makeYearWindow,
+  qsoCalendarDate,
+  type WrappedComputeOptions,
+} from '../lib/stats';
+import {
+  formatDate,
+  formatInt,
+  formatMonthName,
+  formatMonthShort,
+  periodLabel,
+  sanitizeFilename,
+  slugCall,
+} from '../lib/format';
+import { localizeCountry } from '../lib/countries';
+import { downloadBlob } from '../lib/download';
+import { heatLevel, renderHeatmapPng } from '../lib/heatmapPng';
+import type { NormalizedQSO } from '../types';
+import { Icon } from './icons';
+import { Select } from './Select';
+
+interface HoverTip {
+  date: string;
+  count: number;
+  x: number;
+  y: number;
+}
+
+const MAX_DAY_ITEMS = 14;
+
+export function InsightsPage() {
+  const { t, lang } = useT();
+  const allQsos = useAppStore((s) => s.allQsos);
+  const years = useAppStore((s) => s.years);
+  const data = useAppStore((s) => s.data);
+  const displayTz = useAppStore((s) => s.displayTz);
+  const localYearBucket = useAppStore((s) => s.localYearBucket);
+  const setLang = useAppStore((s) => s.setLang);
+  const navigate = useAppStore((s) => s.navigate);
+  const notify = useAppStore((s) => s.notify);
+
+  const [year, setYear] = useState<number>(() => data?.window.anchorYear ?? years[0] ?? new Date().getFullYear());
+  const [band, setBand] = useState('all');
+  const [mode, setMode] = useState('all');
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [hover, setHover] = useState<HoverTip | null>(null);
+  const [pngBusy, setPngBusy] = useState(false);
+  const gridScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const tzOpts = useMemo<WrappedComputeOptions>(
+    () => ({ tzMode: displayTz, localYearBucket }),
+    [displayTz, localYearBucket],
+  );
+  const hasLog = allQsos.length > 0;
+
+  // Keep the local year filter valid when a different log is loaded.
+  useEffect(() => {
+    if (years.length && !years.includes(year)) {
+      setYear(years[0]);
+      setBand('all');
+      setMode('all');
+      setSelectedDate(null);
+    }
+  }, [years, year]);
+
+  // Dismiss the floating tooltip when the page scrolls.
+  useEffect(() => {
+    if (!hover) return;
+    const clear = () => setHover(null);
+    window.addEventListener('scroll', clear, true);
+    return () => window.removeEventListener('scroll', clear, true);
+  }, [hover]);
+
+  const yearQsos = useMemo(() => {
+    if (!hasLog) return [] as NormalizedQSO[];
+    const w = makeYearWindow(year);
+    return allQsos.filter((q) => {
+      const d = qsoCalendarDate(q, tzOpts);
+      return d >= w.startDate && d <= w.endDate;
+    });
+  }, [allQsos, hasLog, year, tzOpts]);
+
+  const bandOptions = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const q of yearQsos) if (q.band) m.set(q.band, (m.get(q.band) || 0) + 1);
+    return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+  }, [yearQsos]);
+
+  const modeOptions = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const q of yearQsos) {
+      const name = q.mode && q.mode !== 'UNKNOWN' ? q.mode : undefined;
+      if (name) m.set(name, (m.get(name) || 0) + 1);
+    }
+    return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+  }, [yearQsos]);
+
+  const effectiveBand = band !== 'all' && bandOptions.some((b) => b.name === band) ? band : 'all';
+  const effectiveMode = mode !== 'all' && modeOptions.some((m) => m.name === mode) ? mode : 'all';
+  const filtersActive = effectiveBand !== 'all' || effectiveMode !== 'all';
+
+  const filtered = useMemo(
+    () =>
+      yearQsos.filter(
+        (q) =>
+          (effectiveBand === 'all' || q.band === effectiveBand) &&
+          (effectiveMode === 'all' || (q.mode === effectiveMode && q.mode !== 'UNKNOWN')),
+      ),
+    [yearQsos, effectiveBand, effectiveMode],
+  );
+
+  const derived = useMemo(() => {
+    const daily = new Map<string, number>();
+    const calls = new Map<string, { count: number; country?: string }>();
+    const bandCounts = new Map<string, number>();
+    const modeCounts = new Map<string, number>();
+    const months = new Array<number>(12).fill(0);
+    const entities = new Set<string>();
+    const qsoByDate = new Map<string, NormalizedQSO[]>();
+
+    for (const q of filtered) {
+      const d = qsoCalendarDate(q, tzOpts);
+      daily.set(d, (daily.get(d) || 0) + 1);
+      const c = calls.get(q.call);
+      if (c) {
+        c.count++;
+        if (!c.country && q.country) c.country = q.country;
+      } else {
+        calls.set(q.call, { count: 1, country: q.country });
+      }
+      if (q.band) bandCounts.set(q.band, (bandCounts.get(q.band) || 0) + 1);
+      if (q.mode && q.mode !== 'UNKNOWN') modeCounts.set(q.mode, (modeCounts.get(q.mode) || 0) + 1);
+      const monthIdx = Number(d.slice(5, 7)) - 1;
+      if (monthIdx >= 0 && monthIdx < 12) months[monthIdx]++;
+      if (q.dxcc) entities.add(`d${q.dxcc}`);
+      else if (q.country) entities.add(`c${q.country}`);
+      const arr = qsoByDate.get(d);
+      if (arr) arr.push(q);
+      else qsoByDate.set(d, [q]);
+    }
+
+    let busiest: { date: string; count: number } | null = null;
+    let maxDay = 0;
+    for (const [date, count] of daily) {
+      if (count > maxDay) maxDay = count;
+      if (!busiest || count > busiest.count) busiest = { date, count };
+    }
+
+    const bandStats = [...bandCounts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+    const modeStats = [...modeCounts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+    const friends = [...calls.entries()]
+      .map(([call, info]) => ({ call, count: info.count, country: info.country }))
+      .sort((a, b) => b.count - a.count);
+    const heatmap = buildHeatmap(daily, `${year}-01-01`, `${year}-12-31`);
+
+    return { daily, calls, bandStats, modeStats, months, entities, qsoByDate, busiest, maxDay, friends, heatmap };
+  }, [filtered, year, tzOpts]);
+
+  const selected = selectedDate ?? derived.busiest?.date ?? null;
+  const selectedCount = selected ? derived.daily.get(selected) || 0 : 0;
+  const selectedQsos = useMemo(() => {
+    if (!selected) return [] as NormalizedQSO[];
+    const list = derived.qsoByDate.get(selected) || [];
+    return [...list].sort((a, b) => (a.timeOn || '').localeCompare(b.timeOn || ''));
+  }, [selected, derived]);
+
+  const weekdays = useMemo(() => t('insights.weekdays').split(','), [t]);
+
+  const resetFilters = () => {
+    setBand('all');
+    setMode('all');
+    setSelectedDate(null);
+  };
+
+  const onYearChange = (value: string) => {
+    const y = Number(value);
+    if (!Number.isFinite(y)) return;
+    setYear(y);
+    setBand('all');
+    setMode('all');
+    setSelectedDate(null);
+    setHover(null);
+    if (gridScrollRef.current) gridScrollRef.current.scrollLeft = 0;
+  };
+
+  const exportPng = async () => {
+    if (pngBusy || !filtered.length) return;
+    setPngBusy(true);
+    try {
+      const filterNote = [
+        effectiveBand !== 'all' ? effectiveBand : null,
+        effectiveMode !== 'all' ? effectiveMode : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const blob = await renderHeatmapPng({
+        heatmap: derived.heatmap,
+        year,
+        maxCount: derived.maxDay,
+        lang,
+        summary: {
+          total: filtered.length,
+          days: derived.daily.size,
+          calls: derived.calls.size,
+          entities: derived.entities.size,
+        },
+        bands: derived.bandStats,
+        modes: derived.modeStats,
+        months: derived.months,
+        filterNote: filterNote || undefined,
+      });
+      const raw = slugCall(data?.operator || data?.stationCall || '');
+      const call = raw && raw !== 'HAM-WRAPPED' ? raw : 'ham-wrapped';
+      const name = sanitizeFilename(`${call}_heatmap_${year}.png`);
+      downloadBlob(blob, name);
+      notify('success', 'insights.exportPngDone', { name });
+    } catch (err) {
+      notify('error', 'player.exportFailed', { reason: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setPngBusy(false);
+    }
+  };
+
+  const activeWindowLabel = data?.window ? periodLabel(data.window, lang) : '';
+
+  // ---- Derived presentation helpers ----
+  const peakMonth = derived.months.reduce((best, v, i, arr) => (v > arr[best] ? i : best), 0);
+  const maxMonth = Math.max(1, ...derived.months);
+  const topBands = derived.bandStats.slice(0, 9);
+  const topModes = derived.modeStats.slice(0, 8);
+  const topFriends = derived.friends.slice(0, 10);
+  const maxBand = Math.max(1, ...topBands.map((b) => b.count));
+  const maxMode = Math.max(1, ...topModes.map((m) => m.count));
+  const heat = derived.heatmap;
+
+  return (
+    <div className="insights">
+      <header className="insights__top">
+        <a
+          className="brand brand--insights"
+          href="#/"
+          onClick={(e) => {
+            e.preventDefault();
+            navigate('home');
+          }}
+        >
+          <span className="brand__mark" aria-hidden="true">
+            <span className="brand__pulse" />
+          </span>
+          <span className="brand__text">
+            <span className="brand__name">{t('brand.name')}</span>
+            <span className="brand__latin">{t('brand.latin')}</span>
+          </span>
+        </a>
+        <div className="insights__top-right">
+          <span className="pill pill--privacy">
+            <Icon name="shield" size={13} />
+            {t('common.localOnly')}
+          </span>
+          <div className="lang-toggle lang-toggle--sm" role="group" aria-label={t('nav.lang')}>
+            <button type="button" className={lang === 'zh-CN' ? 'is-active' : ''} onClick={() => setLang('zh-CN')}>
+              中文
+            </button>
+            <button type="button" className={lang === 'en' ? 'is-active' : ''} onClick={() => setLang('en')}>
+              EN
+            </button>
+          </div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('wrapped')}>
+            <Icon name="arrowLeft" size={15} />
+            {t('insights.backToWrapped')}
+          </button>
+        </div>
+      </header>
+
+      <main className="insights__main">
+        <section className="insights__hero">
+          <div>
+            <div className="eyebrow">
+              <span className="eyebrow__line" />
+              {t('insights.eyebrow')}
+            </div>
+            <h1 className="insights__title">{t('insights.title')}</h1>
+            <p className="insights__lead">{t('insights.lead')}</p>
+          </div>
+          <div className="insights__hero-actions">
+            <button type="button" className="btn btn-primary" onClick={() => navigate('wrapped')}>
+              <Icon name="play" size={16} />
+              {t('insights.backToWrapped')}
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => navigate('home')}>
+              {t('insights.backHome')}
+            </button>
+          </div>
+        </section>
+
+        {!hasLog ? (
+          <section className="panel insights-empty">
+            <div className="insights-empty__mark" aria-hidden="true">
+              <Icon name="layers" size={28} />
+            </div>
+            <h3>{t('insights.noLog')}</h3>
+            <div className="insights-empty__actions">
+              <button type="button" className="btn btn-primary" onClick={() => navigate('home')}>
+                <Icon name="upload" size={16} />
+                {t('landing.uploadCta')}
+              </button>
+            </div>
+          </section>
+        ) : (
+          <>
+            {/* ---------- Filters ---------- */}
+            <section className="panel insights-filters">
+              <label className="field field--tight">
+                <span className="field__label">{t('insights.filterYear')}</span>
+                <Select
+                  className="input select select--sm"
+                  value={String(year)}
+                  onChange={(v) => onYearChange(v)}
+                  options={years.map((y) => ({ value: String(y), label: String(y) }))}
+                />
+              </label>
+              <label className="field field--tight">
+                <span className="field__label">{t('insights.filterBand')}</span>
+                <Select
+                  className="input select select--sm"
+                  value={effectiveBand}
+                  onChange={(v) => {
+                    setBand(v);
+                    setSelectedDate(null);
+                  }}
+                  options={[
+                    { value: 'all', label: t('insights.allBands') },
+                    ...bandOptions.map((b) => ({
+                      value: b.name,
+                      label: `${b.name} · ${formatInt(lang, b.count)}`,
+                    })),
+                  ]}
+                />
+              </label>
+              <label className="field field--tight">
+                <span className="field__label">{t('insights.filterMode')}</span>
+                <Select
+                  className="input select select--sm"
+                  value={effectiveMode}
+                  onChange={(v) => {
+                    setMode(v);
+                    setSelectedDate(null);
+                  }}
+                  options={[
+                    { value: 'all', label: t('insights.allModes') },
+                    ...modeOptions.map((m) => ({
+                      value: m.name,
+                      label: `${m.name} · ${formatInt(lang, m.count)}`,
+                    })),
+                  ]}
+                />
+              </label>
+              <div className="insights-filters__meta">
+                <span className="pill pill--soft">
+                  {t('insights.activeWindow')}: {activeWindowLabel}
+                </span>
+                {filtersActive && (
+                  <>
+                    <span className="pill pill--amber">{t('insights.filteredBadge')}</span>
+                    <button type="button" className="btn btn-quiet btn-xs" onClick={resetFilters}>
+                      {t('insights.resetFilters')}
+                    </button>
+                  </>
+                )}
+              </div>
+            </section>
+
+            {filtered.length === 0 ? (
+              <section className="panel insights-empty">
+                <div className="insights-empty__mark" aria-hidden="true">
+                  <Icon name="sparkle" size={26} />
+                </div>
+                <h3>{t('insights.emptyFilter')}</h3>
+                <button type="button" className="btn btn-primary" onClick={resetFilters}>
+                  {t('insights.resetFilters')}
+                </button>
+              </section>
+            ) : (
+              <>
+                {/* ---------- Summary ---------- */}
+                <section className="insights-stats">
+                  <div className="stat-card">
+                    <span className="stat-card__value">{formatInt(lang, filtered.length)}</span>
+                    <span className="stat-card__label">{t('insights.summaryQso')}</span>
+                  </div>
+                  <div className="stat-card">
+                    <span className="stat-card__value">{formatInt(lang, derived.daily.size)}</span>
+                    <span className="stat-card__label">{t('insights.summaryDays')}</span>
+                  </div>
+                  <div className="stat-card">
+                    <span className="stat-card__value">{formatInt(lang, derived.calls.size)}</span>
+                    <span className="stat-card__label">{t('insights.summaryCalls')}</span>
+                  </div>
+                  <div className="stat-card">
+                    <span className="stat-card__value">{formatInt(lang, derived.entities.size)}</span>
+                    <span className="stat-card__label">{t('insights.summaryEntities')}</span>
+                  </div>
+                </section>
+
+                {/* ---------- Heatmap + selected day ---------- */}
+                <section className="insights-grid">
+                  <div className="panel heat-card">
+                    <div className="panel__head">
+                      <div>
+                        <div className="section-label">{t('scenes.heatmap.label')}</div>
+                        <h2 className="panel__title">{t('insights.heatmapTitle')}</h2>
+                        <p className="panel__lead">{t('insights.heatmapHint')}</p>
+                      </div>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => void exportPng()} disabled={pngBusy}>
+                        {pngBusy ? <span className="spinner spinner--sm" /> : <Icon name="download" size={15} />}
+                        {t('insights.exportPng')}
+                      </button>
+                    </div>
+
+                    <div className="heatmap">
+                      <div className="heatmap__weekdays" aria-hidden="true">
+                        {weekdays.map((w, i) => (
+                          <span key={i}>{i === 0 || i === 2 || i === 4 ? w : ''}</span>
+                        ))}
+                      </div>
+                      <div className="heatmap__scroll" ref={gridScrollRef}>
+                        <div
+                          className="heatmap__inner"
+                          style={{ minWidth: `${Math.max(620, heat.weekCount * 16)}px` }}
+                        >
+                          <div
+                            className="heatmap__months"
+                            style={{ gridTemplateColumns: `repeat(${heat.weekCount}, minmax(0, 1fr))` }}
+                            aria-hidden="true"
+                          >
+                            {heat.monthLabels.map((m) => (
+                              <span key={`${m.month}-${m.week}`} style={{ gridColumn: m.week + 1 }}>
+                                {formatMonthShort(lang, m.month)}
+                              </span>
+                            ))}
+                          </div>
+                          <div
+                            className="heatmap__grid"
+                            style={{ gridTemplateColumns: `repeat(${heat.weekCount}, minmax(0, 1fr))` }}
+                            role="grid"
+                            aria-label={t('insights.heatmapTitle')}
+                          >
+                            {heat.cells.map((c) => {
+                              const level = heatLevel(c.count, derived.maxDay);
+                              const isSel = selected === c.date;
+                              return (
+                                <button
+                                  key={c.date}
+                                  type="button"
+                                  role="gridcell"
+                                  className={`hm-cell hm-cell--l${level} ${isSel ? 'is-selected' : ''} ${c.count > 0 ? 'has-qso' : ''}`}
+                                  style={{ gridColumn: c.week + 1, gridRow: c.weekday + 1 }}
+                                  aria-label={`${formatDate(c.date, lang, 'long')} · ${t('insights.dayQsoCount', { count: c.count })}`}
+                                  aria-pressed={isSel}
+                                  onClick={() => setSelectedDate(c.date)}
+                                  onMouseEnter={(e) => setHover({ date: c.date, count: c.count, x: e.clientX, y: e.clientY })}
+                                  onMouseMove={(e) =>
+                                    setHover((h) => (h ? { ...h, x: e.clientX, y: e.clientY } : h))
+                                  }
+                                  onMouseLeave={() => setHover(null)}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="heat-card__foot">
+                      <div className="heat-legend" aria-hidden="true">
+                        <span>{t('insights.legendLess')}</span>
+                        {[0, 1, 2, 3, 4, 5].map((l) => (
+                          <i key={l} className={`hm-swatch hm-cell--l${l}`} />
+                        ))}
+                        <span>{t('insights.legendMore')}</span>
+                      </div>
+                      <div className="heat-card__peak">
+                        {t('insights.peakMonth')}:{' '}
+                        <strong>
+                          {t('insights.peakMonthValue', {
+                            month: formatMonthName(lang, peakMonth),
+                            count: formatInt(lang, derived.months[peakMonth]),
+                          })}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <aside className="panel day-card" aria-live="polite">
+                    <div className="section-label">{t('insights.selectedDay')}</div>
+                    {selected ? (
+                      <>
+                        <div className="day-card__date">{formatDate(selected, lang, 'long')}</div>
+                        {selectedCount > 0 ? (
+                          <>
+                            <div className="day-card__count">
+                              <strong>{formatInt(lang, selectedCount)}</strong>
+                              <span>{t('common.qso')}</span>
+                            </div>
+                            <p className="day-card__lead">{t('insights.dayPartners')}</p>
+                            <ul className="day-list">
+                              {selectedQsos.slice(0, MAX_DAY_ITEMS).map((q) => {
+                                const country = localizeCountry(q.country, lang);
+                                const time = q.timeOn && q.timeOn !== '000000' ? `${q.timeOn.slice(0, 2)}:${q.timeOn.slice(2, 4)}` : null;
+                                return (
+                                  <li key={q.id} className="day-row">
+                                    <span className="day-row__time">{time ?? '--:--'}</span>
+                                    <span className="day-row__call">{q.call}</span>
+                                    <span className="day-row__country">{country || t('common.unknownPlace')}</span>
+                                    <span className="day-row__tags">
+                                      {q.band ? <em>{q.band}</em> : null}
+                                      {q.mode && q.mode !== 'UNKNOWN' ? <em>{q.mode}</em> : null}
+                                    </span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                            {selectedQsos.length > MAX_DAY_ITEMS && (
+                              <p className="day-card__more">
+                                {t('insights.andMore', { count: selectedQsos.length - MAX_DAY_ITEMS })}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <div className="day-card__quiet">
+                            <div className="day-card__quiet-mark" aria-hidden="true">
+                              <Icon name="clock" size={22} />
+                            </div>
+                            <h3>{t('insights.dayEmptyTitle')}</h3>
+                            <p>{t('insights.dayEmptyBody')}</p>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <p className="panel__lead">{t('insights.selectDayHint')}</p>
+                    )}
+                  </aside>
+                </section>
+
+                {/* ---------- Analytics ---------- */}
+                <section className="insights-analytics">
+                  <div className="panel mini-panel">
+                    <div className="panel__head panel__head--compact">
+                      <h3 className="panel__title panel__title--sm">{t('insights.bandTitle')}</h3>
+                      <span className="count-pill">{t('insights.bandCount', { count: derived.bandStats.length })}</span>
+                    </div>
+                    <div className="bar-list">
+                      {topBands.map((b) => (
+                        <div key={b.name} className="bar-row" title={`${b.name} · ${t('insights.times', { count: b.count })}`}>
+                          <span className="bar-row__name">{b.name}</span>
+                          <span className="bar-row__track">
+                            <span
+                              className="bar-row__fill bar-row__fill--amber"
+                              style={{ width: `${Math.max(4, (b.count / maxBand) * 100)}%` }}
+                            />
+                          </span>
+                          <span className="bar-row__count">{formatInt(lang, b.count)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="panel mini-panel">
+                    <div className="panel__head panel__head--compact">
+                      <h3 className="panel__title panel__title--sm">{t('insights.modeTitle')}</h3>
+                      <span className="count-pill">{t('insights.modeCount', { count: derived.modeStats.length })}</span>
+                    </div>
+                    <div className="bar-list">
+                      {topModes.map((m) => (
+                        <div key={m.name} className="bar-row" title={`${m.name} · ${t('insights.times', { count: m.count })}`}>
+                          <span className="bar-row__name">{m.name}</span>
+                          <span className="bar-row__track">
+                            <span
+                              className="bar-row__fill bar-row__fill--cyan"
+                              style={{ width: `${Math.max(4, (m.count / maxMode) * 100)}%` }}
+                            />
+                          </span>
+                          <span className="bar-row__count">{formatInt(lang, m.count)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="panel mini-panel">
+                    <div className="panel__head panel__head--compact">
+                      <h3 className="panel__title panel__title--sm">{t('insights.monthTitle')}</h3>
+                      <span className="count-pill">
+                        {t('insights.peakMonthValue', {
+                          month: formatMonthName(lang, peakMonth),
+                          count: formatInt(lang, derived.months[peakMonth]),
+                        })}
+                      </span>
+                    </div>
+                    <div className="month-bars">
+                      {derived.months.map((v, i) => (
+                        <div
+                          key={i}
+                          className={`month-bar ${i === peakMonth ? 'is-peak' : ''} ${v === 0 ? 'is-empty' : ''}`}
+                          title={`${formatMonthName(lang, i)} · ${t('insights.times', { count: v })}`}
+                        >
+                          <span className="month-bar__value">{v > 0 ? formatInt(lang, v) : ''}</span>
+                          <span className="month-bar__track">
+                            <span
+                              className="month-bar__fill"
+                              style={{ height: `${v > 0 ? Math.max(5, Math.pow(v / maxMonth, 0.72) * 100) : 0}%` }}
+                            />
+                          </span>
+                          <span className="month-bar__label">{i + 1}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                {/* ---------- Top friends ---------- */}
+                <section className="panel friends-card">
+                  <div className="panel__head panel__head--compact">
+                    <h3 className="panel__title panel__title--sm">{t('insights.topFriendsTitle')}</h3>
+                    <span className="count-pill">{formatInt(lang, derived.calls.size)}</span>
+                  </div>
+                  {topFriends.length === 0 ? (
+                    <p className="panel__lead">{t('insights.topFriendsEmpty')}</p>
+                  ) : (
+                    <div className="friends-grid">
+                      {topFriends.map((f, i) => {
+                        const country = localizeCountry(f.country, lang);
+                        return (
+                          <div key={f.call} className={`friend-chip ${i === 0 ? 'is-top' : ''}`}>
+                            <span className="friend-chip__rank">{String(i + 1).padStart(2, '0')}</span>
+                            <div className="friend-chip__main">
+                              <span className="friend-chip__call">{f.call}</span>
+                              <span className="friend-chip__country">{country || t('common.unknownPlace')}</span>
+                            </div>
+                            <span className="friend-chip__count">{t('insights.times', { count: f.count })}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+          </>
+        )}
+      </main>
+
+      <footer className="insights__foot">
+        <span>{t('brand.latin')}</span>
+        <span>{t('landing.footerNote')}</span>
+      </footer>
+
+      {hover && (
+        <div
+          className="hm-tip"
+          style={{
+            left: Math.min(hover.x + 14, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 200),
+            top: Math.max(8, hover.y - 52),
+          }}
+          role="tooltip"
+        >
+          <strong>{formatDate(hover.date, lang, 'weekday')}</strong>
+          <span>{t('insights.dayQsoCount', { count: hover.count })}</span>
+        </div>
+      )}
+    </div>
+  );
+}

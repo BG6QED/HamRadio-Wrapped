@@ -1,0 +1,330 @@
+import { create } from 'zustand';
+import i18n, { detectLang } from '../lib/i18n';
+import type {
+  AwardImage,
+  Lang,
+  LogSource,
+  NormalizedQSO,
+  Orientation,
+  ParseNotice,
+  TzMode,
+  WrappedData,
+  WrappedWindow,
+} from '../types';
+import {
+  chooseDefaultYear,
+  computeWrapped,
+  filterQsosInWindow,
+  getLogYears,
+  makeCustomWindow,
+  makeYearWindow,
+} from '../lib/stats';
+import { clearWavelogSession } from '../lib/wavelog';
+
+export type Route = 'home' | 'wrapped' | 'insights';
+export type NoticeType = 'info' | 'success' | 'error';
+
+export interface Notice {
+  id: number;
+  type: NoticeType;
+  key: string;
+  params?: Record<string, unknown>;
+}
+
+export interface AwardPatch {
+  year?: number | null;
+  captionZh?: string;
+  captionEn?: string;
+}
+
+interface AcceptLogOptions {
+  source: LogSource;
+  name: string;
+  notices?: ParseNotice[];
+  preferredYear?: number;
+}
+
+interface AppState {
+  booted: boolean;
+  bootError: string | null;
+  route: Route;
+  lang: Lang;
+  displayTz: TzMode;
+  localYearBucket: boolean;
+  orientation: Orientation;
+
+  allQsos: NormalizedQSO[];
+  source: LogSource;
+  logName: string;
+  years: number[];
+  selectedYear: number | null;
+  wrappedWindow: WrappedWindow | null;
+  data: WrappedData | null;
+  logNotices: ParseNotice[];
+
+  awards: AwardImage[];
+  awardsDialogOpen: boolean;
+  awardsDialogMode: 'landing' | 'player';
+  pendingSceneId: string | null;
+  awardsVersion: number;
+
+  notice: Notice | null;
+
+  bootstrap: () => Promise<void>;
+  setRoute: (route: Route) => void;
+  navigate: (route: Route) => void;
+  setLang: (lang: Lang) => void;
+  setDisplayTz: (mode: TzMode) => void;
+  setLocalYearBucket: (value: boolean) => void;
+  setOrientation: (value: Orientation) => void;
+
+  acceptLog: (qsos: NormalizedQSO[], opts: AcceptLogOptions) => number | null;
+  selectYear: (year: number) => boolean;
+  applyCustomWindow: (startDate: string, endDate: string) => boolean;
+  backToYear: () => void;
+
+  addAwards: (items: AwardImage[]) => void;
+  removeAward: (id: string) => void;
+  updateAward: (id: string, patch: AwardPatch) => void;
+  openAwardsDialog: (mode: 'landing' | 'player') => void;
+  closeAwardsDialog: (jumpToAwards?: boolean) => void;
+  consumePendingScene: () => void;
+
+  notify: (type: NoticeType, key: string, params?: Record<string, unknown>) => void;
+  clearNotice: () => void;
+}
+
+function routeFromHash(hash = window.location.hash): Route {
+  if (hash.startsWith('#/wrapped')) return 'wrapped';
+  if (hash.startsWith('#/insights')) return 'insights';
+  return 'home';
+}
+
+function hashForRoute(route: Route): string {
+  if (route === 'wrapped') return '#/wrapped';
+  if (route === 'insights') return '#/insights';
+  return '#/';
+}
+
+const initialTz: TzMode = 'utc';
+const initialOrientation: Orientation =
+  typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches ? 'landscape' : 'portrait';
+
+export const useAppStore = create<AppState>((set, get) => {
+  /** Recomputes the current window with optional timezone overrides. */
+  const recompute = (
+    window: WrappedWindow | null,
+    opts?: { tzMode?: TzMode; localYearBucket?: boolean },
+  ): WrappedData | null => {
+    const s = get();
+    if (!window) return null;
+    const tzMode = opts?.tzMode ?? s.displayTz;
+    const localYearBucket = opts?.localYearBucket ?? s.localYearBucket;
+    if (!filterQsosInWindow(s.allQsos, window, { tzMode, localYearBucket }).length) return null;
+    return computeWrapped(s.allQsos, window, { tzMode, localYearBucket });
+  };
+
+  return {
+    booted: false,
+    bootError: null,
+    route: typeof window !== 'undefined' ? routeFromHash() : 'home',
+    lang: detectLang(),
+    displayTz: initialTz,
+    localYearBucket: false,
+    orientation: initialOrientation,
+
+    allQsos: [],
+    source: 'file',
+    logName: '',
+    years: [],
+    selectedYear: null,
+    wrappedWindow: null,
+    data: null,
+    logNotices: [],
+
+    awards: [],
+    awardsDialogOpen: false,
+    awardsDialogMode: 'landing',
+    pendingSceneId: null,
+    awardsVersion: 0,
+
+    notice: null,
+
+    bootstrap: async () => {
+      if (get().booted) return;
+      set({ booted: true, bootError: null });
+    },
+
+    setRoute: (route) => set({ route }),
+
+    navigate: (route) => {
+      const hash = hashForRoute(route);
+      if (window.location.hash !== hash) window.location.hash = hash;
+      set({ route });
+    },
+
+    setLang: (lang) => {
+      i18n.changeLanguage(lang);
+      try {
+        localStorage.setItem('hw:lang', lang);
+      } catch {
+        // non-essential preference
+      }
+      set({ lang });
+    },
+
+    setDisplayTz: (mode) => {
+      const s = get();
+      if (mode === s.displayTz) return;
+      const data = recompute(s.wrappedWindow, { tzMode: mode });
+      if (!data) {
+        s.notify('error', 'inputs.windowEmpty');
+        return;
+      }
+      set({ displayTz: mode, data });
+    },
+
+    setLocalYearBucket: (value) => {
+      const s = get();
+      if (value === s.localYearBucket) return;
+      const data = recompute(s.wrappedWindow, { localYearBucket: value });
+      if (!data) {
+        s.notify('error', 'inputs.windowEmpty');
+        return;
+      }
+      set({ localYearBucket: value, data });
+    },
+
+    setOrientation: (value) => set({ orientation: value }),
+
+    acceptLog: (qsos, opts) => {
+      const s = get();
+      const tzOpts = { tzMode: s.displayTz, localYearBucket: s.localYearBucket };
+      const years = getLogYears(qsos, tzOpts);
+      if (!years.length) return null;
+      let preferred = opts.preferredYear;
+      if (preferred !== undefined && !years.includes(preferred)) preferred = undefined;
+      const selectedYear = preferred ?? chooseDefaultYear(years);
+      if (selectedYear === null) return null;
+      const wrappedWindow = makeYearWindow(selectedYear);
+      if (!filterQsosInWindow(qsos, wrappedWindow, tzOpts).length) return null;
+      const data = computeWrapped(qsos, wrappedWindow, tzOpts);
+      set({
+        allQsos: qsos,
+        source: opts.source,
+        logName: opts.name,
+        years,
+        selectedYear,
+        wrappedWindow,
+        data,
+        logNotices: opts.notices || [],
+        pendingSceneId: null,
+      });
+      return selectedYear;
+    },
+
+    selectYear: (year) => {
+      const s = get();
+      if (!s.years.includes(year)) return false;
+      const wrappedWindow = makeYearWindow(year);
+      const data = recompute(wrappedWindow);
+      if (!data) {
+        s.notify('error', 'inputs.yearEmpty');
+        return false;
+      }
+      set({ selectedYear: year, wrappedWindow, data, pendingSceneId: null });
+      return true;
+    },
+
+    applyCustomWindow: (startDate, endDate) => {
+      const s = get();
+      const startMs = Date.parse(`${startDate}T00:00:00Z`);
+      const endMs = Date.parse(`${endDate}T00:00:00Z`);
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
+        s.notify('error', 'inputs.invalidDate');
+        return false;
+      }
+      if (startMs >= endMs) {
+        s.notify('error', 'inputs.invalidRange');
+        return false;
+      }
+      const wrappedWindow = makeCustomWindow(startDate, endDate);
+      const data = recompute(wrappedWindow);
+      if (!data) {
+        s.notify('error', 'inputs.windowEmpty');
+        return false;
+      }
+      set({ wrappedWindow, data, pendingSceneId: null });
+      s.notify('success', 'inputs.windowApplied');
+      return true;
+    },
+
+    backToYear: () => {
+      const s = get();
+      if (s.selectedYear !== null) s.selectYear(s.selectedYear);
+    },
+
+    addAwards: (items) => {
+      if (!items.length) return;
+      set((state) => ({
+        awards: [...state.awards, ...items],
+        awardsVersion: state.awardsVersion + 1,
+      }));
+    },
+
+    removeAward: (id) => {
+      set((state) => ({
+        awards: state.awards.filter((a) => a.id !== id),
+        awardsVersion: state.awardsVersion + 1,
+      }));
+    },
+
+    updateAward: (id, patch) => {
+      set((state) => ({
+        awards: state.awards.map((a) => {
+          if (a.id !== id) return a;
+          return {
+            ...a,
+            year:
+              patch.year === undefined
+                ? a.year
+                : patch.year === null || (patch.year as unknown) === 0
+                  ? undefined
+                  : patch.year,
+            captionZh: patch.captionZh !== undefined ? patch.captionZh : a.captionZh,
+            captionEn: patch.captionEn !== undefined ? patch.captionEn : a.captionEn,
+          };
+        }),
+        awardsVersion: state.awardsVersion + 1,
+      }));
+    },
+
+    openAwardsDialog: (mode) => set({ awardsDialogOpen: true, awardsDialogMode: mode }),
+
+    closeAwardsDialog: (jumpToAwards = false) => {
+      const s = get();
+      set({
+        awardsDialogOpen: false,
+        pendingSceneId: jumpToAwards && s.awardsDialogMode === 'player' ? 'awards' : s.pendingSceneId,
+      });
+    },
+
+    consumePendingScene: () => set({ pendingSceneId: null }),
+
+    notify: (type, key, params) =>
+      set({ notice: { id: Date.now() + Math.random(), type, key, params } }),
+
+    clearNotice: () => set({ notice: null }),
+  };
+});
+
+/** Clears any in-session Wavelog credentials when the tab is closed. */
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    clearWavelogSession();
+  });
+}
+
+export function formatNotice(notice: Notice, lang: Lang): string {
+  return i18n.t(notice.key, { lng: lang, ...(notice.params || {}) }) as string;
+}
