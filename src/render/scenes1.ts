@@ -1435,23 +1435,6 @@ export function drawGlobeBase(env: SceneEnv, proj: GeoProjection, cx: number, cy
   ctx.strokeStyle = 'rgba(220,252,231,0.42)';
   ctx.lineWidth = 1;
   ctx.stroke();
-  // Soft, deterministic cloud bands drifting across the globe
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.399963;
-    const rr = 0.18 + 0.6 * (0.5 + 0.5 * Math.sin(i * 1.7 + 0.6));
-    ctx.beginPath();
-    ctx.ellipse(
-      cx + Math.cos(a) * R * rr,
-      cy + Math.sin(a) * R * rr * 0.82,
-      R * (0.15 + 0.13 * (0.5 + 0.5 * Math.cos(i * 2.3))),
-      R * (0.035 + 0.03 * (0.5 + 0.5 * Math.sin(i * 1.9))),
-      a * 0.5,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.fill();
-  }
   // Terminator shade — keep the lit side bright, soften only the far edge
   const shade = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
   shade.addColorStop(0, 'rgba(255,255,255,0.06)');
