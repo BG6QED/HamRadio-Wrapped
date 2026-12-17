@@ -2194,8 +2194,8 @@ export function drawHonors(env: SceneEnv): void {
     fillRoundRect(ctx, x + pad, y + pad, 30, 4, 0, i === 0 ? C.amber : '#0EA5E9');
 
     const label = tr(lang, row.labelKey);
-    const labelSize = Math.min(28, fitSize(ctx, label, cardW - pad * 2, 28, FONT.sans, 700, 16));
-    drawText(ctx, label, x + pad, y + pad + 20, {
+    const labelSize = Math.min(cardH > 280 ? 28 : 22, fitSize(ctx, label, cardW - pad * 2, cardH > 280 ? 28 : 22, FONT.sans, 700, 15));
+    drawText(ctx, label, x + pad, y + pad + (cardH > 280 ? 20 : 10), {
       size: labelSize,
       family: FONT.sans,
       weight: 700,
