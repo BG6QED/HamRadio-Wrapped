@@ -13,7 +13,7 @@
 - **多文件导入**：一次选择或拖入多份日志，支持 ADIF（`.adi` / `.adif`）、ADX（`.adx`）、Cabrillo（`.cbr` / `.log` / `.cab`）和 CSV / TSV；多份日志合并为一份，并按「呼号 + 日期 + 时间 + 波段 + 模式 + 本站呼号 + 操作网格」去重。
 - **CSV 列映射**：中英文表头自动猜测，弹窗内可手动调整字段映射、预览数据后再导入。
 - **Wavelog 只读拉取**：支持 v1 API Key 与 v2 Bearer Token。v1 测试连接后会列出账号下的台站，可勾选一个或多个台站一次拉取并合并；v2 由 Token 自动限定可访问台站。
-- **字段容错**：缺失网格、国家、DXCC、时间、传播模式等字段会安静跳过或降级统计，不会出现空卡片或 `NaN`。
+- **字段容错**：缺失网格、国家、DXCC、时间、传播模式等字段会安静跳过或降级统计，不会出现空卡片或 `NaN`。缺少 `COUNTRY` / `DXCC` 时会先按 DXCC 编号、再按呼号前缀自动补全地区（如 `VK3XYZ` → 澳大利亚、`BG6QED` → 中国，支持 `VK3XYZ/P`、`W1ABC/VP2E` 等便携写法）；无法识别的陌生前缀仍显示为未知地区。
 - **Cabrillo 降级**：内置 CQ WW、CQ WPX、IARU HF、ARRL Field Day 常见模板；未知竞赛会给出提示并使用通用解析规则。
 
 ### 统计口径
@@ -84,7 +84,7 @@ src/
   store/        Zustand 应用状态
   styles/       app.css（基础样式）+ clean.css（产品皮肤）+ story.css（滚动故事与导出面板）
   locales/      zh-CN.json / en.json
-  data/         satellites.json（本地卫星名称归一化表）
+  data/         satellites.json（本地卫星名称归一化表）、dxcc.json（DXCC 实体与呼号前缀映射）
 tests/fixtures/ 手工验证用测试日志（不随构建产物发布）
 public/         favicon.svg
 ```
@@ -93,7 +93,7 @@ public/         favicon.svg
 
 仓库不包含自动化测试运行器，但提供了覆盖主要分支的手工测试日志，可在首页「上传文件」中直接导入验证：
 
-- `tests/fixtures/2026/`：12 份 2026 年度日志（全场景综合、少而珍贵、老友同日/同月焦点、无距离、无国家、未知竞赛、多呼号多网格多竞赛卫星网格等），具体触发点见 [`tests/fixtures/2026/README.md`](tests/fixtures/2026/README.md)。
+- `tests/fixtures/2026/`：13 份 2026 年度日志（全场景综合、少而珍贵、老友同日/同月焦点、无距离、未知前缀/无国家、未知竞赛、多呼号多网格多竞赛卫星网格等），具体触发点见 [`tests/fixtures/2026/README.md`](tests/fixtures/2026/README.md)。
 - 根目录 `tests/fixtures/` 还提供字段缺失 ADIF、低通联量 ADIF、ADX、中文表头 CSV、CQ WW 与未知竞赛 Cabrillo、空文件等边界样本。
 
 这些日志只用于开发验证，应用内没有任何内置演示数据。
@@ -105,6 +105,7 @@ public/         favicon.svg
 - Wavelog API Key / Token 与所选台站只保存在 `sessionStorage`（`hw:wavelog:session`），关闭标签页即清除；不写 `localStorage`、日志或第三方，界面提供一键清除。
 - 除用户主动发起的 Wavelog 读取与 HamMoe 分享跳转外，运行时不发起其他网络请求；字体、地图与卫星表全部本地打包。
 - 仓库中不包含任何私人 API Key、Token、账号凭据或个人日志。
+- `src/data/dxcc.json` 的 DXCC 实体编号、英文名与呼号前缀整理自 ARRL DXCC 清单（通过开源数据集 [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)，Apache-2.0），中文名为本项目补充。
 
 ## 已知边界
 

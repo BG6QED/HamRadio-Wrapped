@@ -3,6 +3,7 @@ import type { NormalizedQSO, ParsedLog, ParseNotice } from '../types';
 import { normalizeBand, freqMHzToBand } from './band';
 import { normalizeContestId } from './contests';
 import { resolveCountry } from './countries';
+import { dxccEntity, dxccEntityByName, inferDxccFromCall } from './dxcc';
 import { normalizeGrid } from './geo';
 import { normalizeDateString, normalizeTimeString, parseBoolean } from './format';
 
@@ -87,8 +88,26 @@ export function normalizeQsoRecord(
   const band = normalizeBand(str(rec, 'BAND')) || freqMHzToBand(freq);
 
   const dxccRaw = numberOrUndefined(pick(rec, 'DXCC'));
-  const dxcc = dxccRaw && dxccRaw > 0 ? Math.round(dxccRaw) : undefined;
-  const countryResolved = resolveCountry(opts.preserveCountry || str(rec, 'COUNTRY'));
+  let dxcc = dxccRaw && dxccRaw > 0 ? Math.round(dxccRaw) : undefined;
+  let countryResolved = resolveCountry(opts.preserveCountry || str(rec, 'COUNTRY'));
+
+  // Fill gaps from DXCC id or callsign prefix so logs that omit COUNTRY still
+  // show the right region instead of a generic "faraway place".
+  if (dxcc !== undefined && !countryResolved) {
+    const byCode = dxccEntity(dxcc);
+    if (byCode) countryResolved = resolveCountry(byCode.en);
+  }
+  if (!countryResolved) {
+    const inferred = inferDxccFromCall(call);
+    if (inferred) {
+      countryResolved = resolveCountry(inferred.en);
+      if (dxcc === undefined) dxcc = inferred.code;
+    }
+  }
+  if (dxcc === undefined && countryResolved) {
+    const named = dxccEntityByName(countryResolved.en);
+    if (named) dxcc = named.code;
+  }
 
   let distanceKm = numberOrUndefined(pick(rec, 'DISTANCE'));
   if (distanceKm !== undefined) {

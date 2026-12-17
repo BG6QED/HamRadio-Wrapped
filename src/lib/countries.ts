@@ -3,8 +3,10 @@
  * Source strings in ADIF vary in casing ("JAPAN" / "Japan"); we canonicalise
  * them first, then localise for display. Unknown entities fall back to a
  * clean title-cased version of the source string so new DXCC entities never
- * break rendering.
+ * break rendering; DXCC entity names also receive Chinese labels from the
+ * local DXCC reference when available.
  */
+import { dxccEntityByName } from './dxcc';
 
 interface CountryName {
   en: string;
@@ -225,6 +227,8 @@ export function resolveCountry(raw?: string | null): LocalizedCountry | undefine
   const key = ALIASES[upper] ?? upper;
   const known = COUNTRIES[key];
   if (known) return { key, en: known.en, zh: known.zh };
+  const entity = dxccEntityByName(cleaned);
+  if (entity) return { key: entity.en.toUpperCase(), en: entity.en, zh: entity.zh };
   const display = titleCase(cleaned);
   return { key, en: display, zh: display };
 }
