@@ -143,7 +143,8 @@
   "export": {
     "subtitle": "Take the year with you.",
     "videoSection": "Video",
-    "imageSection": "Images"
+    "imageSection": "Images",
+    "subtitleCustom": "Take this stretch with you."
   },
   "insights": {
     "eyebrow": "SIGNAL ARCHIVE / BY DAY",
@@ -190,7 +191,8 @@
     "selectDayHint": "Click any square in the heatmap to inspect that day",
     "bandCount": "{{count}} bands",
     "modeCount": "{{count}} modes",
-    "resetFilters": "Reset filters"
+    "resetFilters": "Reset filters",
+    "titleCustom": "Open this stretch,\none day at a time."
   },
   "import": {
     "baseUrl": "Instance URL",
@@ -307,7 +309,10 @@
       "lowBody": "{{period}}: just {{count}} contacts.\nEach one has a time, a callsign and a place.",
       "kicker": "A YEAR ON THE AIR",
       "operator": "Operator",
-      "scroll": "Take a look"
+      "scroll": "Take a look",
+      "titleCustom": "Your time on the air,\nall in one place.",
+      "lowTitleCustom": "A quiet stretch,\nstill worth keeping.",
+      "kickerCustom": "DAYS ON THE AIR"
     },
     "oldFriends": {
       "label": "Echoes",
@@ -319,7 +324,9 @@
       "also": "And {{count}} more friends kept coming back this year.",
       "unit": "old friends\nstill in your airwaves",
       "timeline": "Months you met",
-      "times": "{{count}}×"
+      "times": "{{count}}×",
+      "bodyCustom": "{{count}} friends met you on the air at least 3 times in this stretch.",
+      "alsoCustom": "And {{count}} more friends kept coming back in this stretch."
     },
     "steadyFriends": {
       "label": "Four Seasons",
@@ -350,7 +357,8 @@
       "noFarthest": "One of them was {{call}} from {{country}}, on {{date}}.",
       "unit": "new callsigns\nmet for the first time",
       "archive": "New voices archive",
-      "more": "And {{count}} more new voices scattered across the map."
+      "more": "And {{count}} more new voices scattered across the map.",
+      "bodyCustom": "In this stretch you heard {{count}} brand-new callsigns for the first time."
     },
     "peakHour": {
       "label": "The Hour",
@@ -394,7 +402,8 @@
       "outbound": "Outbound · {{distance}}",
       "inbound": "Inbound · {{distance}}",
       "bounce": "Lunar reflection",
-      "station": "Your station"
+      "station": "Your station",
+      "countCustom": "In this stretch you completed {{count}} rare-propagation contacts."
     },
     "satellites": {
       "label": "Satellites",
@@ -418,7 +427,8 @@
       "unitDays": "days",
       "activeDay": "Active days",
       "peak": "Busiest day",
-      "peakValue": "{{date}} · {{count}} QSOs"
+      "peakValue": "{{date}} · {{count}} QSOs",
+      "labelCustom": "Contact heatmap"
     },
     "streak": {
       "label": "On the Air",
@@ -430,7 +440,9 @@
       "longestValue": "{{count}} days",
       "busiest": "Busiest day",
       "busiestValue": "{{date}} · {{count}} QSOs",
-      "firstLast": "Every appearance, from first to last, counted."
+      "firstLast": "Every appearance, from first to last, counted.",
+      "titleCustom": "This stretch,\nyou never stopped.",
+      "firstLastCustom": "Every appearance in these days counted."
     },
     "resonance": {
       "label": "Echo Back",
@@ -461,7 +473,8 @@
       "holiday": {
         "title": "That day,\nyou left a mark on the air.",
         "body": "On {{date}}, you made {{count}} contacts. The one with {{call}} was quietly kept by the year.",
-        "note": "An ordinary day became different because of one call."
+        "note": "An ordinary day became different because of one call.",
+        "bodyCustom": "On {{date}}, you made {{count}} contacts. The one with {{call}} was quietly kept by this stretch."
       },
       "timesAt": "contacts",
       "countryPart": " · {{country}}"
@@ -472,7 +485,9 @@
       "body": "Some of the year doesn't fit in a log. Keep a few photos with it.",
       "note": "The airwaves never lie — passion always gets an answer.",
       "count": "{{count}} photos, kept with the year.",
-      "polaroidFallback": "A year to remember"
+      "polaroidFallback": "A year to remember",
+      "bodyCustom": "Some of this stretch doesn't fit in a log. Keep a few photos with it.",
+      "countCustom": "{{count}} photos, kept with this stretch."
     },
     "outro": {
       "label": "Share Card",
@@ -496,7 +511,11 @@
       "peakLabel": "peak",
       "statGrids": "Grids worked",
       "statContests": "Contests",
-      "statSatGrids": "Sat grids"
+      "statSatGrids": "Sat grids",
+      "closingCustom": "See you on the air next time.",
+      "reportLabelCustom": "Recap",
+      "calendarTitleCustom": "Activity calendar",
+      "labelCustom": "Period Recap"
     },
     "station": {
       "label": "Callsigns & Grids",
@@ -512,7 +531,11 @@
       "workedNone": "No worked grids in the log",
       "more": "+{{count}}",
       "times": "{{count}}×",
-      "workedTitle": "Grids worked"
+      "workedTitle": "Grids worked",
+      "titleCustom": "Where this stretch\nwas transmitted from.",
+      "unitCustom": "grids\nyou operated from in this stretch",
+      "unitNoGridCustom": "callsigns\nused in this stretch",
+      "workedCustom": "{{count}} distinct grids worked in this stretch"
     },
     "contests": {
       "label": "Contests",
@@ -524,7 +547,8 @@
       "other": "+{{count}} more",
       "top": "Most entered: {{name}} — {{count}} QSOs.",
       "range": "{{start}} — {{end}}",
-      "times": "{{count}}×"
+      "times": "{{count}}×",
+      "unitCustom": "contests\nentered in this stretch"
     },
     "honors": {
       "label": "Confirmations & awards",
@@ -564,7 +588,8 @@
       "modeCw": "CW",
       "modePhone": "Phone",
       "modeDigital": "Digital",
-      "recordsTitle": "Confirmations, points & awards"
+      "recordsTitle": "Confirmations, points & awards",
+      "titleCustom": "This stretch,\nmore than contacts."
     }
   }
 }

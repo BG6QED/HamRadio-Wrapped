@@ -2,6 +2,7 @@ import type { FeatureCollection, Geometry } from 'geojson';
 import { feature } from 'topojson-client';
 import worldTopo from 'world-atlas/countries-110m.json';
 import type { AwardImage, Lang, TzMode, WrappedData } from '../types';
+import { setCopyWindow } from '../lib/i18n';
 
 export type SceneId =
   | 'intro'
@@ -151,6 +152,7 @@ export function makeSceneEnv(
   assets: RenderAssets,
   opts: RenderOptions,
 ): SceneEnv {
+  setCopyWindow(data.window?.kind);
   return {
     ctx,
     W: opts.width,

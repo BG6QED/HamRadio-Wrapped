@@ -143,7 +143,8 @@
   "export": {
     "subtitle": "把这一年带走。",
     "videoSection": "视频",
-    "imageSection": "图片"
+    "imageSection": "图片",
+    "subtitleCustom": "把这段时间带走。"
   },
   "insights": {
     "eyebrow": "SIGNAL ARCHIVE / 逐日数据",
@@ -190,7 +191,8 @@
     "selectDayHint": "点击热力图中的任意方格查看当天详情",
     "bandCount": "{{count}} 个波段",
     "modeCount": "{{count}} 种模式",
-    "resetFilters": "重置筛选"
+    "resetFilters": "重置筛选",
+    "titleCustom": "翻开这段时间，\n一天一天看。"
   },
   "import": {
     "baseUrl": "实例地址",
@@ -307,7 +309,10 @@
       "lowBody": "{{period}}，你只通联了 {{count}} 次。\n每一次都有具体的时间、呼号和地点。",
       "kicker": "A YEAR ON THE AIR",
       "operator": "操作员",
-      "scroll": "往下看"
+      "scroll": "往下看",
+      "titleCustom": "这段时间的通联，\n都在这里。",
+      "lowTitleCustom": "通联不多，\n但都记下了。",
+      "kickerCustom": "DAYS ON THE AIR"
     },
     "oldFriends": {
       "label": "老友的回声",
@@ -319,7 +324,9 @@
       "also": "还有 {{count}} 位朋友，也在今年与你多次相遇。",
       "unit": "位老友\n留在你的电波里",
       "timeline": "相遇的月份",
-      "times": "{{count}} 次"
+      "times": "{{count}} 次",
+      "bodyCustom": "有 {{count}} 位朋友，这段时间与你相遇了至少 3 次。",
+      "alsoCustom": "还有 {{count}} 位朋友，也在这段时间与你多次相遇。"
     },
     "steadyFriends": {
       "label": "四季朋友",
@@ -350,7 +357,8 @@
       "noFarthest": "其中一位是 {{call}}，来自{{country}}，在 {{date}}。",
       "unit": "个新呼号\n第一次与你相遇",
       "archive": "新呼号档案",
-      "more": "还有 {{count}} 个新声音，散落在世界地图上。"
+      "more": "还有 {{count}} 个新声音，散落在世界地图上。",
+      "bodyCustom": "这段时间，你第一次听见了 {{count}} 个新呼号。"
     },
     "peakHour": {
       "label": "守候的时刻",
@@ -394,7 +402,8 @@
       "outbound": "去程 · {{distance}}",
       "inbound": "回程 · {{distance}}",
       "bounce": "月面反射",
-      "station": "你的电台"
+      "station": "你的电台",
+      "countCustom": "这段时间，你完成了 {{count}} 次稀有传播通联。"
     },
     "satellites": {
       "label": "卫星通联",
@@ -418,7 +427,8 @@
       "unitDays": "天",
       "activeDay": "活跃日",
       "peak": "最热闹的一天",
-      "peakValue": "{{date}} · {{count}} 次"
+      "peakValue": "{{date}} · {{count}} 次",
+      "labelCustom": "通联热力图"
     },
     "streak": {
       "label": "你的坚持",
@@ -430,7 +440,9 @@
       "longestValue": "{{count}} 天",
       "busiest": "最热闹的一天",
       "busiestValue": "{{date}} · {{count}} 次",
-      "firstLast": "年初到年末的每一次出现，都算数。"
+      "firstLast": "年初到年末的每一次出现，都算数。",
+      "titleCustom": "这段时间，\n你没有停下。",
+      "firstLastCustom": "这段日子里的每一次出现，都算数。"
     },
     "resonance": {
       "label": "努力的回响",
@@ -461,7 +473,8 @@
       "holiday": {
         "title": "那一天，\n你在电波里留下了记号。",
         "body": "{{date}}，你完成了 {{count}} 次通联。和 {{call}} 的那一次，被这一年悄悄记住。",
-        "note": "平凡的日子，因为一声呼叫而不同。"
+        "note": "平凡的日子，因为一声呼叫而不同。",
+        "bodyCustom": "{{date}}，你完成了 {{count}} 次通联。和 {{call}} 的那一次，被这段时间悄悄记住。"
       },
       "timesAt": "次通联",
       "countryPart": " · {{country}}"
@@ -472,7 +485,10 @@
       "body": "通联日志之外，有些东西也想留个纪念。放几张照片，它们和这一年放在一起。",
       "note": "电波不会说谎，热爱都有回音。",
       "count": "{{count}} 张照片，和这一年放在一起。",
-      "polaroidFallback": "留个念"
+      "polaroidFallback": "留个念",
+      "titleCustom": "这段时间，\n还收获了这些。",
+      "bodyCustom": "通联日志之外，有些东西也想留个纪念。放几张照片，它们和这段时间放在一起。",
+      "countCustom": "{{count}} 张照片，和这段时间放在一起。"
     },
     "outro": {
       "label": "年度分享卡",
@@ -496,7 +512,11 @@
       "peakLabel": "高峰",
       "statGrids": "联络网格",
       "statContests": "参加竞赛",
-      "statSatGrids": "卫星网格"
+      "statSatGrids": "卫星网格",
+      "closingCustom": "下次频率上见。",
+      "reportLabelCustom": "通联回顾",
+      "calendarTitleCustom": "活动日历",
+      "labelCustom": "时段分享卡"
     },
     "station": {
       "label": "呼号与网格",
@@ -512,7 +532,11 @@
       "workedNone": "日志里没有对方网格",
       "more": "+{{count}}",
       "times": "{{count}} 次",
-      "workedTitle": "通联过的网格"
+      "workedTitle": "通联过的网格",
+      "titleCustom": "这段时间，\n你从这里发出。",
+      "unitCustom": "个网格\n是你这段时间操作过的地方",
+      "unitNoGridCustom": "个呼号\n陪你走过这段时间",
+      "workedCustom": "这段时间联络到 {{count}} 个网格"
     },
     "contests": {
       "label": "竞赛",
@@ -524,7 +548,9 @@
       "other": "还有 {{count}} 场",
       "top": "参赛最多的是 {{name}}——{{count}} 次。",
       "range": "{{start}} — {{end}}",
-      "times": "{{count}} 次"
+      "times": "{{count}} 次",
+      "titleCustom": "这段时间，\n你也上了赛场。",
+      "unitCustom": "场比赛\n是你这段时间上的赛场"
     },
     "honors": {
       "label": "确认与奖项",
@@ -564,7 +590,8 @@
       "modeCw": "CW",
       "modePhone": "话务",
       "modeDigital": "数字",
-      "recordsTitle": "确认、积分与奖项"
+      "recordsTitle": "确认、积分与奖项",
+      "titleCustom": "这段时间，\n不止通联。"
     }
   }
 }

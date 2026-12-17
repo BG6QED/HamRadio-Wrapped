@@ -28,8 +28,28 @@ export function detectLang(): Lang {
   return nav.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
 }
 
+/**
+ * Copy context. When the active window is a custom date range, narrative copy
+ * switches to its period-neutral variant (a `<key>Custom` entry in the locale
+ * files) so cards don't say "this year" for a 7-day range. Labels without a
+ * variant fall back to the original wording. Canvas drawing and React renders
+ * both set this synchronously immediately before translating, so there is no
+ * interleaving between the two.
+ */
+let copyIsCustom = false;
+
+export function setCopyWindow(kind: 'year' | 'custom' | null | undefined): void {
+  copyIsCustom = kind === 'custom';
+}
+
 /** Translate for non-React renderers. */
 export function tr(lang: Lang, key: string, options: Record<string, unknown> = {}): string {
+  if (copyIsCustom) {
+    const variantKey = `${key}Custom`;
+    if (i18n.exists(variantKey, { lng: lang })) {
+      return i18n.t(variantKey, { lng: lang, ...options }) as string;
+    }
+  }
   return i18n.t(key, { lng: lang, ...options }) as string;
 }
 
