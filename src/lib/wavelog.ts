@@ -201,7 +201,6 @@ function collectQsoArray(data: unknown): RawJson[] | null {
 }
 
 function qsoFromApiObject(row: RawJson, index: number): NormalizedQSO | undefined {
-  const raw: Record<string, unknown> = { ...row };
   // Wavelog JSON: qso_date "YYYY-MM-DD HH:MM:SS", freq in Hz.
   let date = normalizeDateString(row.qso_date ?? row.date);
   let time = normalizeTimeString(row.time_on ?? row.time);
@@ -226,10 +225,22 @@ function qsoFromApiObject(row: RawJson, index: number): NormalizedQSO | undefine
     freq: freqMHz,
     mode: normalizeMode((row.mode as string) || (row.submode as string)),
     submode: row.submode ?? undefined,
-    gridsquare: row.gridsquare,
-    my_gridsquare: row.my_gridsquare,
+    gridsquare: row.gridsquare ?? row.locator ?? row.gridaward,
+    my_gridsquare: row.my_gridsquare ?? row.my_locator,
     country: row.country ?? row.country_name,
     dxcc: row.dxcc_id ?? row.dxcc,
+    cqz: row.cqz ?? row.cq_zone ?? row.cq_zone_id ?? row.cq,
+    ituz: row.ituz ?? row.itu_zone ?? row.itu_zone_id ?? row.itu,
+    state: row.state ?? row.us_state,
+    iota: row.iota ?? row.iota_ref,
+    pota_ref: row.pota_ref ?? row.pota ?? (String(row.sig ?? '').toUpperCase().includes('POTA') ? row.sig_info : undefined),
+    my_pota_ref:
+      row.my_pota_ref ??
+      row.my_pota ??
+      (String(row.my_sig ?? '').toUpperCase().includes('POTA') ? row.my_sig_info : undefined),
+    lotw_qsl_rcvd: row.lotw_qsl_rcvd ?? row.lotw_rcvd ?? row.lotw,
+    eqsl_qsl_rcvd: row.eqsl_qsl_rcvd ?? row.eqsl_rcvd ?? row.eqsl,
+    qsl_rcvd: row.qsl_rcvd ?? row.qsl_received ?? row.card_rcvd,
     prop_mode: row.prop_mode,
     sat_name: row.sat_name,
     operator: row.operator,
@@ -249,7 +260,6 @@ function qsoFromApiObject(row: RawJson, index: number): NormalizedQSO | undefine
       const resolved = resolveCountry(qso.country);
       if (resolved) qso.country = resolved.en;
     }
-    qso.raw = raw;
   }
   return qso;
 }

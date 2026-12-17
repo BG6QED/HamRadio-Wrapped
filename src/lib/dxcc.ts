@@ -11,6 +11,8 @@ import raw from '../data/dxcc.json';
 interface DxccData {
   entities: Record<string, [string, string]>;
   prefixes: Record<string, number>;
+  /** [CQ zone, ITU zone] when the entity has exactly one of each; 0 means several. */
+  zoneDefaults?: Record<string, [number, number]>;
 }
 
 const DATA = raw as unknown as DxccData;
@@ -55,6 +57,14 @@ export interface DxccEntity {
   code: number;
   en: string;
   zh: string;
+}
+
+/** Single-zone fallback for entities that sit wholly inside one CQ / ITU zone. */
+export function dxccZoneDefaults(code: number | undefined): { cq?: number; itu?: number } | undefined {
+  if (code === undefined) return undefined;
+  const pair = DATA.zoneDefaults?.[String(code)];
+  if (!pair) return undefined;
+  return { cq: pair[0] || undefined, itu: pair[1] || undefined };
 }
 
 export function dxccEntity(code: number | undefined): DxccEntity | undefined {

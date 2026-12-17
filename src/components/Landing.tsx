@@ -10,6 +10,7 @@ import { AwardManager } from './AwardManager';
 import { Icon } from './icons';
 import { LogInput } from './LogInput';
 import { NoticeStrip } from './NoticeStrip';
+import { RecordsPanel } from './RecordsPanel';
 
 interface Props {
   onCsv: (table: CsvTable, fileName: string) => void;
@@ -214,6 +215,8 @@ export function Landing({ onCsv }: Props) {
                 </div>
               ))}
             </div>
+
+            <RecordsPanel honors={data.honors} />
 
             {awardsSection}
 

@@ -15,6 +15,7 @@ export type SceneId =
   | 'rareProp'
   | 'satellites'
   | 'contests'
+  | 'honors'
   | 'heatmap'
   | 'streak'
   | 'resonance'

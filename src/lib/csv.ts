@@ -28,7 +28,16 @@ export type CsvFieldKey =
   | 'lon'
   | 'myLat'
   | 'myLon'
-  | 'distance';
+  | 'distance'
+  | 'state'
+  | 'iota'
+  | 'potaRef'
+  | 'myPotaRef'
+  | 'lotwRcvd'
+  | 'qslRcvd'
+  | 'eqslRcvd'
+  | 'cqZone'
+  | 'ituZone';
 
 export interface CsvFieldDef {
   key: CsvFieldKey;
@@ -59,6 +68,15 @@ export const CSV_FIELDS: CsvFieldDef[] = [
   { key: 'myLat', labelKey: 'csv.fieldMyLat', aliases: ['mylat', 'mylatitude', '我方纬度'] },
   { key: 'myLon', labelKey: 'csv.fieldMyLon', aliases: ['mylon', 'mylng', 'mylongitude', '我方经度'] },
   { key: 'distance', labelKey: 'csv.fieldDistance', aliases: ['distance', 'distancekm', 'distanceinkm', 'km', '距离'] },
+  { key: 'state', labelKey: 'csv.fieldState', aliases: ['state', 'usstate', 'stateprovince', '州', '州省'] },
+  { key: 'iota', labelKey: 'csv.fieldIota', aliases: ['iota', 'iotaref', '岛屿编号', 'iota编号'] },
+  { key: 'potaRef', labelKey: 'csv.fieldPotaRef', aliases: ['potaref', 'pota', 'parkref', 'park', 'pota公园', '公园编号'] },
+  { key: 'myPotaRef', labelKey: 'csv.fieldMyPotaRef', aliases: ['mypotaref', 'mypota', 'my_pota_ref', '我方pota', '激活公园'] },
+  { key: 'lotwRcvd', labelKey: 'csv.fieldLotwRcvd', aliases: ['lotw', 'lotwqslrcvd', 'lotwrcvd', 'lotw确认'] },
+  { key: 'qslRcvd', labelKey: 'csv.fieldQslRcvd', aliases: ['qslrcvd', 'qsl', 'cardrcvd', '卡片确认'] },
+  { key: 'eqslRcvd', labelKey: 'csv.fieldEqslRcvd', aliases: ['eqsl', 'eqslqslrcvd', 'eqslrcvd', 'eqsl确认'] },
+  { key: 'cqZone', labelKey: 'csv.fieldCqZone', aliases: ['cqz', 'cqzone', 'cq', 'cq分区', 'cq区'] },
+  { key: 'ituZone', labelKey: 'csv.fieldItuZone', aliases: ['ituz', 'ituzone', 'itu', 'itu分区', 'itu区'] },
 ];
 
 export type CsvMapping = Partial<Record<CsvFieldKey, number>>;
@@ -215,6 +233,15 @@ export function csvToQsos(table: CsvTable, mapping: CsvMapping): ParsedLog {
       my_lon: get('myLon'),
       distance: get('distance'),
       distance_unit: 'km',
+      cqz: get('cqZone'),
+      ituz: get('ituZone'),
+      state: get('state'),
+      iota: get('iota'),
+      pota_ref: get('potaRef'),
+      my_pota_ref: get('myPotaRef'),
+      lotw_qsl_rcvd: get('lotwRcvd'),
+      qsl_rcvd: get('qslRcvd'),
+      eqsl_qsl_rcvd: get('eqslRcvd'),
     };
     Object.keys(rec).forEach((k) => {
       if (rec[k] === undefined || rec[k] === '') delete rec[k];

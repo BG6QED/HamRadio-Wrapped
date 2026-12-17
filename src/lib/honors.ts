@@ -1,0 +1,415 @@
+import type {
+  ActivationStats,
+  AwardProgress,
+  AwardsProgress,
+  BandPointSlice,
+  BandPointStats,
+  ConfirmationStats,
+  HonorsStats,
+  NormalizedQSO,
+  ZoneStats,
+} from '../types';
+import { normalizeBand } from './band';
+
+/** Bands that count for DXCC Challenge band-points (160 m–6 m, excluding 60 m). */
+const CHALLENGE_BANDS = ['160m', '80m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m'] as const;
+const CHALLENGE_SET = new Set<string>(CHALLENGE_BANDS);
+
+/** 50 US states; DC counts as Maryland under ARRL WAS rules. */
+const US_STATES = new Set([
+  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME',
+  'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA',
+  'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
+]);
+
+/** VUCC starts at 50 MHz (6 m) and goes up through the microwave bands. */
+const VHF_BANDS = new Set([
+  '6m', '4m', '2m', '1.25m', '70cm', '33cm', '23cm', '13cm', '9cm', '6cm', '3cm', '1.25cm', '6mm', '4mm', '2.5mm', '2mm', '1mm',
+]);
+
+const MODE_GROUPS = ['CW', 'Phone', 'Digital'] as const;
+
+function entityKeyOf(q: NormalizedQSO): string | undefined {
+  return q.dxcc ? `dxcc:${q.dxcc}` : q.country ? `country:${q.country}` : undefined;
+}
+
+function modeGroupOf(q: NormalizedQSO): (typeof MODE_GROUPS)[number] | undefined {
+  const mode = (q.submode || q.mode || '').toUpperCase();
+  if (!mode || mode === 'UNKNOWN') return undefined;
+  if (mode === 'CW') return 'CW';
+  if (mode === 'SSB' || mode === 'FM' || mode === 'AM' || mode === 'PHONE' || mode === 'USB' || mode === 'LSB') return 'Phone';
+  return 'Digital';
+}
+
+function isVhfQso(q: NormalizedQSO): boolean {
+  const band = q.band ? normalizeBand(q.band) : undefined;
+  if (band && VHF_BANDS.has(band)) return true;
+  return q.freq !== undefined && q.freq >= 50;
+}
+
+function mostCommon<T>(map: Map<T, number>): T | undefined {
+  let best: T | undefined;
+  let bestCount = 0;
+  for (const [key, count] of map) {
+    if (count > bestCount) {
+      best = key;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+function sliceList(
+  keys: readonly string[],
+  sets: Map<string, { worked: Set<string>; confirmed: Set<string>; lotw: Set<string> }>,
+): BandPointSlice[] {
+  return keys.map((key) => {
+    const s = sets.get(key);
+    return {
+      key,
+      worked: s?.worked.size || 0,
+      confirmed: s?.confirmed.size || 0,
+      lotwConfirmed: s?.lotw.size || 0,
+    };
+  });
+}
+
+function addSlot(
+  map: Map<string, { worked: Set<string>; confirmed: Set<string>; lotw: Set<string> }>,
+  key: string,
+  entity: string,
+  confirmed: boolean,
+  lotw: boolean,
+): void {
+  let bucket = map.get(key);
+  if (!bucket) {
+    bucket = { worked: new Set(), confirmed: new Set(), lotw: new Set() };
+    map.set(key, bucket);
+  }
+  bucket.worked.add(entity);
+  if (confirmed) bucket.confirmed.add(entity);
+  if (lotw) bucket.lotw.add(entity);
+}
+
+function sumWorked(slices: BandPointSlice[]): number {
+  return slices.reduce((n, s) => n + s.worked, 0);
+}
+
+function sumConfirmed(slices: BandPointSlice[]): number {
+  return slices.reduce((n, s) => n + s.confirmed, 0);
+}
+
+function sumLotw(slices: BandPointSlice[]): number {
+  return slices.reduce((n, s) => n + s.lotwConfirmed, 0);
+}
+
+/**
+ * Pure honours/confirmation pass. Runs in one linear scan so multi-year logs
+ * with tens of thousands of QSOs stay cheap and allocation-light.
+ */
+export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
+  let hasConfirmationFields = false;
+  let confirmedQso = 0;
+  let lotwQso = 0;
+  let eqslQso = 0;
+  let cardQso = 0;
+
+  const workedEntities = new Set<string>();
+  const confirmedEntities = new Set<string>();
+  const lotwEntities = new Set<string>();
+
+  const bandSlots = new Map<string, { worked: Set<string>; confirmed: Set<string>; lotw: Set<string> }>();
+  const modeSlots = new Map<string, { worked: Set<string>; confirmed: Set<string>; lotw: Set<string> }>();
+  for (const band of CHALLENGE_BANDS) bandSlots.set(band, { worked: new Set(), confirmed: new Set(), lotw: new Set() });
+  for (const mode of MODE_GROUPS) modeSlots.set(mode, { worked: new Set(), confirmed: new Set(), lotw: new Set() });
+
+  const cqSet = new Set<number>();
+  const ituSet = new Set<number>();
+
+  let stateFieldSeen = false;
+  const workedStates = new Set<string>();
+  const confirmedStates = new Set<string>();
+  const lotwStates = new Set<string>();
+
+  let vhfQsoCount = 0;
+  const vhfGrids = new Set<string>();
+  const vhfGridsConfirmed = new Set<string>();
+  const vhfGridsLotw = new Set<string>();
+
+  let satQsoCount = 0;
+  const satGrids = new Set<string>();
+  const satGridsConfirmed = new Set<string>();
+  const satGridsLotw = new Set<string>();
+
+  let iotaSeen = false;
+  const workedIota = new Set<string>();
+  const confirmedIota = new Set<string>();
+  const lotwIota = new Set<string>();
+
+  const workedParks = new Set<string>();
+  const activatedParks = new Set<string>();
+
+  const callCounts = new Map<string, number>();
+  const gridCounts = new Map<string, number>();
+  const sessionCounts = new Map<string, { call: string; grid: string; count: number }>();
+
+  for (const q of qsos) {
+    const qsl = q.qsl;
+    const qslPresent = Boolean(qsl && (qsl.lotwRcvd !== undefined || qsl.eqslRcvd !== undefined || qsl.qslRcvd !== undefined));
+    if (qslPresent) hasConfirmationFields = true;
+    const isLotw = qsl?.lotwRcvd === true;
+    const isEqsl = qsl?.eqslRcvd === true;
+    const isCard = qsl?.qslRcvd === true;
+    const isConfirmed = isLotw || isEqsl || isCard;
+
+    if (isConfirmed) confirmedQso++;
+    if (isLotw) lotwQso++;
+    if (isEqsl) eqslQso++;
+    if (isCard) cardQso++;
+
+    const entity = entityKeyOf(q);
+    if (entity) {
+      workedEntities.add(entity);
+      if (isConfirmed) confirmedEntities.add(entity);
+      if (isLotw) lotwEntities.add(entity);
+
+      const band = q.band ? normalizeBand(q.band) : undefined;
+      if (band && CHALLENGE_SET.has(band)) addSlot(bandSlots, band, entity, isConfirmed, isLotw);
+      const modeGroup = modeGroupOf(q);
+      if (modeGroup) addSlot(modeSlots, modeGroup, entity, isConfirmed, isLotw);
+    }
+
+    if (q.cqZone !== undefined && q.cqZone >= 1 && q.cqZone <= 40) cqSet.add(q.cqZone);
+    if (q.ituZone !== undefined && q.ituZone >= 1 && q.ituZone <= 90) ituSet.add(q.ituZone);
+
+    if (q.state) {
+      stateFieldSeen = true;
+      let st = q.state.toUpperCase();
+      if (st === 'DC') st = 'MD';
+      if (US_STATES.has(st)) {
+        workedStates.add(st);
+        if (isConfirmed) confirmedStates.add(st);
+        if (isLotw) lotwStates.add(st);
+      }
+    }
+
+    if (isVhfQso(q)) {
+      vhfQsoCount++;
+      if (q.gridsquare) {
+        vhfGrids.add(q.gridsquare);
+        if (isConfirmed) vhfGridsConfirmed.add(q.gridsquare);
+        if (isLotw) vhfGridsLotw.add(q.gridsquare);
+      }
+    }
+
+    if (q.satName?.trim()) {
+      satQsoCount++;
+      if (q.gridsquare) {
+        satGrids.add(q.gridsquare);
+        if (isConfirmed) satGridsConfirmed.add(q.gridsquare);
+        if (isLotw) satGridsLotw.add(q.gridsquare);
+      }
+    }
+
+    if (q.iota) {
+      iotaSeen = true;
+      workedIota.add(q.iota);
+      if (isConfirmed) confirmedIota.add(q.iota);
+      if (isLotw) lotwIota.add(q.iota);
+    }
+
+    if (q.potaRef) workedParks.add(q.potaRef);
+    if (q.myPotaRef) activatedParks.add(q.myPotaRef);
+
+    const call = (q.stationCallsign || q.operator || '').trim().toUpperCase();
+    const grid = (q.myGridsquare || '').trim().toUpperCase();
+    if (call) callCounts.set(call, (callCounts.get(call) || 0) + 1);
+    if (grid) gridCounts.set(grid, (gridCounts.get(grid) || 0) + 1);
+    if (call) {
+      const key = `${call}|${grid}`;
+      const cur = sessionCounts.get(key);
+      if (cur) cur.count++;
+      else sessionCounts.set(key, { call, grid, count: 1 });
+    }
+  }
+
+  // Portable / expedition sessions: a callsign with a slash or different from
+  // the primary call, or the primary call operating from a non-home grid.
+  const primaryCall = mostCommon(callCounts);
+  const primaryGrid = mostCommon(gridCounts);
+  let portableQsoCount = 0;
+  let activationCount = 0;
+  const activationGrids = new Set<string>();
+  const portableCallMap = new Map<string, { count: number; grids: Set<string> }>();
+  for (const session of sessionCounts.values()) {
+    const callPortable = session.call.includes('/') || (primaryCall !== undefined && session.call !== primaryCall);
+    const gridMoved = Boolean(session.grid && primaryGrid && session.grid !== primaryGrid);
+    if (!callPortable && !gridMoved) continue;
+    portableQsoCount += session.count;
+    activationCount++;
+    if (session.grid) activationGrids.add(session.grid);
+    if (callPortable) {
+      let pc = portableCallMap.get(session.call);
+      if (!pc) {
+        pc = { count: 0, grids: new Set() };
+        portableCallMap.set(session.call, pc);
+      }
+      pc.count += session.count;
+      if (session.grid) pc.grids.add(session.grid);
+    }
+  }
+  const portableCalls = [...portableCallMap.entries()]
+    .map(([call, v]) => ({ call, count: v.count, grids: [...v.grids].sort() }))
+    .sort((a, b) => b.count - a.count || a.call.localeCompare(b.call));
+
+  const perBand = sliceList(CHALLENGE_BANDS, bandSlots);
+  const perMode = sliceList(MODE_GROUPS, modeSlots);
+  const bandPoints: BandPointStats = {
+    worked: sumWorked(perBand),
+    confirmed: sumConfirmed(perBand),
+    lotwConfirmed: sumLotw(perBand),
+    perBand,
+    modeWorked: sumWorked(perMode),
+    modeConfirmed: sumConfirmed(perMode),
+    modeLotwConfirmed: sumLotw(perMode),
+    perMode,
+  };
+
+  const confirmations: ConfirmationStats = {
+    hasData: hasConfirmationFields,
+    totalQso: qsos.length,
+    confirmedQso,
+    lotwQso,
+    eqslQso,
+    cardQso,
+    workedDxcc: workedEntities.size,
+    confirmedDxcc: confirmedEntities.size,
+    lotwDxcc: lotwEntities.size,
+  };
+
+  const zones: ZoneStats = {
+    cqZones: [...cqSet].sort((a, b) => a - b),
+    ituZones: [...ituSet].sort((a, b) => a - b),
+  };
+
+  const activations: ActivationStats = {
+    portableQsoCount,
+    portableCalls,
+    activationCount,
+    activationGrids: [...activationGrids].sort(),
+    activatedParks: [...activatedParks].sort(),
+    workedParks: [...workedParks].sort(),
+  };
+
+  const dxcc: AwardProgress = {
+    target: 100,
+    worked: workedEntities.size,
+    confirmed: confirmedEntities.size,
+    lotw: lotwEntities.size,
+  };
+  const awards: AwardsProgress = { dxcc };
+  if (stateFieldSeen) {
+    awards.was = {
+      target: 50,
+      worked: workedStates.size,
+      confirmed: confirmedStates.size,
+      lotw: lotwStates.size,
+    };
+  }
+  if (vhfQsoCount > 0) {
+    awards.vucc = {
+      target: 100,
+      worked: vhfGrids.size,
+      confirmed: vhfGridsConfirmed.size,
+      lotw: vhfGridsLotw.size,
+    };
+  }
+  if (satQsoCount > 0) {
+    awards.satelliteVucc = {
+      target: 100,
+      worked: satGrids.size,
+      confirmed: satGridsConfirmed.size,
+      lotw: satGridsLotw.size,
+    };
+  }
+  if (iotaSeen) {
+    awards.iota = {
+      target: 100,
+      worked: workedIota.size,
+      confirmed: confirmedIota.size,
+      lotw: lotwIota.size,
+    };
+  }
+  if (workedParks.size > 0 || activatedParks.size > 0) {
+    awards.pota = {
+      target: 100,
+      worked: workedParks.size,
+      activated: activatedParks.size,
+    };
+  }
+
+  const hasAwardsMeta = Boolean(awards.was || awards.vucc || awards.satelliteVucc || awards.iota || awards.pota);
+  const hasData = Boolean(
+    confirmations.hasData ||
+      bandPoints.worked > 0 ||
+      bandPoints.modeWorked > 0 ||
+      zones.cqZones.length > 0 ||
+      zones.ituZones.length > 0 ||
+      activations.activationCount > 0 ||
+      activations.activatedParks.length > 0 ||
+      activations.workedParks.length > 0 ||
+      hasAwardsMeta,
+  );
+
+  return { confirmations, bandPoints, zones, activations, awards, hasData };
+}
+
+interface AwardRowView {
+  key: 'dxcc' | 'was' | 'vucc' | 'satelliteVucc' | 'iota' | 'pota';
+  labelKey: string;
+  worked: number;
+  target: number;
+  confirmed: number;
+  lotw: number;
+  activated?: number;
+}
+
+/** Stable display order for award-progress rows across web UI and story scenes. */
+export function awardRowsOf(awards: AwardsProgress): AwardRowView[] {
+  const rows: AwardRowView[] = [
+    {
+      key: 'dxcc',
+      labelKey: 'scenes.honors.awardDxcc',
+      worked: awards.dxcc.worked,
+      target: awards.dxcc.target,
+      confirmed: awards.dxcc.confirmed,
+      lotw: awards.dxcc.lotw,
+    },
+  ];
+  const add = (key: AwardRowView['key'], labelKey: string, progress: AwardProgress) => {
+    rows.push({
+      key,
+      labelKey,
+      worked: progress.worked,
+      target: progress.target,
+      confirmed: progress.confirmed,
+      lotw: progress.lotw,
+    });
+  };
+  if (awards.was) add('was', 'scenes.honors.awardWas', awards.was);
+  if (awards.vucc) add('vucc', 'scenes.honors.awardVucc', awards.vucc);
+  if (awards.satelliteVucc) add('satelliteVucc', 'scenes.honors.awardSatVucc', awards.satelliteVucc);
+  if (awards.iota) add('iota', 'scenes.honors.awardIota', awards.iota);
+  if (awards.pota) {
+    rows.push({
+      key: 'pota',
+      labelKey: 'scenes.honors.awardPota',
+      worked: awards.pota.worked,
+      target: awards.pota.target,
+      confirmed: 0,
+      lotw: 0,
+      activated: awards.pota.activated,
+    });
+  }
+  return rows;
+}

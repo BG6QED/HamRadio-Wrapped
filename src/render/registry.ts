@@ -20,6 +20,7 @@ import {
   drawAwards,
   drawStation,
   drawContests,
+  drawHonors,
 } from './scenes2';
 import { drawOutroDashboard } from './landscape';
 import type { SceneEnv } from './core';
@@ -68,6 +69,7 @@ const SPECS: SceneSpec[] = [
   { id: 'rareProp', baseDuration: 4.2, shouldShow: (d) => d.rareProps.length > 0, draw: drawRareProp },
   { id: 'satellites', baseDuration: 4, shouldShow: (d) => d.satellites.length > 0, draw: drawSatellites },
   { id: 'contests', baseDuration: 4, shouldShow: (d) => d.contests.length > 0, draw: drawContests },
+  { id: 'honors', baseDuration: 4.4, shouldShow: (d) => d.honors.hasData, draw: drawHonors },
   { id: 'heatmap', baseDuration: 3.8, shouldShow: () => true, draw: drawHeatmapScene },
   { id: 'streak', baseDuration: 4, shouldShow: () => true, draw: drawStreak },
   {

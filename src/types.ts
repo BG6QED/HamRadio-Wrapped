@@ -42,8 +42,16 @@ export interface NormalizedQSO {
   myCountry?: string;
   cqZone?: number;
   ituZone?: number;
+  /** ADIF STATE; only US 50-state values feed WAS progress. */
+  state?: string;
+  /** ADIF IOTA reference, e.g. NA-001. */
+  iota?: string;
+  /** Worked POTA park reference (POTA_REF / SIG_INFO when SIG=POTA). */
+  potaRef?: string;
+  /** Activated POTA park reference (MY_POTA_REF / MY_SIG_INFO when MY_SIG=POTA). */
+  myPotaRef?: string;
+  /** undefined = the source log had no such confirmation field. */
   qsl?: { lotwRcvd?: boolean; eqslRcvd?: boolean; qslRcvd?: boolean };
-  raw: Record<string, unknown>;
 }
 
 export interface ContactProfile {
@@ -118,6 +126,87 @@ export interface SatelliteStat {
   country?: string;
   call: string;
   noradId?: number;
+}
+
+/** LoTW / eQSL / paper-card confirmation picture for the active window. */
+export interface ConfirmationStats {
+  /** True when at least one LoTW / QSL / eQSL status field existed in the source log. */
+  hasData: boolean;
+  totalQso: number;
+  confirmedQso: number;
+  lotwQso: number;
+  eqslQso: number;
+  cardQso: number;
+  workedDxcc: number;
+  confirmedDxcc: number;
+  lotwDxcc: number;
+}
+
+export interface BandPointSlice {
+  key: string;
+  worked: number;
+  confirmed: number;
+  lotwConfirmed: number;
+}
+
+export interface BandPointStats {
+  /** Unique entity x band slots on the ten DXCC Challenge bands (160-6 m, excluding 60 m). */
+  worked: number;
+  confirmed: number;
+  lotwConfirmed: number;
+  perBand: BandPointSlice[];
+  /** Unique entity x mode-group slots (CW / Phone / Digital). */
+  modeWorked: number;
+  modeConfirmed: number;
+  modeLotwConfirmed: number;
+  perMode: BandPointSlice[];
+}
+
+export interface ZoneStats {
+  cqZones: number[];
+  ituZones: number[];
+}
+
+export interface ActivationStats {
+  /** QSOs sent from a portable / expedition callsign or from a non-home grid. */
+  portableQsoCount: number;
+  portableCalls: Array<{ call: string; count: number; grids: string[] }>;
+  /** Distinct (station callsign + operating grid) locations outside the home setup. */
+  activationCount: number;
+  activationGrids: string[];
+  activatedParks: string[];
+  workedParks: string[];
+}
+
+export interface AwardProgress {
+  target: number;
+  worked: number;
+  confirmed: number;
+  lotw: number;
+}
+
+export interface PotaProgress {
+  target: number;
+  worked: number;
+  activated: number;
+}
+
+export interface AwardsProgress {
+  dxcc: AwardProgress;
+  was?: AwardProgress;
+  vucc?: AwardProgress;
+  satelliteVucc?: AwardProgress;
+  iota?: AwardProgress;
+  pota?: PotaProgress;
+}
+
+export interface HonorsStats {
+  confirmations: ConfirmationStats;
+  bandPoints: BandPointStats;
+  zones: ZoneStats;
+  activations: ActivationStats;
+  awards: AwardsProgress;
+  hasData: boolean;
 }
 
 /** Distinct station callsigns and operating grids used inside the window. */
@@ -255,6 +344,8 @@ export interface WrappedData {
   tzMode: TzMode;
   /** Smallest UTC offset magnitude in hours for boundary hint. */
   localOffsetHours: number;
+  /** Confirmations, DXCC band/mode points, zones, portable activations and award progress. */
+  honors: HonorsStats;
 }
 
 export interface AwardImage {

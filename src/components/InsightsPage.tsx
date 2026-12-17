@@ -19,9 +19,11 @@ import {
 import { localizeCountry } from '../lib/countries';
 import { downloadBlob } from '../lib/download';
 import { heatLevel, renderHeatmapPng } from '../lib/heatmapPng';
+import { computeHonors } from '../lib/honors';
 import type { NormalizedQSO } from '../types';
 import { Icon } from './icons';
 import { Select } from './Select';
+import { RecordsPanel } from './RecordsPanel';
 
 interface HoverTip {
   date: string;
@@ -171,6 +173,8 @@ export function InsightsPage() {
     const list = derived.qsoByDate.get(selected) || [];
     return [...list].sort((a, b) => (a.timeOn || '').localeCompare(b.timeOn || ''));
   }, [selected, derived]);
+
+  const filteredHonors = useMemo(() => computeHonors(filtered), [filtered]);
 
   const weekdays = useMemo(() => t('insights.weekdays').split(','), [t]);
 
@@ -624,6 +628,9 @@ export function InsightsPage() {
                     </div>
                   </div>
                 </section>
+
+                {/* ---------- Confirmations & awards ---------- */}
+                <RecordsPanel honors={filteredHonors} />
 
                 {/* ---------- Top friends ---------- */}
                 <section className="panel friends-card">

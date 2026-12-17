@@ -21,6 +21,7 @@
 | `2026-moment-yearend.adi` | 22 | 特殊时刻 `yearEnd`（2026-12-31 共 10 次，首位 JA1ABC · Japan）；守候时刻 23:00 深夜；老友 `focusRange`、重逢 6 条、第一次听见/最远通联（W6ABC 20M 10,468 km）。 |
 | `2026-moment-hamday.adi` | 22 | 特殊时刻 `hamDay`（2026-05-05 共 6 次，首位 JA1ABC · Japan）；守候时刻 07:00 清晨；第一次听见/最远通联（PY2ABC 15M 18,103 km）。 |
 | `2026-moment-holiday.adi` | 21 | 特殊时刻 `holiday`（2026-12-25 共 3 次，DL1ABC）；全部无网格、未写 COUNTRY/DXCC（导入时按前缀补全，如 DL1ABC → 德国）：特殊时刻 `countryPart` 正常显示国家，第一次听见走 `noFarthest`，最远通联隐藏；守候时刻 19:00 傍晚；2026-11-18 至 11-23 连续 6 天，触发最长连续 `body` 版。 |
+| `2026-honors-confirmations-awards.adi` | 23 | **确认与奖项全覆盖**：`LOTW_QSL_RCVD` / `QSL_RCVD` / `EQSL_QSL_RCVD` 混合 Y/N（含一条全 N 记录）；`STATE` 覆盖 MA / CA / TX；`IOTA` AS-007 / EU-005 / NA-005；`POTA_REF` K-4321 与 `MY_POTA_REF` K-1234（另用 `SIG=POTA` / `MY_SIG=POTA` 测试 `SIG_INFO` 写法 K-5678）；6 m / 2 m 网格与 `SAT_NAME` AO-91 / ISS 触发 VUCC 与卫星 VUCC；`CQZ` / `ITUZ` 显式字段与单分区实体补全（JA1ABC 补 25 / 45）；`BG6QED/P` + OM84、`BG6QED/QRP` + OM83、`B0/BG6QED` + PM95 触发便携 / 远征统计；同时打开「确认与奖项」分镜。 |
 | `2026-multi-station-contests-satgrids.adi` | 70（2026×66 + 2025×4） | **多呼号 / 多网格 / 竞赛 / 卫星网格**：`STATION_CALLSIGN` 同时出现 `BG6QED`（40）、`BG6QED/QRP`（21）、`B0/BG6QED`（9），`MY_GRIDSQUARE` 出现 OM83 / OM84 / PM95；`CONTEST_ID` 覆盖 CQ-WW-SSB×5、CQ-WPX-CW×4、ARRL-FIELD-DAY×3、IARU-HF×2 与未知的 XYZ-CONTEST×1（共 5 场 / 15 条竞赛通联）；9 条卫星通联覆盖 9 个不同网格与 8 个 DXCC 地区（AO-91 / SO-50 / RS-44）；有 2025 历史记录用于计算「新增 9 个 DXCC」。 |
 
 ## 覆盖清单
@@ -40,4 +41,5 @@
 - **努力的回响**：2026 多于 2025（+53）显示；2026 少于 2025（34 < 48）省略。
 - **特殊时刻**：`newYear`、`yearEnd`、`hamDay`、`holiday` 四种；有国家与无国家（`2026-unknown-prefix-no-country.adi` 的 `holiday`，`countryPart` 为空）两种情况。
 - **年度总结卡**：15 个数据块（含联络网格、参加竞赛、卫星网格）、月度趋势、24 小时节奏、波段分布、活动日历，参数随每份日志变化。
+- **确认与奖项**（`2026-honors-confirmations-awards.adi`）覆盖 LoTW / QSL / eQSL 混合状态、DXCC 确认、DXCC 波段 / 模式积分、CQ / ITU 分区、WAS / VUCC / 卫星 VUCC / IOTA / POTA 奖项进度、便携 / 远征激活；其余日志没有确认字段时不显示确认率，只显示已通联的奖项进度。
 - **无法由日志触发**：「收获」场景需要先在首页添加照片再进入播放器。

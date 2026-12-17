@@ -3,7 +3,7 @@ import type { NormalizedQSO, ParsedLog, ParseNotice } from '../types';
 import { normalizeBand, freqMHzToBand } from './band';
 import { normalizeContestId } from './contests';
 import { resolveCountry } from './countries';
-import { dxccEntity, dxccEntityByName, inferDxccFromCall } from './dxcc';
+import { dxccEntity, dxccEntityByName, dxccZoneDefaults, inferDxccFromCall } from './dxcc';
 import { normalizeGrid } from './geo';
 import { normalizeDateString, normalizeTimeString, parseBoolean } from './format';
 
@@ -39,6 +39,35 @@ function numberOrUndefined(v: unknown): number | undefined {
   if (v == null || v === '') return undefined;
   const n = Number(String(v).trim());
   return Number.isFinite(n) ? n : undefined;
+}
+
+/** Tri-state boolean: undefined when the field is absent from the source log. */
+function boolOrUndefined(rec: RawRecord, key: string): boolean | undefined {
+  const v = pick(rec, key);
+  if (v == null || v === '') return undefined;
+  return parseBoolean(v);
+}
+
+const IOTA_RE = /^[A-Z]{2}-[0-9]{3}$/;
+const POTA_RE = /^[A-Z0-9]{1,4}-[0-9]{1,5}$/;
+
+function cleanRef(raw: unknown, re: RegExp): string | undefined {
+  if (raw == null) return undefined;
+  const s = String(raw).trim().toUpperCase().replace(/\s+/g, '');
+  if (!s) return undefined;
+  return re.test(s) ? s : undefined;
+}
+
+function sigIsPota(raw: unknown): boolean {
+  return typeof raw === 'string' && raw.toUpperCase().includes('POTA');
+}
+
+/** Ref from explicit field, or from SIG / SIG_INFO when SIG names POTA. */
+function potaRefOf(rec: RawRecord, explicitKey: string, sigKey: string, infoKey: string): string | undefined {
+  const direct = cleanRef(pick(rec, explicitKey), POTA_RE);
+  if (direct) return direct;
+  if (sigIsPota(pick(rec, sigKey))) return cleanRef(pick(rec, infoKey), POTA_RE);
+  return undefined;
 }
 
 export function normalizeMode(raw?: string | null): string {
@@ -128,8 +157,15 @@ export function normalizeQsoRecord(
   const propMode = str(rec, 'PROP_MODE')?.toUpperCase();
   const satName = str(rec, 'SAT_NAME');
 
-  const raw: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(rec)) raw[k] = v;
+  // Logs frequently omit CQZ / ITUZ even when the DXCC entity sits inside a
+  // single zone; only fill those unambiguous entities.
+  let cqZone = cqRaw && cqRaw > 0 && cqRaw <= 40 ? Math.round(cqRaw) : undefined;
+  let ituZone = ituRaw && ituRaw > 0 && ituRaw <= 90 ? Math.round(ituRaw) : undefined;
+  if (dxcc !== undefined && (!cqZone || !ituZone)) {
+    const defaults = dxccZoneDefaults(dxcc);
+    if (!cqZone) cqZone = defaults?.cq;
+    if (!ituZone) ituZone = defaults?.itu;
+  }
 
   return {
     id: `${qsoDate}-${timeOn}-${call}-${index}`,
@@ -157,14 +193,17 @@ export function normalizeQsoRecord(
       (str(rec, 'STATION_CALLSIGN') || str(rec, 'MY_CALL') || '').toUpperCase().replace(/\s+/g, '') || undefined,
     myCity: str(rec, 'MY_CITY'),
     myCountry: str(rec, 'MY_COUNTRY'),
-    cqZone: cqRaw && cqRaw > 0 ? cqRaw : undefined,
-    ituZone: ituRaw && ituRaw > 0 ? ituRaw : undefined,
+    cqZone,
+    ituZone,
+    state: str(rec, 'STATE')?.toUpperCase(),
+    iota: cleanRef(pick(rec, 'IOTA'), IOTA_RE),
+    potaRef: potaRefOf(rec, 'POTA_REF', 'SIG', 'SIG_INFO'),
+    myPotaRef: potaRefOf(rec, 'MY_POTA_REF', 'MY_SIG', 'MY_SIG_INFO'),
     qsl: {
-      lotwRcvd: parseBoolean(pick(rec, 'LOTW_QSL_RCVD')),
-      eqslRcvd: parseBoolean(pick(rec, 'EQSL_QSL_RCVD')),
-      qslRcvd: parseBoolean(pick(rec, 'QSL_RCVD')),
+      lotwRcvd: boolOrUndefined(rec, 'LOTW_QSL_RCVD'),
+      eqslRcvd: boolOrUndefined(rec, 'EQSL_QSL_RCVD'),
+      qslRcvd: boolOrUndefined(rec, 'QSL_RCVD'),
     },
-    raw,
   };
 }
 
@@ -378,7 +417,6 @@ export function parseCabrillo(text: string, opts: ParseOptions = {}): ParsedLog 
         contestId: normalizeContestId(contestName),
         operator: myCall || stationCall,
         stationCallsign: myCall || stationCall,
-        raw: { cabrillo: line.trim(), contest: contestName, template: activeTemplate.key },
       };
       qsos.push(q);
     } catch {

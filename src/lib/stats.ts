@@ -24,6 +24,7 @@ import {
 import { gridToLatLon, haversineKm } from './geo';
 import { normalizeSatelliteName } from './satellites';
 import { normalizeContestId } from './contests';
+import { computeHonors } from './honors';
 
 const DAY_MS = 86_400_000; // shared by heatmap bucketing and streaks
 const SPECIAL_MD = ['01-01', '02-14', '05-01', '05-05', '10-01', '12-24', '12-25', '12-31'];
@@ -695,5 +696,6 @@ export function computeWrapped(
     topFriend,
     tzMode: opts.tzMode,
     localOffsetHours: localOffsetHours(),
+    honors: computeHonors(inWindow),
   };
 }
