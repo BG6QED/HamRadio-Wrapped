@@ -361,6 +361,35 @@ select option:hover {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 10px;
 }
+.exp-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.exp-option input {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: #2563eb;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.exp-option__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.exp-option__text strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+.exp-option__text small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #64748b;
+}
 .exp-action {
   display: flex;
   align-items: center;

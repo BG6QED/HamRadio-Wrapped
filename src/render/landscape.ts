@@ -3332,15 +3332,15 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.globalAlpha *= clamp01(hIn);
   ctx.translate(0, (1 - hIn) * 14);
   drawText(ctx, callsign, acx, tall ? 86 : 40, {
-    size: tall ? 56 : 46,
+    size: tall ? 64 : 46,
     family: FONT.sans,
     weight: 800,
     color: C.cream,
     align: 'center',
     tracking: -1.5,
   });
-  drawText(ctx, `@${callsign} · ${yearText} ${tr(lang, 'scenes.outro.reportLabel')}`, acx, tall ? 166 : 100, {
-    size: tall ? 21 : 16,
+  drawText(ctx, `@${callsign} · ${yearText} ${tr(lang, 'scenes.outro.reportLabel')}`, acx, tall ? 170 : 100, {
+    size: tall ? 25 : 16,
     family: FONT.mono,
     weight: 700,
     color: '#7C3AED',
@@ -3350,8 +3350,10 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.restore();
 
   // ---- Site QR in the top-right corner ----
-  const qrSize = tall ? 142 : 112;
-  drawSiteQr(ctx, CW - M - qrSize, tall ? 38 : 18, qrSize, hIn);
+  if (!env.hideQr) {
+    const qrSize = tall ? 142 : 112;
+    drawSiteQr(ctx, CW - M - qrSize, tall ? 38 : 18, qrSize, hIn);
+  }
 
   // ---- 15 headline tiles ----
   const tiles: SummaryTile[] = [
@@ -3373,12 +3375,12 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ];
 
   const cols = tall ? 3 : 5;
-  const gapX = tall ? 10 : 14;
-  const gapY = tall ? 8 : 12;
+  const gapX = tall ? 12 : 14;
+  const gapY = tall ? 12 : 12;
   const tileW = (aw - gapX * (cols - 1)) / cols;
-  const tileH = tall ? 74 : 78;
+  const tileH = tall ? 106 : 78;
   const tileTop = tall ? 232 : 150;
-  const iconSize = 32;
+  const iconSize = tall ? 38 : 32;
 
   const drawTile = (x: number, y: number, t: SummaryTile, alpha: number) => {
     ctx.save();
@@ -3386,27 +3388,28 @@ function drawSummaryDashboard(env: SceneEnv): void {
     fillRoundRect(ctx, x, y, tileW, tileH, 2, 'rgba(255,255,255,0.9)');
     strokeRoundRect(ctx, x, y, tileW, tileH, 2, 'rgba(15,23,42,0.11)', 1);
     fillRoundRect(ctx, x, y, 3, tileH, 0, t.color);
-    const ix = x + 14;
+    const ix = x + (tall ? 16 : 14);
     const iy = y + (tileH - iconSize) / 2;
     fillRoundRect(ctx, ix, iy, iconSize, iconSize, 1, hexToRgba(t.color, 0.12));
-    drawText(ctx, t.glyph, ix + iconSize / 2, iy + iconSize / 2 - (t.glyph.length > 1 ? 7 : 9), {
-      size: t.glyph.length > 1 ? 11 : 14,
+    drawText(ctx, t.glyph, ix + iconSize / 2, iy + iconSize / 2 - (t.glyph.length > 1 ? (tall ? 8 : 7) : (tall ? 10 : 9)), {
+      size: tall ? (t.glyph.length > 1 ? 13 : 17) : (t.glyph.length > 1 ? 11 : 14),
       family: FONT.sans,
       weight: 800,
       color: t.color,
       align: 'center',
     });
-    const tx = ix + iconSize + 12;
-    const tw = x + tileW - tx - 12;
-    drawText(ctx, clipText(ctx, t.label, tw), tx, y + 12, {
-      size: 12,
+    const tx = ix + iconSize + (tall ? 14 : 12);
+    const tw = x + tileW - tx - 14;
+    drawText(ctx, clipText(ctx, t.label, tw), tx, tall ? y + 16 : y + 12, {
+      size: tall ? 15 : 12,
       family: FONT.sans,
       weight: 500,
       color: C.muted,
       alpha: 0.95,
     });
-    const vSize = Math.min(23, fitSize(ctx, t.value, tw, 23, FONT.sans, 800, 12));
-    drawText(ctx, t.value, tx, y + tileH - vSize - 15, {
+    const vMax = tall ? 34 : 23;
+    const vSize = Math.min(vMax, fitSize(ctx, t.value, tw, vMax, FONT.sans, 800, tall ? 16 : 12));
+    drawText(ctx, t.value, tx, y + tileH - vSize - (tall ? 18 : 15), {
       size: vSize,
       family: FONT.sans,
       weight: 800,
@@ -3428,11 +3431,11 @@ function drawSummaryDashboard(env: SceneEnv): void {
   let bandBox: { x: number; y: number; w: number; h: number };
   let heatBox: { x: number; y: number; w: number; h: number };
   if (tall) {
-    trendBox = { x: M, y: 700, w: aw, h: 240 };
+    trendBox = { x: M, y: 822, w: aw, h: 224 };
     const wSmall = (aw - gap) / 2;
-    hourBox = { x: M, y: 954, w: wSmall, h: 230 };
-    bandBox = { x: M + wSmall + gap, y: 954, w: wSmall, h: 230 };
-    heatBox = { x: M, y: 1198, w: aw, h: 500 };
+    hourBox = { x: M, y: 1060, w: wSmall, h: 224 };
+    bandBox = { x: M + wSmall + gap, y: 1060, w: wSmall, h: 224 };
+    heatBox = { x: M, y: 1298, w: aw, h: 436 };
   } else {
     const w1 = 560;
     const w2 = 548;
@@ -3584,7 +3587,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
         const lx = Math.max(box.x + 26, Math.min(box.x + box.w - 26, x));
         const ly = y - 17 > yTop - 12 ? y - 17 : y + 9;
         drawText(ctx, label, lx, ly, {
-          size: 10.5,
+          size: tall ? 13 : 10.5,
           family: FONT.mono,
           weight: 700,
           color,
@@ -3596,7 +3599,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
     // X labels
     labels.forEach((l) => {
       drawText(ctx, l.text, px(l.i), yBot + 8, {
-        size: 11,
+        size: tall ? 13 : 11,
         family: FONT.sans,
         weight: 500,
         color: C.muted,
@@ -3613,13 +3616,13 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(c1);
   drawText(ctx, tr(lang, 'scenes.outro.trendTitle'), trendBox.x + 20, trendBox.y + 18, {
-    size: 14.5,
+    size: tall ? 19 : 14.5,
     family: FONT.sans,
     weight: 700,
     color: C.muted,
   });
   drawText(ctx, `${formatInt(lang, data.totalQso)} ${tr(lang, 'common.qso')}`, trendBox.x + trendBox.w - 20, trendBox.y + 16, {
-    size: 16,
+    size: tall ? 21 : 16,
     family: FONT.sans,
     weight: 800,
     color: C.cream,
@@ -3643,13 +3646,13 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(c2);
   drawText(ctx, tr(lang, 'scenes.outro.hourTitle'), hourBox.x + 20, hourBox.y + 18, {
-    size: 14.5,
+    size: tall ? 19 : 14.5,
     family: FONT.sans,
     weight: 700,
     color: C.muted,
   });
   drawText(ctx, `${String(data.peakHour).padStart(2, '0')}:00 ${tr(lang, 'scenes.outro.peakLabel')}`, hourBox.x + hourBox.w - 20, hourBox.y + 16, {
-    size: 15,
+    size: tall ? 19 : 15,
     family: FONT.sans,
     weight: 800,
     color: '#0891B2',
@@ -3665,7 +3668,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(c3);
   drawText(ctx, tr(lang, 'scenes.outro.bandTitle'), bandBox.x + 20, bandBox.y + 18, {
-    size: 14.5,
+    size: tall ? 19 : 14.5,
     family: FONT.sans,
     weight: 700,
     color: C.muted,
@@ -3683,14 +3686,14 @@ function drawSummaryDashboard(env: SceneEnv): void {
     ctx.globalAlpha *= clamp01(a);
     const name = b.name.toUpperCase();
     drawText(ctx, name, bandBox.x + 20, y, {
-      size: 14,
+      size: tall ? 18 : 14,
       family: FONT.mono,
       weight: 700,
       color: C.cream,
     });
     const pct = Math.round((b.count / bandTotal) * 100);
     drawText(ctx, `${formatInt(lang, b.count)} (${pct}%)`, bandBox.x + bandBox.w - 20, y - 1, {
-      size: 13.5,
+      size: tall ? 17 : 13.5,
       family: FONT.sans,
       weight: 700,
       color: C.cream,
@@ -3707,13 +3710,13 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(c4);
   drawText(ctx, tr(lang, 'scenes.outro.calendarTitle'), heatBox.x + 22, heatBox.y + 18, {
-    size: 15,
+    size: tall ? 19 : 15,
     family: FONT.sans,
     weight: 700,
     color: C.muted,
   });
   drawText(ctx, `${yearText}`, heatBox.x + heatBox.w - 22, heatBox.y + 16, {
-    size: 17,
+    size: tall ? 21 : 17,
     family: FONT.sans,
     weight: 800,
     color: C.cream,
@@ -3728,11 +3731,11 @@ function drawSummaryDashboard(env: SceneEnv): void {
   const availW = heatBox.w - hxPad - (tall ? 44 : 30);
   const pitchX = Math.min(availW / Math.max(1, half), tall ? 34 : 30);
   const cellW = Math.max(8, pitchX - 5);
-  const yPitch = tall ? 24 : 25;
-  const cellH = tall ? 19 : 20;
-  const gridTop = heatBox.y + (tall ? 74 : 64);
+  const yPitch = tall ? 22 : 25;
+  const cellH = tall ? 17 : 20;
+  const gridTop = heatBox.y + (tall ? 64 : 64);
   const blockH = 7 * yPitch;
-  const blockGap = tall ? 40 : 0;
+  const blockGap = tall ? 16 : 0;
 
   // month labels
   let lastBlock = -1;
@@ -3745,7 +3748,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
     lastWk = wk;
     lastBlock = block;
     drawText(ctx, isZh ? `${ml.month + 1}月` : formatMonthShort(lang, ml.month), hx0 + wk * pitchX, gridTop + block * (blockH + blockGap) - 20, {
-      size: 11.5,
+      size: tall ? 14 : 11.5,
       family: FONT.sans,
       weight: 500,
       color: C.muted,
@@ -3755,7 +3758,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
   const wd = isZh ? ['一', '三', '五', '日'] : ['M', 'W', 'F', 'S'];
   wd.forEach((d, i) => {
     drawText(ctx, d, hx0 - 11, gridTop + i * 2 * yPitch + 3, {
-      size: 11.5,
+      size: tall ? 13 : 11.5,
       family: FONT.sans,
       weight: 500,
       color: C.dim,
@@ -3789,7 +3792,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
   const totalLg = lgW * 5 + lgGap * 4;
   const lgX = heatBox.x + heatBox.w - 24 - totalLg - 40;
   drawText(ctx, tr(lang, 'scenes.heatmap.legendLess'), lgX - 26, legendY - 1, {
-    size: 12,
+    size: tall ? 14 : 12,
     family: FONT.sans,
     weight: 500,
     color: C.muted,
@@ -3799,7 +3802,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
     fillRoundRect(ctx, lgX + i * (lgW + lgGap), legendY, lgW, lgW, 3.5, i === 0 ? 'rgba(15,23,42,0.05)' : heatColor(i + 1, 5, '#3B82F6'));
   }
   drawText(ctx, tr(lang, 'scenes.heatmap.legendMore'), lgX + totalLg + 8, legendY - 1, {
-    size: 12,
+    size: tall ? 14 : 12,
     family: FONT.sans,
     weight: 500,
     color: C.muted,

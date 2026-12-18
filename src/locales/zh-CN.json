@@ -150,6 +150,9 @@
     "subtitle": "把这一年带走。",
     "videoSection": "视频",
     "imageSection": "图片",
+    "optionsSection": "选项",
+    "hideQr": "导出不带二维码",
+    "hideQrHint": "去掉总结卡右上角的 wrapped.ham.moe 二维码，导出的图片和视频都不显示二维码。",
     "subtitleCustom": "把这段时间带走。"
   },
   "insights": {

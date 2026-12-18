@@ -32,6 +32,8 @@ export interface StageState {
   sceneIndex: number;
   progress: number;
   backdropOnly?: boolean;
+  /** Skip the site QR on the summary card (exports only). */
+  hideQr?: boolean;
 }
 
 export const STAGE_SIZE: Record<Orientation, { w: number; h: number }> = {
@@ -76,7 +78,7 @@ export function paintPoster(
     Math.max(0, Math.min(1, progress)),
     state.data,
     state.assets,
-    { width: POSTER_W, height: POSTER_H, lang: state.lang, tzMode: state.tzMode, backdropOnly: state.backdropOnly },
+    { width: POSTER_W, height: POSTER_H, lang: state.lang, tzMode: state.tzMode, backdropOnly: state.backdropOnly, hideQr: state.hideQr },
   );
   getSceneDrawer(scene.id)(env);
   ctx.restore();
@@ -105,7 +107,7 @@ export function paintLandscape(
     Math.max(0, Math.min(1, progress)),
     state.data,
     state.assets,
-    { width: WIDE_W, height: WIDE_H, lang: state.lang, tzMode: state.tzMode, margin: 96, backdropOnly: state.backdropOnly },
+    { width: WIDE_W, height: WIDE_H, lang: state.lang, tzMode: state.tzMode, margin: 96, backdropOnly: state.backdropOnly, hideQr: state.hideQr },
   );
   drawLandscapeScene(env);
   ctx.restore();

@@ -22,6 +22,8 @@ export interface ExportBase {
   lang: Lang;
   tzMode: TzMode;
   orientation: Orientation;
+  /** Omit the site QR on the summary card (export option). */
+  hideQr?: boolean;
 }
 
 /** `{CALL}_wrapped_{YEAR}` with the brief's `ham-wrapped` fallback. */
@@ -50,6 +52,7 @@ function stateFor(base: ExportBase, sceneIndex: number, progress: number): Stage
     orientation: base.orientation,
     sceneIndex,
     progress,
+    hideQr: base.hideQr,
   };
 }
 

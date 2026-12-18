@@ -44,6 +44,8 @@ export interface RenderOptions {
   margin?: number;
   /** Draw only the scene's backdrop (no chrome, headings, charts or text). */
   backdropOnly?: boolean;
+  /** Skip the site QR on the summary card (used by exports). */
+  hideQr?: boolean;
 }
 
 export const POSTER_W = 1080;
@@ -141,6 +143,7 @@ export interface SceneEnv {
   M: number;
   isZh: boolean;
   backdropOnly: boolean;
+  hideQr: boolean;
 }
 
 export function makeSceneEnv(
@@ -169,6 +172,7 @@ export function makeSceneEnv(
     M: opts.margin ?? 84,
     isZh: opts.lang === 'zh-CN',
     backdropOnly: opts.backdropOnly === true,
+    hideQr: opts.hideQr === true,
   };
 }
 

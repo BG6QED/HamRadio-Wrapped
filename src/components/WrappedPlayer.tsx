@@ -80,6 +80,7 @@ export function WrappedPlayer() {
   const [uiIndex, setUiIndex] = useState(0);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportOrientation, setExportOrientation] = useState<Orientation>(orientation);
+  const [exportHideQr, setExportHideQr] = useState(false);
   const [exportTask, setExportTask] = useState<ExportTask | null>(null);
 
   // CSS canvas resolution: crisp on desktop, light enough for two-scene crossfades.
@@ -291,10 +292,12 @@ export function WrappedPlayer() {
   const showPrevYearHint = !isCustom && shouldSuggestPreviousYear(years, selectedYear);
 
   // ---------- Export pipeline (separate from the scroll experience) ----------
-  const makeExportBase = (orient: Orientation): ExportBase | null => {
+  const makeExportBase = (orient: Orientation, hideQr = false): ExportBase | null => {
     if (!data) return null;
-    return { data, scenes, assets, lang, tzMode: displayTz, orientation: orient };
+    return { data, scenes, assets, lang, tzMode: displayTz, orientation: orient, hideQr };
   };
+  /** Base for everything launched from the export dialog: honours the QR option. */
+  const makeDialogBase = (orient: Orientation): ExportBase | null => makeExportBase(orient, exportHideQr);
 
   const reportExportError = (err: unknown) => {
     if (err instanceof ExportError) {
@@ -315,7 +318,7 @@ export function WrappedPlayer() {
       notify('info', 'player.exportBusy');
       return;
     }
-    const base = makeExportBase(orient);
+    const base = makeDialogBase(orient);
     if (!base || sceneIndex < 0) return;
     setExportOpen(false);
     exportingRef.current = true;
@@ -339,7 +342,7 @@ export function WrappedPlayer() {
       notify('info', 'player.exportBusy');
       return;
     }
-    const base = makeExportBase(orientation);
+    const base = makeDialogBase(orientation);
     if (!base) return;
     setExportOpen(false);
     exportingRef.current = true;
@@ -375,7 +378,7 @@ export function WrappedPlayer() {
       notify('info', 'player.exportBusy');
       return;
     }
-    const base = makeExportBase(orient);
+    const base = makeDialogBase(orient);
     if (!base) return;
     setExportOpen(false);
     exportingRef.current = true;
@@ -813,6 +816,22 @@ export function WrappedPlayer() {
             </div>
 
             <div className="exp-card__body">
+              <section className="exp-sec">
+                <div className="exp-sec__title">{t('export.optionsSection')}</div>
+                <label className="exp-option">
+                  <input
+                    type="checkbox"
+                    checked={exportHideQr}
+                    onChange={(e) => setExportHideQr(e.target.checked)}
+                    disabled={busy}
+                  />
+                  <span className="exp-option__text">
+                    <strong>{t('export.hideQr')}</strong>
+                    <small>{t('export.hideQrHint')}</small>
+                  </span>
+                </label>
+              </section>
+
               <section className="exp-sec">
                 <div className="exp-sec__title">{t('export.videoSection')}</div>
                 <div className="exp-orient">
