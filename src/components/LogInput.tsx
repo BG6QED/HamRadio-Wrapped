@@ -19,6 +19,7 @@ import {
   LotwError,
   clearLotwSession,
   defaultLotwProxy,
+  defaultLotwSince,
   fetchLotwLog,
   loadLotwSession,
   saveLotwSession,
@@ -60,7 +61,7 @@ export function LogInput({ onCsv }: Props) {
   const savedLotw = useMemo(() => loadLotwSession(), []);
   const [lotwLogin, setLotwLogin] = useState(savedLotw?.login || '');
   const [lotwPassword, setLotwPassword] = useState('');
-  const [lotwSince, setLotwSince] = useState(savedLotw?.since || '');
+  const [lotwSince, setLotwSince] = useState(() => savedLotw?.since ?? defaultLotwSince());
   const [lotwConfirmed, setLotwConfirmed] = useState(savedLotw?.confirmedOnly || false);
   const [lotwProxy, setLotwProxy] = useState(savedLotw?.proxyUrl || '');
   const [showLotwPassword, setShowLotwPassword] = useState(false);
@@ -101,7 +102,7 @@ export function LogInput({ onCsv }: Props) {
         case 'validation':
           return t('import.lotwErrorValidation');
         case 'empty':
-          return t('import.errorEmpty');
+          return t('import.lotwEmptyWithSince', { since: lotwSince || '' });
         case 'notAdif':
           return t('import.lotwErrorNotAdif');
         case 'incomplete':
@@ -280,12 +281,11 @@ export function LogInput({ onCsv }: Props) {
     setLotwBusy(true);
     setLotwProgress('');
     try {
-      const qsos = await fetchLotwLog(config, (loaded, total) => {
-        setLotwProgress(
-          total > 0
-            ? `${Math.min(100, Math.round((loaded / total) * 100))}%`
-            : `${(loaded / 1024 / 1024).toFixed(1)} MB`,
-        );
+      const qsos = await fetchLotwLog(config, (loaded, total, count) => {
+        const amount = total > 0
+          ? `${Math.min(100, Math.round((loaded / total) * 100))}%`
+          : `${(loaded / 1024 / 1024).toFixed(1)} MB`;
+        setLotwProgress(count > 0 ? `${formatInt(lang, count)} · ${amount}` : amount);
       });
       saveLotwSession(config);
       const year = acceptLog(qsos, {
@@ -294,7 +294,7 @@ export function LogInput({ onCsv }: Props) {
         notices: [],
       });
       if (year === null) {
-        setLotwError(t('import.errorEmpty'));
+        setLotwError(t('import.lotwEmptyWithSince', { since: config.since || '' }));
         return;
       }
       const years = getLogYears(qsos, { tzMode: displayTz, localYearBucket }).length;
@@ -311,7 +311,7 @@ export function LogInput({ onCsv }: Props) {
     clearLotwSession();
     setLotwLogin('');
     setLotwPassword('');
-    setLotwSince('');
+    setLotwSince(defaultLotwSince());
     setLotwConfirmed(false);
     setLotwProxy('');
     setLotwError(null);
@@ -587,16 +587,30 @@ export function LogInput({ onCsv }: Props) {
                 </button>
               </span>
             </label>
-            <label className="field">
-              <span className="field__label">{t('import.lotwSince')}</span>
+            <div className="field">
+              <label className="field__label" htmlFor="lotw-since">{t('import.lotwSince')}</label>
               <input
+                id="lotw-since"
                 className="input"
                 type="date"
                 value={lotwSince}
                 onChange={(e) => setLotwSince(e.target.value)}
                 disabled={lotwBusy}
               />
-            </label>
+              <span className="field__hint">
+                {t('import.lotwSinceHint')}
+                {lotwSince && (
+                  <button
+                    type="button"
+                    className="lotw-inline-btn"
+                    onClick={() => setLotwSince('')}
+                    disabled={lotwBusy}
+                  >
+                    {t('import.lotwSinceClear')}
+                  </button>
+                )}
+              </span>
+            </div>
             <label className="field">
               <span className="field__label">{t('import.lotwFilter')}</span>
               <span className="check-row lotw-form__check">

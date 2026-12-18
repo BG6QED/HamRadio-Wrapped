@@ -238,13 +238,15 @@
     "lotwLoginPlaceholder": "Your LoTW callsign / username",
     "lotwPassword": "LoTW password",
     "lotwPasswordPlaceholder": "LoTW password (never stored)",
-    "lotwSince": "Start date (optional)",
+    "lotwSince": "Start date",
+    "lotwSinceHint": "Prefilled with this year's start (last year in Jan–Feb); only QSOs from this date onward are fetched. Clear it to download the entire LoTW history.",
+    "lotwSinceClear": "Clear — fetch all",
     "lotwFilter": "Filter",
     "lotwConfirmedOnly": "Confirmed QSLs only",
     "lotwProxy": "LoTW proxy URL (optional)",
     "lotwProxyPlaceholder": "https://your-lotw-proxy.example.com",
     "lotwProxyHint": "Proxy in use: {{endpoint}}. LoTW has no browser CORS API, so credentials are relayed to ARRL through a proxy. Leave blank to use the default.",
-    "lotwHint": "The full LoTW log is downloaded by default, regardless of your last sync. The start date only filters by QSO date. The yearbook is then built from the years present in the log.",
+    "lotwHint": "The LoTW report is downloaded regardless of your last sync. A full report can be several thousand QSOs and take a few minutes — live progress shows the record count. The start date filters by QSO date only. The yearbook is built from the years present in the log.",
     "lotwFetch": "Fetch from LoTW",
     "lotwFetching": "Reading from LoTW…",
     "lotwCleared": "Saved LoTW account details cleared from this session",
@@ -255,7 +257,8 @@
     "lotwErrorNetwork": "Could not reach the LoTW proxy. Check the URL and your connection, or use your own proxy.",
     "lotwErrorValidation": "That proxy URL looks wrong — use an http:// or https:// address.",
     "lotwErrorNotAdif": "LoTW returned something other than ADIF (often a sign-in page). Check your credentials or import the file locally.",
-    "lotwErrorIncomplete": "The LoTW report was not downloaded in full ({{detail}}). Retry, or import the file locally."
+    "lotwErrorIncomplete": "The LoTW report was not downloaded in full ({{detail}} records received). Retry, or import the file locally.",
+    "lotwEmptyWithSince": "No QSOs found on or after {{since}}. Click \"Clear — fetch all\" to download the entire LoTW history, or move the start date earlier."
   },
   "csv": {
     "title": "Map CSV columns",

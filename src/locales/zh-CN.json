@@ -238,13 +238,15 @@
     "lotwLoginPlaceholder": "你的 LoTW 呼号 / 用户名",
     "lotwPassword": "LoTW 密码",
     "lotwPasswordPlaceholder": "LoTW 密码（不保存）",
-    "lotwSince": "起始日期（可选）",
+    "lotwSince": "起始日期",
+    "lotwSinceHint": "默认填当年年初（1–2 月为上年），只拉取该日期之后的通联。清空则拉取 LoTW 里的全部记录。",
+    "lotwSinceClear": "清空，拉全部",
     "lotwFilter": "筛选",
     "lotwConfirmedOnly": "只要已确认的 QSL",
     "lotwProxy": "LoTW 代理地址（可选）",
     "lotwProxyPlaceholder": "https://your-lotw-proxy.example.com",
     "lotwProxyHint": "当前代理：{{endpoint}}。LoTW 不支持浏览器直连，凭据经代理转发给 ARRL；留空使用默认地址。",
-    "lotwHint": "默认拉取 LoTW 里的全部记录，不会受上次同步时间限制；起始日期只按通联日期筛选。拉取完成后，按日志里的年份生成年鉴。",
+    "lotwHint": "完整拉取 LoTW 报告时不受上次同步时间限制。全量报告可能有几千条、耗时数分钟，进度会实时显示条数；起始日期只按通联日期筛选。拉取完成后按日志里的年份生成年鉴。",
     "lotwFetch": "从 LoTW 拉取",
     "lotwFetching": "正在从 LoTW 读取…",
     "lotwCleared": "已清除本页保存的 LoTW 账号信息",
@@ -255,7 +257,8 @@
     "lotwErrorNetwork": "无法连接 LoTW 代理：请检查代理地址与网络，或改用自己的代理。",
     "lotwErrorValidation": "代理地址格式不对，请输入 http:// 或 https:// 开头的地址。",
     "lotwErrorNotAdif": "LoTW 返回的不是 ADIF（可能是登录页）。请检查账号密码，或改用本地导入。",
-    "lotwErrorIncomplete": "LoTW 报告没有完整下载（{{detail}}），请重试或改用本地导入。"
+    "lotwErrorIncomplete": "LoTW 报告没有完整下载（已收 {{detail}} 条），请重试或改用本地导入。",
+    "lotwEmptyWithSince": "{{since}} 之后没有通联记录。可点「清空，拉全部」下载 LoTW 里的全部历史，或把起始日期改早。"
   },
   "csv": {
     "title": "CSV 列映射",

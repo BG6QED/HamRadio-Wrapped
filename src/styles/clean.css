@@ -817,6 +817,23 @@ body {
   line-height: 1.5;
   word-break: break-all;
 }
+.lotw-inline-btn {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #7c3aed;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lotw-inline-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .lotw-form__check {
   min-height: 38px;
 }

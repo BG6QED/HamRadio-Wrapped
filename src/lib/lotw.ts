@@ -1,6 +1,16 @@
 import type { LotwConfig, NormalizedQSO } from '../types';
 import { LogParseError, parseAdi } from './parsers';
 import { LOTW_PROXY_URL } from './site';
+import { defaultYearTarget } from './stats';
+
+/**
+ * Start date prefilled into the LoTW form. LoTW's default `qso_qsorxsince`
+ * window is overridden to 1900 so a first fetch is complete; this date is a
+ * QSO-date filter for the year the yearbook targets (Jan/Feb → last year).
+ */
+export function defaultLotwSince(now = new Date()): string {
+  return `${defaultYearTarget(now).year}-01-01`;
+}
 
 /**
  * LoTW has no CORS-enabled browser API. Credentials are POSTed to a small
@@ -153,7 +163,7 @@ function assertComplete(text: string, loaded: number, total: number): void {
   if (m.declared !== null) {
     if (!m.eof) throw new LotwError('incomplete', undefined, 'eof');
     if (m.declared !== m.records) {
-      throw new LotwError('incomplete', undefined, `${m.declared}/${m.records}`);
+      throw new LotwError('incomplete', undefined, `${m.records}/${m.declared}`);
     }
   }
 }
@@ -180,7 +190,7 @@ async function readProxyError(res: Response): Promise<LotwError> {
 /** Pulls the LoTW report as ADIF and normalises it into this app's QSO model. */
 export async function fetchLotwLog(
   config: LotwConfig,
-  onProgress?: (loaded: number, total: number) => void,
+  onProgress?: (loaded: number, total: number, records: number) => void,
 ): Promise<NormalizedQSO[]> {
   const endpoint = resolveProxyUrl(config.proxyUrl);
   const login = config.login.trim().toUpperCase();
@@ -210,6 +220,24 @@ export async function fetchLotwLog(
   const total = Number(res.headers.get('Content-Length') || 0) || 0;
   let text = '';
   let loaded = 0;
+  let records = 0;
+  let scanFrom = 0;
+  // Count <EOR> markers incrementally: only scan text appended since the last
+  // pass, and advance past the last *complete* marker so a tag split across
+  // two chunks is counted exactly once on the next pass.
+  const countNew = () => {
+    const slice = text.slice(scanFrom);
+    const re = /<EOR\b/gi;
+    let match: RegExpExecArray | null;
+    let advance = 0;
+    while ((match = re.exec(slice)) !== null) {
+      // Leave an incomplete trailing "<EO" for the next chunk.
+      if (match.index + match[0].length >= slice.length - 1 && !/>/.test(slice.slice(match.index))) break;
+      records += 1;
+      advance = match.index + match[0].length;
+    }
+    scanFrom += advance;
+  };
   if (res.body) {
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -220,18 +248,21 @@ export async function fetchLotwLog(
         if (value) {
           loaded += value.byteLength;
           text += decoder.decode(value, { stream: true });
-          onProgress?.(loaded, total);
+          countNew();
+          onProgress?.(loaded, total, records);
         }
       }
     } finally {
       reader.releaseLock();
     }
     text += decoder.decode();
-    onProgress?.(loaded, total || loaded);
+    countNew();
+    onProgress?.(loaded, total || loaded, records);
   } else {
     text = await res.text();
     loaded = text.length;
-    onProgress?.(loaded, total || loaded);
+    records = (text.match(/<EOR\b/gi) || []).length;
+    onProgress?.(loaded, total || loaded, records);
   }
 
   assertComplete(text, loaded, total);
