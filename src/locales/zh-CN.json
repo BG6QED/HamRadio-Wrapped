@@ -592,6 +592,20 @@
       "modeDigital": "数字",
       "recordsTitle": "确认、积分与奖项",
       "titleCustom": "这段时间，\n不止通联。"
+    },
+    "rarePrefixes": {
+      "label": "稀有前缀",
+      "title": "有些前缀，\n一年也难得一遇。",
+      "titleCustom": "有些前缀，\n这段时间也难得一遇。",
+      "unit": "个稀有前缀\n是你今年通联到的",
+      "unitCustom": "个稀有前缀\n是这段时间通联到的",
+      "body": "按 DXCC 稀有度排行前 100 统计，今年你通联到 {{count}} 个稀有前缀，共 {{qso}} 次通联。",
+      "bodyCustom": "按 DXCC 稀有度排行前 100 统计，这段时间你通联到 {{count}} 个稀有前缀，共 {{qso}} 次通联。",
+      "topList": "最稀有的前缀",
+      "times": "{{count}} 次",
+      "more": "还有 {{count}} 个",
+      "qsoCount": "共 {{count}} 次稀有前缀通联",
+      "rankLabel": "稀有度 #{{rank}}"
     }
   }
 }

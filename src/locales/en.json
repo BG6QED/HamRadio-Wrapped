@@ -590,6 +590,20 @@
       "modeDigital": "Digital",
       "recordsTitle": "Confirmations, points & awards",
       "titleCustom": "This stretch,\nmore than contacts."
+    },
+    "rarePrefixes": {
+      "label": "Rare Prefixes",
+      "title": "Some prefixes\nrarely come around.",
+      "titleCustom": "Some prefixes\nrarely come around in this stretch.",
+      "unit": "rare prefixes\nyou worked this year",
+      "unitCustom": "rare prefixes\nyou worked in this stretch",
+      "body": "Against the top 100 of the DXCC rarity ranking, you worked {{count}} rare prefixes this year — {{qso}} contacts in all.",
+      "bodyCustom": "Against the top 100 of the DXCC rarity ranking, you worked {{count}} rare prefixes in this stretch — {{qso}} contacts in all.",
+      "topList": "Rarest prefixes",
+      "times": "{{count}} QSOs",
+      "more": "{{count}} more",
+      "qsoCount": "{{count}} rare-prefix contacts",
+      "rankLabel": "Rarity #{{rank}}"
     }
   }
 }

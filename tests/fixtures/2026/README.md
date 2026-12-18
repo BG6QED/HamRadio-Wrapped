@@ -23,6 +23,7 @@
 | `2026-moment-holiday.adi` | 21 | 特殊时刻 `holiday`（2026-12-25 共 3 次，DL1ABC）；全部无网格、未写 COUNTRY/DXCC（导入时按前缀补全，如 DL1ABC → 德国）：特殊时刻 `countryPart` 正常显示国家，第一次听见走 `noFarthest`，最远通联隐藏；守候时刻 19:00 傍晚；2026-11-18 至 11-23 连续 6 天，触发最长连续 `body` 版。 |
 | `2026-honors-confirmations-awards.adi` | 23 | **确认与奖项全覆盖**：`LOTW_QSL_RCVD` / `QSL_RCVD` / `EQSL_QSL_RCVD` 混合 Y/N（含一条全 N 记录）；`STATE` 覆盖 MA / CA / TX；`IOTA` AS-007 / EU-005 / NA-005；`POTA_REF` K-4321 与 `MY_POTA_REF` K-1234（另用 `SIG=POTA` / `MY_SIG=POTA` 测试 `SIG_INFO` 写法 K-5678）；6 m / 2 m 网格与 `SAT_NAME` AO-91 / ISS 触发 VUCC 与卫星 VUCC；`CQZ` / `ITUZ` 显式字段与单分区实体补全（JA1ABC 补 25 / 45）；`BG6QED/P` + OM84、`BG6QED/QRP` + OM83、`B0/BG6QED` + PM95 触发便携 / 远征统计；同时打开「确认与奖项」分镜。 |
 | `2026-multi-station-contests-satgrids.adi` | 70（2026×66 + 2025×4） | **多呼号 / 多网格 / 竞赛 / 卫星网格**：`STATION_CALLSIGN` 同时出现 `BG6QED`（40）、`BG6QED/QRP`（21）、`B0/BG6QED`（9），`MY_GRIDSQUARE` 出现 OM83 / OM84 / PM95；`CONTEST_ID` 覆盖 CQ-WW-SSB×5、CQ-WPX-CW×4、ARRL-FIELD-DAY×3、IARU-HF×2 与未知的 XYZ-CONTEST×1（共 5 场 / 15 条竞赛通联）；9 条卫星通联覆盖 9 个不同网格与 8 个 DXCC 地区（AO-91 / SO-50 / RS-44）；有 2025 历史记录用于计算「新增 9 个 DXCC」。 |
+| `2026-rare-prefixes.adi` | 14 | **稀有前缀**：10 个稀有前缀实体、12 条稀有前缀通联（其余 2 条为 JA1ABC / W1ABC 普通前缀）。覆盖 DXCC 稀有度排行前列：P5（第 1，×2）、KH3（第 2，×2）、KH7K（第 3）、CE0X（第 4）、FT5/X（第 5）、KH4（第 10）、ZS8（第 29）、3Y/B（第 46）、VP6（第 70）、VK9X（第 75）；同时写入 `COUNTRY` 与不写 `COUNTRY` 两种记录，验证 DXCC 字段优先、缺失时按呼号前缀推断；按稀有度排序并展示前 5 名，剩余 5 个由「还有 5 个」提示。 |
 
 ## 覆盖清单
 
@@ -42,4 +43,5 @@
 - **特殊时刻**：`newYear`、`yearEnd`、`hamDay`、`holiday` 四种；有国家与无国家（`2026-unknown-prefix-no-country.adi` 的 `holiday`，`countryPart` 为空）两种情况。
 - **年度总结卡**：15 个数据块（含联络网格、参加竞赛、卫星网格）、月度趋势、24 小时节奏、波段分布、活动日历，参数随每份日志变化。
 - **确认与奖项**（`2026-honors-confirmations-awards.adi`）覆盖 LoTW / QSL / eQSL 混合状态、DXCC 确认、DXCC 波段 / 模式积分、CQ / ITU 分区、WAS / VUCC / 卫星 VUCC / IOTA / POTA 奖项进度、便携 / 远征激活；其余日志没有确认字段时不显示确认率，只显示已通联的奖项进度。
+- **稀有前缀**（`2026-rare-prefixes.adi`）覆盖 DXCC 稀有度排行前 100 内的多个实体（P5、KH3、KH7K、CE0X、FT5/X、KH4、ZS8、3Y/P、VP6、VK9X 共 10 个 / 12 次通联）；其余日志均为普通前缀（排名 100 之外），整幕省略。
 - **无法由日志触发**：「收获」场景需要先在首页添加照片再进入播放器。

@@ -119,6 +119,23 @@ export interface RarePropContact {
   distanceKm?: number;
 }
 
+/** A DXCC entity in the rare-prefix ranking that was worked inside the window. */
+export interface RarePrefixWorked {
+  /** Position in the rarity ranking (1 = rarest). */
+  rank: number;
+  /** Representative prefix from the ranking list, e.g. P5. */
+  prefix: string;
+  dxcc: number;
+  entityEn: string;
+  entityZh?: string;
+  /** First callsign worked for this entity in the window. */
+  call: string;
+  calls: string[];
+  count: number;
+  /** First QSO date in the window. */
+  qsoDate: string;
+}
+
 export interface SatelliteStat {
   name: string;
   count: number;
@@ -333,6 +350,9 @@ export interface WrappedData {
   satelliteGrids: string[];
   satelliteGridCount: number;
   satelliteDxccCount: number;
+  /** Rare-prefix entities (rarity ranking top 100) worked in the window, rarest first. */
+  rarePrefixes: RarePrefixWorked[];
+  rarePrefixQsoCount: number;
   /** Contests identified from CONTEST_ID or Cabrillo headers. */
   contests: ContestStat[];
   contestQsoCount: number;

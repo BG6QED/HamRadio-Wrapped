@@ -17,6 +17,7 @@ export type SceneId =
   | 'satellites'
   | 'contests'
   | 'honors'
+  | 'rarePrefixes'
   | 'heatmap'
   | 'streak'
   | 'resonance'

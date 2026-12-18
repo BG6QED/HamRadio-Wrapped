@@ -548,6 +548,7 @@ const POSTER_THEMES: Record<string, PosterTheme> = {
   satellites: { top: '#EEF2FF', mid: '#F5F3FF', bottom: '#FDF2F8', tintA: '#C7D2FE', tintB: '#FBCFE8', accent: '#6366F1', accent2: '#0EA5E9', art: 'grid' },
   contests: { top: '#FFF7ED', mid: '#FFFBEB', bottom: '#FEF2F2', tintA: '#FED7AA', tintB: '#FECACA', accent: '#EA580C', accent2: '#E11D48', art: 'bars' },
   honors: { top: '#ECFDF5', mid: '#F0FDFA', bottom: '#EFF6FF', tintA: '#A7F3D0', tintB: '#BFDBFE', accent: '#059669', accent2: '#2563EB', art: 'grid' },
+  rarePrefixes: { top: '#FFFBEB', mid: '#FEF3C7', bottom: '#F5F3FF', tintA: '#FDE68A', tintB: '#DDD6FE', accent: '#B45309', accent2: '#7C3AED', art: 'rings' },
   heatmap: { top: '#F0F9FF', mid: '#EFF6FF', bottom: '#F5F3FF', tintA: '#BAE6FD', tintB: '#C7D2FE', accent: '#3B82F6', accent2: '#8B5CF6', art: 'bars' },
   streak: { top: '#F0FDF4', mid: '#ECFDF5', bottom: '#F0F9FF', tintA: '#BBF7D0', tintB: '#BAE6FD', accent: '#16A34A', accent2: '#0EA5E9', art: 'bars' },
   resonance: { top: '#FFF7ED', mid: '#FFF1F2', bottom: '#FAF5FF', tintA: '#FED7AA', tintB: '#FBCFE8', accent: '#F97316', accent2: '#EC4899', art: 'overlap' },

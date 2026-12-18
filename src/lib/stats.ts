@@ -25,6 +25,7 @@ import { gridToLatLon, haversineKm } from './geo';
 import { normalizeSatelliteName } from './satellites';
 import { normalizeContestId } from './contests';
 import { computeHonors } from './honors';
+import { computeRarePrefixes } from './rarePrefixes';
 
 const DAY_MS = 86_400_000; // shared by heatmap bucketing and streaks
 const SPECIAL_MD = ['01-01', '02-14', '05-01', '05-05', '10-01', '12-24', '12-25', '12-31'];
@@ -636,6 +637,7 @@ export function computeWrapped(
     .map(([grid, count]) => ({ grid, count }))
     .sort((a, b) => b.count - a.count || a.grid.localeCompare(b.grid));
   const newDxccCount = [...currentEntitySet].filter((k) => !priorEntities.has(k)).length;
+  const rarePrefixResult = computeRarePrefixes(inWindow);
 
   return {
     operator,
@@ -687,6 +689,8 @@ export function computeWrapped(
     satelliteGrids,
     satelliteGridCount: satelliteGrids.length,
     satelliteDxccCount: satDxccSet.size,
+    rarePrefixes: rarePrefixResult.worked,
+    rarePrefixQsoCount: rarePrefixResult.qsoCount,
     contests,
     contestQsoCount,
     specialMoment: specialMomentFor(infos),
