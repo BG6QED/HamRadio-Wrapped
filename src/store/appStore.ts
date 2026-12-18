@@ -20,6 +20,7 @@ import {
   makeYearWindow,
 } from '../lib/stats';
 import { clearWavelogSession } from '../lib/wavelog';
+import { clearLotwSession } from '../lib/lotw';
 
 export type Route = 'home' | 'wrapped' | 'insights';
 export type NoticeType = 'info' | 'success' | 'error';
@@ -318,10 +319,11 @@ export const useAppStore = create<AppState>((set, get) => {
   };
 });
 
-/** Clears any in-session Wavelog credentials when the tab is closed. */
+/** Clears in-session credentials when the tab is closed. */
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
     clearWavelogSession();
+    clearLotwSession();
   });
 }
 

@@ -14,7 +14,15 @@ import {
 } from '../lib/wavelog';
 import { getLogYears } from '../lib/stats';
 import type { CsvTable } from '../lib/csv';
-import type { WavelogConfig, WavelogStation } from '../types';
+import type { LotwConfig, WavelogConfig, WavelogStation } from '../types';
+import {
+  LotwError,
+  clearLotwSession,
+  defaultLotwProxy,
+  fetchLotwLog,
+  loadLotwSession,
+  saveLotwSession,
+} from '../lib/lotw';
 import { Icon } from './icons';
 import { Select } from './Select';
 
@@ -32,7 +40,7 @@ export function LogInput({ onCsv }: Props) {
   const localYearBucket = useAppStore((s) => s.localYearBucket);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [tab, setTab] = useState<'upload' | 'wavelog'>('upload');
+  const [tab, setTab] = useState<'upload' | 'wavelog' | 'lotw'>('upload');
   const [dragOver, setDragOver] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
 
@@ -48,6 +56,17 @@ export function LogInput({ onCsv }: Props) {
   const [wlError, setWlError] = useState<string | null>(null);
   const [wlProgress, setWlProgress] = useState(0);
   const [showKey, setShowKey] = useState(false);
+
+  const savedLotw = useMemo(() => loadLotwSession(), []);
+  const [lotwLogin, setLotwLogin] = useState(savedLotw?.login || '');
+  const [lotwPassword, setLotwPassword] = useState('');
+  const [lotwSince, setLotwSince] = useState(savedLotw?.since || '');
+  const [lotwConfirmed, setLotwConfirmed] = useState(savedLotw?.confirmedOnly || false);
+  const [lotwProxy, setLotwProxy] = useState(savedLotw?.proxyUrl || '');
+  const [showLotwPassword, setShowLotwPassword] = useState(false);
+  const [lotwBusy, setLotwBusy] = useState(false);
+  const [lotwError, setLotwError] = useState<string | null>(null);
+  const [lotwProgress, setLotwProgress] = useState('');
 
   const describeError = (err: unknown): string => {
     if (err instanceof LogParseError) return t(err.code, err.params || {});
@@ -66,6 +85,32 @@ export function LogInput({ onCsv }: Props) {
           return t('import.errorEmpty');
         case 'validation':
           return t('import.baseUrlInvalid');
+        case 'badResponse':
+        default:
+          return t('import.errorBadResponse');
+      }
+    }
+    if (err instanceof LotwError) {
+      switch (err.code) {
+        case 'credentials':
+          return t('import.lotwErrorCredentials');
+        case 'origin':
+          return t('import.lotwErrorOrigin');
+        case 'network':
+          return t('import.lotwErrorNetwork');
+        case 'validation':
+          return t('import.lotwErrorValidation');
+        case 'empty':
+          return t('import.errorEmpty');
+        case 'notAdif':
+          return t('import.lotwErrorNotAdif');
+        case 'incomplete':
+          return t('import.lotwErrorIncomplete', { detail: err.detail || '' });
+        case 'http':
+          return t('import.errorHttp', {
+            status: err.status ?? '?',
+            detail: err.detail ? ` · ${err.detail}` : '',
+          });
         case 'badResponse':
         default:
           return t('import.errorBadResponse');
@@ -218,6 +263,62 @@ export function LogInput({ onCsv }: Props) {
     notify('success', 'import.cleared');
   };
 
+  const runLotwFetch = async () => {
+    if (lotwBusy) return;
+    setLotwError(null);
+    if (!lotwLogin.trim() || !lotwPassword) {
+      setLotwError(t('import.lotwMissingCredentials'));
+      return;
+    }
+    const config: LotwConfig = {
+      login: lotwLogin.trim(),
+      password: lotwPassword,
+      since: lotwSince || undefined,
+      confirmedOnly: lotwConfirmed,
+      proxyUrl: lotwProxy.trim() || undefined,
+    };
+    setLotwBusy(true);
+    setLotwProgress('');
+    try {
+      const qsos = await fetchLotwLog(config, (loaded, total) => {
+        setLotwProgress(
+          total > 0
+            ? `${Math.min(100, Math.round((loaded / total) * 100))}%`
+            : `${(loaded / 1024 / 1024).toFixed(1)} MB`,
+        );
+      });
+      saveLotwSession(config);
+      const year = acceptLog(qsos, {
+        source: 'lotw',
+        name: `LoTW · ${config.login.trim().toUpperCase()}`,
+        notices: [],
+      });
+      if (year === null) {
+        setLotwError(t('import.errorEmpty'));
+        return;
+      }
+      const years = getLogYears(qsos, { tzMode: displayTz, localYearBucket }).length;
+      notify('success', 'import.fetched', { count: qsos.length, years });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      setLotwError(describeError(err));
+    } finally {
+      setLotwBusy(false);
+    }
+  };
+
+  const clearLotw = () => {
+    clearLotwSession();
+    setLotwLogin('');
+    setLotwPassword('');
+    setLotwSince('');
+    setLotwConfirmed(false);
+    setLotwProxy('');
+    setLotwError(null);
+    setLotwProgress('');
+    notify('success', 'import.lotwCleared');
+  };
+
   return (
     <div className="log-input">
       <div className="seg-tabs" role="tablist" aria-label={t('inputs.importTitle')}>
@@ -240,6 +341,16 @@ export function LogInput({ onCsv }: Props) {
         >
           <Icon name="globe" size={16} />
           {t('landing.tabWavelog')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'lotw'}
+          className={`seg-tab ${tab === 'lotw' ? 'is-active' : ''}`}
+          onClick={() => setTab('lotw')}
+        >
+          <Icon name="shield" size={16} />
+          {t('landing.tabLotw')}
         </button>
       </div>
 
@@ -431,6 +542,123 @@ export function LogInput({ onCsv }: Props) {
           <div className="privacy-note">
             <Icon name="shield" size={15} />
             <span>{t('import.sessionNotice')}</span>
+          </div>
+        </div>
+      )}
+
+      {tab === 'lotw' && (
+        <div className="loginput-panel wl-form lotw-form">
+          <div className="wl-form__grid">
+            <label className="field field--wide">
+              <span className="field__label">{t('import.lotwLogin')}</span>
+              <input
+                className="input"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder={t('import.lotwLoginPlaceholder')}
+                value={lotwLogin}
+                onChange={(e) => setLotwLogin(e.target.value)}
+                disabled={lotwBusy}
+              />
+            </label>
+            <label className="field field--wide">
+              <span className="field__label">{t('import.lotwPassword')}</span>
+              <span className="input-affix">
+                <input
+                  className="input"
+                  type={showLotwPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  spellCheck={false}
+                  placeholder={t('import.lotwPasswordPlaceholder')}
+                  value={lotwPassword}
+                  onChange={(e) => setLotwPassword(e.target.value)}
+                  disabled={lotwBusy}
+                />
+                <button
+                  type="button"
+                  className="input-affix__btn"
+                  onClick={() => setShowLotwPassword((v) => !v)}
+                  aria-label={t('import.lotwPassword')}
+                  title={showLotwPassword ? t('common.close') : t('import.lotwPassword')}
+                >
+                  <Icon name={showLotwPassword ? 'eyeOff' : 'eye'} size={17} />
+                </button>
+              </span>
+            </label>
+            <label className="field">
+              <span className="field__label">{t('import.lotwSince')}</span>
+              <input
+                className="input"
+                type="date"
+                value={lotwSince}
+                onChange={(e) => setLotwSince(e.target.value)}
+                disabled={lotwBusy}
+              />
+            </label>
+            <label className="field">
+              <span className="field__label">{t('import.lotwFilter')}</span>
+              <span className="check-row lotw-form__check">
+                <input
+                  type="checkbox"
+                  checked={lotwConfirmed}
+                  onChange={(e) => setLotwConfirmed(e.target.checked)}
+                  disabled={lotwBusy}
+                />
+                {t('import.lotwConfirmedOnly')}
+              </span>
+            </label>
+            <label className="field field--wide">
+              <span className="field__label">{t('import.lotwProxy')}</span>
+              <input
+                className="input"
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={t('import.lotwProxyPlaceholder')}
+                value={lotwProxy}
+                onChange={(e) => setLotwProxy(e.target.value)}
+                disabled={lotwBusy}
+              />
+              <span className="field__hint">
+                {t('import.lotwProxyHint', { endpoint: lotwProxy.trim() || defaultLotwProxy() })}
+              </span>
+            </label>
+          </div>
+          <p className="hint">{t('import.lotwHint')}</p>
+          {lotwError && (
+            <div className="inline-error" role="alert">
+              <Icon name="close" size={15} />
+              <span>{lotwError}</span>
+            </div>
+          )}
+          {lotwBusy && (
+            <div className="wl-progress" aria-live="polite">
+              <span className="spinner spinner--sm" />
+              <span>
+                {t('import.lotwFetching')} {lotwProgress ? `· ${lotwProgress}` : ''}
+              </span>
+            </div>
+          )}
+          <div className="wl-form__actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => void runLotwFetch()}
+              disabled={lotwBusy || !lotwLogin.trim() || !lotwPassword}
+            >
+              {lotwBusy ? <span className="spinner spinner--sm" /> : <Icon name="download" size={16} />}
+              {t('import.lotwFetch')}
+            </button>
+            <button type="button" className="btn btn-quiet btn-sm wl-clear" onClick={clearLotw} disabled={lotwBusy}>
+              {t('import.clearSession')}
+            </button>
+          </div>
+          <div className="privacy-note">
+            <Icon name="shield" size={15} />
+            <span>{t('import.lotwPrivacy')}</span>
           </div>
         </div>
       )}

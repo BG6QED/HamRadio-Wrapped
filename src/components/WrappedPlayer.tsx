@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from 'react';
 import JSZip from 'jszip';
 import { useT } from '../hooks/useT';
 import { useAppStore } from '../store/appStore';
@@ -74,6 +74,8 @@ export function WrappedPlayer() {
   const indexRef = useRef(0);
   const exportingRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
+  const longPressTimerRef = useRef(0);
+  const longPressStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [uiIndex, setUiIndex] = useState(0);
   const [exportOpen, setExportOpen] = useState(false);
@@ -415,6 +417,7 @@ export function WrappedPlayer() {
   // Stop an in-flight recording if the view unmounts.
   useEffect(
     () => () => {
+      window.clearTimeout(longPressTimerRef.current);
       try {
         abortRef.current?.abort();
       } catch {
@@ -457,6 +460,60 @@ export function WrappedPlayer() {
     const ok = await copyToClipboard(shareText);
     if (ok) notify('success', 'player.copied');
     else notify('error', 'player.copyFailed');
+  };
+
+  // Touch long-press on the card: hand the current frame to the OS share sheet
+  // where supported, otherwise download the full-resolution PNG.
+  const saveOrShareCurrent = async () => {
+    if (!data || !scenes.length || exportingRef.current) return;
+    const frame = readScrollPos();
+    const base = makeExportBase(orientation);
+    if (!base) return;
+    try {
+      const blob = await renderPngBlob(base, frame.index, frame.progress, 1);
+      const name = exportFileName(base, `current-${scenes[frame.index].id}`, 'png');
+      const file = new File([blob], name, { type: 'image/png' });
+      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: t('brand.name'), text: shareText || undefined });
+        notify('success', 'player.longPressShared');
+      } else {
+        downloadBlob(blob, name);
+        notify('success', 'player.longPressSaved', { name });
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      notify('error', 'player.longPressFailed', {
+        reason: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
+
+  const cancelLongPress = () => {
+    window.clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = 0;
+    longPressStartRef.current = null;
+  };
+
+  const onCanvasTouchStart = (event: ReactTouchEvent<HTMLCanvasElement>) => {
+    if (busy || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    longPressStartRef.current = { x: touch.clientX, y: touch.clientY };
+    window.clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressStartRef.current = null;
+      longPressTimerRef.current = 0;
+      navigator.vibrate?.(12);
+      void saveOrShareCurrent();
+    }, 550);
+  };
+
+  const onCanvasTouchMove = (event: ReactTouchEvent<HTMLCanvasElement>) => {
+    const start = longPressStartRef.current;
+    if (!start || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (Math.abs(touch.clientX - start.x) > 12 || Math.abs(touch.clientY - start.y) > 12) {
+      cancelLongPress();
+    }
   };
 
   const openExportDialog = () => {
@@ -683,7 +740,17 @@ export function WrappedPlayer() {
 
       <div className="story__pin">
         <div className={`story__stage story__stage--${orientation}`}>
-          <canvas ref={canvasRef} className="story__canvas" />
+          <canvas
+            ref={canvasRef}
+            className="story__canvas"
+            role="img"
+            aria-label={t('player.longPressHint')}
+            onTouchStart={onCanvasTouchStart}
+            onTouchMove={onCanvasTouchMove}
+            onTouchEnd={cancelLongPress}
+            onTouchCancel={cancelLongPress}
+            onContextMenu={(e) => e.preventDefault()}
+          />
         </div>
 
         <div className="story__progress" aria-hidden="true">
@@ -693,6 +760,11 @@ export function WrappedPlayer() {
         <div className="story__hint" ref={hintRef} aria-hidden="true">
           <Icon name="chevronDown" size={18} />
           <span>{t('player.scrollHint')}</span>
+        </div>
+
+        <div className="story__press-hint" aria-hidden="true">
+          <Icon name="image" size={13} />
+          <span>{t('player.longPressHint')}</span>
         </div>
 
         <nav className="story__rail" aria-label={t('player.sceneList')}>

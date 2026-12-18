@@ -13,6 +13,7 @@
 - **多文件导入**：一次选择或拖入多份日志，支持 ADIF（`.adi` / `.adif`）、ADX（`.adx`）、Cabrillo（`.cbr` / `.log` / `.cab`）和 CSV / TSV；多份日志合并为一份，并按「呼号 + 日期 + 时间 + 波段 + 模式 + 本站呼号 + 操作网格」去重。
 - **CSV 列映射**：中英文表头自动猜测，弹窗内可手动调整字段映射、预览数据后再导入；可映射确认状态（LoTW / QSL / eQSL）、州、IOTA、POTA 与 CQ / ITU 分区等新字段。
 - **Wavelog 只读拉取**：支持 v1 API Key 与 v2 Bearer Token。v1 测试连接后会列出账号下的台站，可勾选一个或多个台站一次拉取并合并；v2 由 Token 自动限定可访问台站。
+- **LoTW 拉取**：在 Wavelog 之后新增 LoTW 来源，填写账号密码即可拉取 ADIF 报告；可选起始日期与「只要已确认的 QSL」（`qso_qsl=yes`）。LoTW 不支持浏览器跨域，凭据经一个无状态代理转发给 ARRL，代理代码随仓库开源、零存储零日志；也可在表单里改用自己的代理。校验 `<EOH>` / `<APP_LoTW_EOF>` / `APP_LOTW_NUMREC` 判断是否下载完整，凭据错误返回 200 HTML 登录页时会明确报错。
 - **字段容错**：缺失网格、国家、DXCC、时间、传播模式等字段会安静跳过或降级统计，不会出现空卡片或 `NaN`。缺少 `COUNTRY` / `DXCC` 时会先按 DXCC 编号、再按呼号前缀自动补全地区（如 `VK3XYZ` → 澳大利亚、`BG6QED` → 中国，支持 `VK3XYZ/P`、`W1ABC/VP2E` 等便携写法）；无法识别的陌生前缀仍显示为未知地区。单分区 DXCC 实体缺少 `CQZ` / `ITUZ` 时也会用该实体的唯一 CQ / ITU 分区补齐。
 - **Cabrillo 降级**：内置 CQ WW、CQ WPX、IARU HF、ARRL Field Day 常见模板；未知竞赛会给出提示并使用通用解析规则。
 
@@ -43,7 +44,7 @@
 
 ### 页面
 
-- `#/` 首页：未导入时是导入卡片（上传 / Wavelog）和「收获」照片管理；导入后停留在这里，显示年度概览、呼号与网格变体、数字卡片、**确认 / 积分与奖项**面板（按字段条件显示）、年份/范围/时区设置、照片管理和「翻开年鉴」入口。
+- `#/` 首页：未导入时是导入卡片（上传 / Wavelog / LoTW）和「收获」照片管理；导入后停留在这里，显示年度概览、呼号与网格变体、数字卡片、**确认 / 积分与奖项**面板（按字段条件显示）、年份/范围/时区设置、照片管理和「翻开年鉴」入口。
 - `#/wrapped` 年鉴故事：鼠标滚轮或手机下滑推进的逐幕展示（不自动播放、没有播放器进度条），右侧圆点可跳到任意一幕；桌面端默认横屏 16:9，手机默认竖屏 9:16，可手动切换。幕与幕之间是随滚动逐帧驱动的原地过渡：旧一幕按曲线回收，背景底纹缓慢交叉渐变，新一幕把文字、数字和图表重新组装出来。
 - `#/insights` 深度复盘：年度热力图（悬停提示、点选某天查看当日 QSO）、按年份/波段/模式筛选、波段/模式/月度分布、与筛选联动的确认 / 奖项面板、最常遇见的朋友，以及独立的蓝色系热力图 PNG 导出。
 - 分镜场景按数据动态启用：开场、呼号与网格、老友的回声、四季朋友、久别重逢、第一次听见、守候的时刻、最远通联、稀有传播、卫星通联、竞赛、确认与奖项、稀有前缀、年度热力图、你的坚持、努力的回响、特殊时刻、收获、年度分享卡（共 19 种；缺少数据的场景整幕省略，全年 <20 条 QSO 时切换为「少而珍贵」叙事）。
@@ -53,7 +54,8 @@
 
 - **导出与网页交互分离**：点击顶部「导出」打开独立面板，可选竖屏 1080×1920 或横屏 1920×1080，画幅选择与网页当前画幅互不影响。
 - **视频**：优先使用 WebCodecs 离屏逐帧渲染 + H.264 编码并封装 MP4（`mp4-muxer`），每幕约 3.2–3.8 秒（含 1 秒转场），不设总时长上限、片长随场景数变化，比实时录制快数倍；浏览器不支持时回退 `MediaRecorder`（MP4 / WebM）。带实际进度、预计剩余时间与取消，幕间转场与网页共用同一套效果。
-- **图片**：可保存当前卡片 PNG、全部单幕卡片打包 ZIP（总结页为 `summary-card.png`）、或单独的总结页卡片 PNG；复盘页热力图也可独立导出 PNG。
+- **图片**：可保存当前卡片 PNG、全部单幕卡片打包 ZIP（总结页为 `summary-card.png`）、或单独的总结页卡片 PNG；复盘页热力图也可独立导出 PNG。所有卡片底部带 `wrapped.ham.moe` 小字，总结页右上角带指向站点的二维码。
+- **触屏长按**：在手机上长按当前卡片约半秒即可调出系统分享（支持文件分享时），否则直接保存当前画面的全分辨率 PNG；滑动滚动会取消长按，不会误触。
 - **分享**：打开 HamMoe 分享页时先把总结卡渲染为 PNG 复制到剪贴板（不支持图片剪贴板时自动保存为 PNG），到分享页粘贴即可带图发出；同时提供复制文案降级。没有 token 输入框、OAuth 或 `Authorization` 请求头。
 
 ## 技术栈
@@ -62,8 +64,8 @@
 - Zustand 状态管理；i18next 中英文文案（文案集中在 `src/locales/`）
 - Canvas 2D 绘制全部海报与横屏版式，全部本地字体（`@fontsource-variable/inter`、`@fontsource-variable/noto-sans-sc`、`@fontsource-variable/jetbrains-mono`）
 - `d3-geo` + `world-atlas` / `topojson-client` 绘制正射投影地球与大圆航线
-- `adif-parser-ts` 解析 ADIF；`maidenhead` 转换网格坐标；`jszip` 打包 PNG；`mp4-muxer` 封装 MP4；`gsap` 仅用于旧版 `MediaRecorder` 回退的时间线
-- 无后端、无数据库；`npm run build` 输出纯静态站点到 `dist/`
+- `adif-parser-ts` 解析 ADIF；`maidenhead` 转换网格坐标；`jszip` 打包 PNG；`qrcode` 生成总结页站点二维码；`mp4-muxer` 封装 MP4；`gsap` 仅用于旧版 `MediaRecorder` 回退的时间线
+- 应用本体无后端、无数据库；LoTW 拉取可选配一个独立的无状态 Cloudflare Worker 代理（原生 JS，不增加前端依赖）；`npm run build` 输出纯静态站点到 `dist/`
 
 ## 运行
 
@@ -77,6 +79,24 @@ npm run typecheck # tsc -b --pretty false
 
 Node.js 20+ 与 npm 即可；如安装 pnpm，也可使用等价命令。
 
+### LoTW 代理
+
+LoTW 没有开放 CORS 的接口，必须由代理转发。仓库在 `worker/` 提供了一个零存储的 Cloudflare Worker：
+
+```bash
+# 本地调试：终端 1
+npx wrangler dev --config worker/wrangler.toml
+# 终端 2（Vite 已把 /lotw 转发到 127.0.0.1:8787）
+npm run dev
+
+# 部署自己的代理
+npx wrangler deploy --config worker/wrangler.toml
+# 构建时指定代理地址（本项目默认已指向 https://lotw-proxy.ham.moe）
+VITE_LOTW_PROXY=https://<YOUR_WORKER>.workers.dev npm run build
+```
+
+线上默认代理是 `https://lotw-proxy.ham.moe`；开发模式仍走本地 `/lotw`。部署自己的代理前，把站点域名加入 `worker/wrangler.toml` 的 `ALLOWED_ORIGINS`（只写协议 + 域名），否则浏览器来源会被拒绝。表单里的「LoTW 代理地址」可覆盖构建默认值。不配置代理时，LoTW 拉取会给出明确错误，本地文件导入与 Wavelog 不受影响。
+
 ## 目录结构
 
 ```text
@@ -85,14 +105,16 @@ src/
                 AwardManager、AwardsModal、Select、Toast、NoticeStrip、icons
   hooks/        useT（响应式翻译）
   lib/          解析（ADIF / ADX / Cabrillo / CSV）、日志合并、统计、确认与奖项（honors）、
-                竞赛/卫星/国家/网格工具、Wavelog、导出（视频 / PNG）、热力图 PNG、分享、格式化
-  render/       Canvas 绘制工具与主题、19 个竖屏分镜（scenes1 / scenes2）、
+                竞赛/卫星/国家/网格工具、Wavelog / LoTW、站点地址常量、导出（视频 / PNG）、
+                热力图 PNG、分享、格式化
+  render/       Canvas 绘制工具与主题、站点二维码（qr）、19 个竖屏分镜（scenes1 / scenes2）、
                 19 个横屏版式（landscape）、场景注册表、滚动转场、统一渲染管线
   store/        Zustand 应用状态
   styles/       app.css（基础样式）+ clean.css（产品皮肤）+ story.css（滚动故事与导出面板）
   locales/      zh-CN.json / en.json
   data/         satellites.json（本地卫星名称归一化表）、dxcc.json（DXCC 实体与呼号前缀映射）、
                 rarePrefixes.json（DXCC 稀有度排行，实体编号 → 排名与前缀）
+worker/         LoTW 无状态 CORS 代理（Cloudflare Worker，src/index.js + wrangler.toml）
 tests/fixtures/ 手工验证用测试日志（不随构建产物发布）
 public/         favicon.svg
 ```
@@ -111,7 +133,8 @@ public/         favicon.svg
 - 日志文件只在浏览器内存中解析，不上传服务器；页面刷新或重新打开后不会残留日志。
 - 「收获」照片通过本地 `createImageBitmap` 读取并缩放到最长边 1200px，不上传；数量不限，画布分镜会用自适应网格排下全部照片。
 - Wavelog API Key / Token 与所选台站只保存在 `sessionStorage`（`hw:wavelog:session`），关闭标签页即清除；不写 `localStorage`、日志或第三方，界面提供一键清除。
-- 除用户主动发起的 Wavelog 读取与 HamMoe 分享跳转外，运行时不发起其他网络请求；字体、地图与卫星表全部本地打包。
+- LoTW 密码只存在于页面内存中，随每次请求经代理转发给 ARRL，不写入 `sessionStorage` / `localStorage`、不进应用日志；`hw:lotw:session` 只保存账号、起始日期、筛选与代理地址。代理本身零存储、关闭可观测性，按 `ALLOWED_ORIGINS` 限制来源。不想经过代理时，可从 LoTW 下载 `lotwreport.adi` 走本地上传，统计结果一致。
+- 除用户主动发起的 Wavelog 读取、LoTW 拉取与 HamMoe 分享跳转外，运行时不发起其他网络请求；字体、地图与卫星表全部本地打包。
 - 仓库中不包含任何私人 API Key、Token、账号凭据或个人日志。
 - `src/data/dxcc.json` 的 DXCC 实体编号、英文名与呼号前缀整理自 ARRL DXCC 清单（通过开源数据集 [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)，Apache-2.0），中文名为本项目补充。
 
@@ -119,4 +142,5 @@ public/         favicon.svg
 
 - Cabrillo 并非自描述格式，未知竞赛可能只能解析出通用字段（并在界面给出提示）。
 - Wavelog v2 的台站范围由 Token 权限决定，界面不提供逐站勾选；多选台站适用于 v1。
+- LoTW 拉取依赖可用的代理与 ARRL 接口；代理未部署、来源未白名单或 ARRL 暂时不可用时，改用 LoTW 导出的 ADIF 文件上传即可。
 - WebCodecs 视频导出需要较新版本的 Chrome / Edge；其他浏览器会自动回退到 `MediaRecorder` 或提示不支持。

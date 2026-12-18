@@ -811,6 +811,15 @@ body {
 .wl-form .hint {
   margin: 10px 0 0;
 }
+.lotw-form .field__hint {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+.lotw-form__check {
+  min-height: 38px;
+}
 .wl-form__actions {
   display: flex;
   flex-wrap: wrap;

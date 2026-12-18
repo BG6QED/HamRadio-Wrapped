@@ -1,5 +1,6 @@
 import { C, FONT, clamp01, hexToRgba, mulberry32, type SceneEnv } from './core';
 import { tr } from '../lib/i18n';
+import { SITE_HOST } from '../lib/site';
 
 export interface TextOpts {
   size?: number;
@@ -753,6 +754,15 @@ export function drawChrome(env: SceneEnv, opts: { header?: boolean; footer?: boo
       alpha: 0.62,
       family: env.isZh ? FONT.serif : FONT.mono,
       weight: 600,
+    });
+    spacedText(ctx, SITE_HOST, W - env.M, lineY + 23, {
+      size: 14,
+      tracking: 1.2,
+      color: C.cream,
+      alpha: 0.48,
+      family: FONT.mono,
+      weight: 500,
+      align: 'right',
     });
     void _s;
   }

@@ -42,6 +42,8 @@ import {
 } from './draw';
 import { posterThemeFor, type PosterTheme } from './draw';
 import { tr } from '../lib/i18n';
+import { SITE_HOST } from '../lib/site';
+import { drawSiteQr } from './qr';
 import {
   distanceParts,
   formatDate,
@@ -220,6 +222,15 @@ function wideChrome(env: SceneEnv): void {
     alpha: 0.55,
     family: env.isZh ? FONT.sans : FONT.mono,
     weight: 600,
+  });
+  spacedText(ctx, SITE_HOST, W - M, H - 67, {
+    size: 12,
+    tracking: 1.1,
+    color: C.cream,
+    alpha: 0.48,
+    family: FONT.mono,
+    weight: 500,
+    align: 'right',
   });
 
   void sceneCount;
@@ -3338,6 +3349,10 @@ function drawSummaryDashboard(env: SceneEnv): void {
   });
   ctx.restore();
 
+  // ---- Site QR in the top-right corner ----
+  const qrSize = tall ? 142 : 112;
+  drawSiteQr(ctx, CW - M - qrSize, tall ? 38 : 18, qrSize, hIn);
+
   // ---- 15 headline tiles ----
   const tiles: SummaryTile[] = [
     { value: formatInt(lang, data.totalQso), label: tr(lang, 'landing.statQso'), glyph: isZh ? '联' : 'Q', color: '#2563EB' },
@@ -3795,7 +3810,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
   const fIn = ease(0.18, 0.34);
   ctx.save();
   ctx.globalAlpha *= clamp01(fIn);
-  const foot = `HAM RADIO WRAPPED · ${yearText} · ${isZh ? '本地生成' : 'Made locally'}`;
+  const foot = `HAM RADIO WRAPPED · ${yearText} · ${SITE_HOST}`;
   spacedText(ctx, foot, CW / 2, tall ? 1856 : 1024, {
     size: tall ? 12 : 13,
     tracking: 2.2,

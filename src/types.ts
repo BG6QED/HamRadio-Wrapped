@@ -1,13 +1,13 @@
 /**
  * Core data contracts for Ham Radio Wrapped.
- * Every input source (ADIF, ADX, Cabrillo, CSV, Wavelog) is normalised into
- * NormalizedQSO; every statistic is derived from it in one pure pass.
+ * Every input source (ADIF, ADX, Cabrillo, CSV, Wavelog, LoTW) is normalised
+ * into NormalizedQSO; every statistic is derived from it in one pure pass.
  */
 
 export type Lang = 'zh-CN' | 'en';
 export type TzMode = 'utc' | 'local';
 export type Orientation = 'portrait' | 'landscape';
-export type LogSource = 'file' | 'csv' | 'wavelog';
+export type LogSource = 'file' | 'csv' | 'wavelog' | 'lotw';
 
 export interface NormalizedQSO {
   id: string;
@@ -419,4 +419,16 @@ export interface WavelogStation {
   name: string;
   callsign: string;
   grid?: string;
+}
+
+/** LoTW credentials; password stays in memory and is never persisted. */
+export interface LotwConfig {
+  login: string;
+  password: string;
+  /** Inclusive UTC start date (YYYY-MM-DD). */
+  since?: string;
+  /** qso_qsl=yes: only confirmed QSLs. */
+  confirmedOnly: boolean;
+  /** Optional self-hosted proxy URL; empty uses the build/dev default. */
+  proxyUrl?: string;
 }

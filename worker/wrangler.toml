@@ -1,0 +1,19 @@
+name = "ham-wrapped-lotw-proxy"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+workers_dev = true
+
+# No KV / D1 / R2 / Durable Objects: credentials live only in request memory.
+# Deploy with: npx wrangler deploy --config worker/wrangler.toml
+
+[vars]
+# Comma-separated origins (scheme + host, no path). Add your deployed site here.
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https://wrapped.ham.moe"
+# Optional host-family allowlist, e.g. "https://your-name.github.io"
+ALLOWED_ORIGIN_SUFFIXES = ""
+# Optional upstream override for testing.
+# LOTW_UPSTREAM = "https://lotw.arrl.org/lotwuser/lotwreport.adi"
+
+[observability]
+# Never record request logs: they could contain credentials.
+enabled = false

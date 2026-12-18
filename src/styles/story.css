@@ -113,7 +113,10 @@ select option:hover {
   border-radius: 0;
   background: #ffffff;
   box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08), 0 18px 46px rgba(15, 23, 42, 0.1);
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 .story--portrait .story__canvas {
   border-radius: 0;
@@ -241,6 +244,10 @@ select option:hover {
 }
 .story__caption-label {
   font-weight: 600;
+}
+
+.story__press-hint {
+  display: none;
 }
 
 /* Native scroll track that drives the canvas */
@@ -539,5 +546,25 @@ select option:hover {
   }
   .exp-actions {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .story__press-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    font-size: 11px;
+    color: #64748b;
+    pointer-events: none;
+    white-space: nowrap;
   }
 }
