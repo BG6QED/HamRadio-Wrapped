@@ -13,7 +13,7 @@
 - **多文件导入**：一次选择或拖入多份日志，支持 ADIF（`.adi` / `.adif`）、ADX（`.adx`）、Cabrillo（`.cbr` / `.log` / `.cab`）和 CSV / TSV；多份日志合并为一份，并按「呼号 + 日期 + 时间 + 波段 + 模式 + 本站呼号 + 操作网格」去重。
 - **CSV 列映射**：中英文表头自动猜测，弹窗内可手动调整字段映射、预览数据后再导入；可映射确认状态（LoTW / QSL / eQSL）、州、IOTA、POTA 与 CQ / ITU 分区等新字段。
 - **Wavelog 只读拉取**：支持 v1 API Key 与 v2 Bearer Token。v1 测试连接后会列出账号下的台站，可勾选一个或多个台站一次拉取并合并；v2 由 Token 自动限定可访问台站。
-- **LoTW 拉取**：在 Wavelog 之后新增 LoTW 来源，填写账号密码即可拉取 ADIF 报告；可选起始日期与「只要已确认的 QSL」（`qso_qsl=yes`）。LoTW 不支持浏览器跨域，凭据经一个无状态代理转发给 ARRL，代理代码随仓库开源、零存储零日志；也可在表单里改用自己的代理。校验 `<EOH>` / `<APP_LoTW_EOF>` / `APP_LOTW_NUMREC` 判断是否下载完整，凭据错误返回 200 HTML 登录页时会明确报错。
+- **LoTW 拉取**：在 Wavelog 之后新增 LoTW 来源，填写账号密码即可拉取 ADIF 报告；可选起始日期与「只要已确认的 QSL」（`qso_qsl=yes`）。默认把 `qso_qsorxsince` / `qso_qslsince` 固定到 1900-01-01，避免 ARRL 按上次同步时间只返回最近几个月的记录；起始日期只筛选 QSO 日期。LoTW 不支持浏览器跨域，凭据经一个无状态代理转发给 ARRL，代理代码随仓库开源、零存储零日志；也可在表单里改用自己的代理。校验 `<EOH>` / `<APP_LoTW_EOF>` / `APP_LOTW_NUMREC` 判断是否下载完整，凭据错误返回 200 HTML 登录页时会明确报错。
 - **字段容错**：缺失网格、国家、DXCC、时间、传播模式等字段会安静跳过或降级统计，不会出现空卡片或 `NaN`。缺少 `COUNTRY` / `DXCC` 时会先按 DXCC 编号、再按呼号前缀自动补全地区（如 `VK3XYZ` → 澳大利亚、`BG6QED` → 中国，支持 `VK3XYZ/P`、`W1ABC/VP2E` 等便携写法）；无法识别的陌生前缀仍显示为未知地区。单分区 DXCC 实体缺少 `CQZ` / `ITUZ` 时也会用该实体的唯一 CQ / ITU 分区补齐。
 - **Cabrillo 降级**：内置 CQ WW、CQ WPX、IARU HF、ARRL Field Day 常见模板；未知竞赛会给出提示并使用通用解析规则。
 

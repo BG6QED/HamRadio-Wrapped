@@ -244,7 +244,7 @@
     "lotwProxy": "LoTW proxy URL (optional)",
     "lotwProxyPlaceholder": "https://your-lotw-proxy.example.com",
     "lotwProxyHint": "Proxy in use: {{endpoint}}. LoTW has no browser CORS API, so credentials are relayed to ARRL through a proxy. Leave blank to use the default.",
-    "lotwHint": "You can limit the download to QSOs from a start date onward. The yearbook is then built from the years present in the log.",
+    "lotwHint": "The full LoTW log is downloaded by default, regardless of your last sync. The start date only filters by QSO date. The yearbook is then built from the years present in the log.",
     "lotwFetch": "Fetch from LoTW",
     "lotwFetching": "Reading from LoTW…",
     "lotwCleared": "Saved LoTW account details cleared from this session",

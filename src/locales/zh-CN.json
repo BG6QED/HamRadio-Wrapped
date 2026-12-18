@@ -244,7 +244,7 @@
     "lotwProxy": "LoTW 代理地址（可选）",
     "lotwProxyPlaceholder": "https://your-lotw-proxy.example.com",
     "lotwProxyHint": "当前代理：{{endpoint}}。LoTW 不支持浏览器直连，凭据经代理转发给 ARRL；留空使用默认地址。",
-    "lotwHint": "可以只拉取某个日期之后的记录。拉取完成后，按日志里的年份生成年鉴。",
+    "lotwHint": "默认拉取 LoTW 里的全部记录，不会受上次同步时间限制；起始日期只按通联日期筛选。拉取完成后，按日志里的年份生成年鉴。",
     "lotwFetch": "从 LoTW 拉取",
     "lotwFetching": "正在从 LoTW 读取…",
     "lotwCleared": "已清除本页保存的 LoTW 账号信息",

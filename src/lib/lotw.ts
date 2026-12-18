@@ -103,11 +103,16 @@ function resolveProxyUrl(input?: string): string {
   return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
 }
 
-/** Local date -> UTC start of day, matching this app's UTC-based buckets. */
-export function lotwReportOptions(since?: string): Record<string, string> {
+/**
+ * LoTW defaults `qso_qsorxsince` / `qso_qslsince` to the last sync marker
+ * (often only a few months back). Pin both to the earliest date so a first
+ * download really returns the whole log; `since` remains a QSO-date filter.
+ */
+export function lotwReportOptions(since?: string, confirmedOnly = false): Record<string, string> {
   const extra: Record<string, string> = {
     qso_qsldetail: 'yes',
     qso_mydetail: 'yes',
+    [confirmedOnly ? 'qso_qslsince' : 'qso_qsorxsince']: '1900-01-01',
   };
   if (!since) return extra;
   const ms = Date.parse(`${since}T00:00:00Z`);
@@ -190,7 +195,7 @@ export async function fetchLotwLog(
       body: JSON.stringify({
         login,
         password,
-        extra: lotwReportOptions(config.since),
+        extra: lotwReportOptions(config.since, Boolean(config.confirmedOnly)),
         confirmedOnly: Boolean(config.confirmedOnly),
       }),
       cache: 'no-store',
