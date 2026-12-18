@@ -486,7 +486,7 @@ export function drawSatellites(env: SceneEnv): void {
   ctx.restore();
 
   // Satellites along the top arcs
-  const shownSats = data.satellites.slice(0, 4);
+  const shownSats = data.satellites.slice(0, 5);
   shownSats.forEach((_, i) => {
     const o = orbits[i % orbits.length];
     const a = -Math.PI * 0.9 + i * 0.52 + Math.sin(p * Math.PI * 2 + i * 1.4) * 0.08;
@@ -526,12 +526,14 @@ export function drawSatellites(env: SceneEnv): void {
     ctx.restore();
   });
 
-  // Satellite list
-  const listTop = 1518;
+  // Satellite list (up to five rows so the whole "satellites" list fits the card)
+  const shownList = data.satellites.slice(0, 5);
+  const listTop = shownList.length >= 5 ? 1508 : 1518;
+  const rowGap = shownList.length >= 5 ? 38 : 42;
   drawHairline(ctx, M, listTop - 24, W - M, listTop - 24, C.line, 1.2, 0.7);
   const le = easeOutCubic(seg(p, 0.42, 0.58));
-  shownSats.forEach((sat, i) => {
-    const y = listTop + i * 42;
+  shownList.forEach((sat, i) => {
+    const y = listTop + i * rowGap;
     const rowIn = easeOutCubic(seg(p, 0.42 + i * 0.05, 0.56 + i * 0.05));
     drawText(ctx, String(i + 1).padStart(2, '0'), M, y + 4, {
       size: 16,
@@ -556,7 +558,8 @@ export function drawSatellites(env: SceneEnv): void {
       align: 'right',
     });
   });
-  drawText(ctx, tr(lang, 'scenes.satellites.qsoCount', { count: formatInt(lang, data.satelliteQsoCount) }), W - M, 1654, {
+  const summaryY = listTop + (shownList.length - 1) * rowGap + 58;
+  drawText(ctx, tr(lang, 'scenes.satellites.qsoCount', { count: formatInt(lang, data.satelliteQsoCount) }), W - M, summaryY, {
     size: 22,
     family: isZh ? FONT.serif : FONT.mono,
     weight: 500,
