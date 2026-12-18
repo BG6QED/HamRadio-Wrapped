@@ -320,13 +320,19 @@ export function drawRareProp(env: SceneEnv): void {
     lineHeight: isZh ? 56 : 45,
   });
   const country = countryOf(rare.country, env);
-  const contactLine = tr(lang, 'scenes.rareProp.contact', {
-    call: rare.call,
-    country: country || tr(lang, 'common.unknownPlace'),
-    date: formatDate(rare.qsoDate, lang, 'monthDay'),
-  });
+  const rareCalls = rare.calls && rare.calls.length ? rare.calls : [rare.call];
+  const dateShort = formatDate(rare.qsoDate, lang, 'monthDay');
+  const contactLine =
+    rareCalls.length > 1
+      ? tr(lang, 'scenes.rareProp.contacts', { calls: rareCalls.join(' · '), date: dateShort })
+      : tr(lang, 'scenes.rareProp.contact', {
+          call: rareCalls[0],
+          country: country || tr(lang, 'common.unknownPlace'),
+          date: dateShort,
+        });
+  const contactSize = fitSize(ctx, contactLine, 860, 21, FONT.mono, 600, 12);
   drawPill(ctx, contactLine, M, after.y + 22, {
-    size: 21,
+    size: contactSize,
     height: 46,
     bg: 'rgba(37,99,235,0.1)',
     border: 'rgba(37,99,235,0.34)',
@@ -385,7 +391,7 @@ export function drawSatellites(env: SceneEnv): void {
   const bodyText =
     tr(lang, 'scenes.satellites.body', { count: satCount }) +
     (topSat ? `\n${tr(lang, 'scenes.satellites.top', { name: topSat.name, count: topSat.count })}` : '');
-  drawParagraph(ctx, bodyText, M, 704, 890, {
+  const bodyRes = drawParagraph(ctx, bodyText, M, 704, 890, {
     size: isZh ? 33 : 28,
     weight: 500,
     family: FONT.serif,
@@ -394,6 +400,20 @@ export function drawSatellites(env: SceneEnv): void {
     lineHeight: isZh ? 51 : 42,
     maxLines: 3,
   });
+  // Callsigns met most often over satellites, in the strip above the pills.
+  const topCalls = data.satelliteCalls.slice(0, 3);
+  if (topCalls.length) {
+    const callsText = topCalls.map((c) => `${c.call} × ${c.count}`).join(' · ');
+    drawParagraph(ctx, tr(lang, 'scenes.satellites.topCalls', { calls: callsText }), M, bodyRes.y + 2, 890, {
+      size: isZh ? 26 : 23,
+      weight: 500,
+      family: FONT.serif,
+      color: C.cream,
+      alpha: 0.84 * easeOutCubic(seg(p, 0.22, 0.38)),
+      lineHeight: isZh ? 35 : 30,
+      maxLines: 2,
+    });
+  }
 
   // Satellite grid count (VUCC-style): a top-line stat for satellite chasers.
   const ge = easeOutCubic(seg(p, 0.34, 0.48));
@@ -2365,15 +2385,39 @@ export function drawRarePrefixes(env: SceneEnv): void {
       color: C.cream,
       alpha: 0.86,
     });
-    const first = formatDate(r.qsoDate, lang, 'monthDay');
-    const calls = r.calls.slice(0, 3).join(' · ');
-    drawText(ctx, `${calls} · ${first}`, barX, y + 40, {
-      size: isZh ? 16 : 15,
-      family: FONT.mono,
-      weight: 500,
-      color: C.muted,
-      alpha: 0.85,
-    });
+    // Full worked callsigns sit in the free space beside the entity name.
+    setFont(ctx, 600, nameSize, FONT.sans);
+    const nameW = ctx.measureText(name).width;
+    const callX = barX + pw + 18 + nameW + 16;
+    const callMax = W - M - callX - 74;
+    const callText = r.calls.join(' · ');
+    const dateText = formatDate(r.qsoDate, lang, 'monthDay');
+    if (callMax > 60) {
+      const callSize = Math.min(isZh ? 23 : 22, fitSize(ctx, callText, callMax, isZh ? 23 : 22, FONT.mono, 700, 11));
+      drawText(ctx, callText, callX, y + 5, {
+        size: callSize,
+        family: FONT.mono,
+        weight: 700,
+        color: C.cream,
+        alpha: 0.9,
+      });
+      drawText(ctx, dateText, barX, y + 42, {
+        size: 15,
+        family: FONT.mono,
+        weight: 500,
+        color: C.muted,
+        alpha: 0.82,
+      });
+    } else {
+      const callSize = Math.min(18, fitSize(ctx, callText, W - M - barX - 10, 18, FONT.mono, 700, 11));
+      drawText(ctx, callText, barX, y + 38, {
+        size: callSize,
+        family: FONT.mono,
+        weight: 700,
+        color: C.cream,
+        alpha: 0.9,
+      });
+    }
     drawText(ctx, tr(lang, 'scenes.rarePrefixes.times', { count: formatInt(lang, r.count) }), W - M, y + 2, {
       size: 24,
       family: FONT.sans,

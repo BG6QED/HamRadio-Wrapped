@@ -539,6 +539,7 @@ export function computeWrapped(
 
   // Satellite contacts (normalised, aliases merged, unknown names kept)
   const satMap = new Map<string, SatelliteStat>();
+  const satCallCounts = new Map<string, number>();
   let satelliteQsoCount = 0;
   for (const info of infos) {
     const norm = normalizeSatelliteName(info.q.satName);
@@ -556,12 +557,16 @@ export function computeWrapped(
         noradId: norm.noradId,
       });
     }
+    satCallCounts.set(info.q.call, (satCallCounts.get(info.q.call) || 0) + 1);
   }
   const satellites = [...satMap.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const satelliteCalls = [...satCallCounts.entries()]
+    .map(([call, count]) => ({ call, count }))
+    .sort((a, b) => b.count - a.count || a.call.localeCompare(b.call));
 
   // Rare propagation (EME / TEP / AS aurora scatter). SAT/MS/ES stay regular.
   const RARE = ['EME', 'TEP', 'AS'] as const;
-  const rareMap = new Map<string, RarePropContact>();
+  const rareMap = new Map<string, RarePropContact & { callSet: Set<string> }>();
   for (const info of infos) {
     if (!info.q.propMode) continue;
     const tokens = info.q.propMode.toUpperCase().match(/[A-Z]+/g) || [];
@@ -570,13 +575,17 @@ export function computeWrapped(
       if (!(RARE as readonly string[]).includes(token) || seen.has(token)) continue;
       seen.add(token);
       const existing = rareMap.get(token);
-      if (existing) existing.count++;
-      else
+      if (existing) {
+        existing.count++;
+        existing.callSet.add(info.q.call);
+      } else
         rareMap.set(token, {
           kind: token as RarePropContact['kind'],
           modeLabel: token,
           count: 1,
           call: info.q.call,
+          calls: [],
+          callSet: new Set([info.q.call]),
           country: info.q.country,
           qsoDate: info.date,
           band: info.q.band,
@@ -584,9 +593,9 @@ export function computeWrapped(
         });
     }
   }
-  const rareProps = [...rareMap.values()].sort(
-    (a, b) => (a.kind === 'EME' ? -1 : 1) - (b.kind === 'EME' ? -1 : 1) || b.count - a.count,
-  );
+  const rareProps: RarePropContact[] = [...rareMap.values()]
+    .map(({ callSet, ...rest }) => ({ ...rest, calls: [...callSet] }))
+    .sort((a, b) => (a.kind === 'EME' ? -1 : 1) - (b.kind === 'EME' ? -1 : 1) || b.count - a.count);
 
   // Active days & streaks
   const activeDates = [...dayCounts.keys()].sort();
@@ -686,6 +695,7 @@ export function computeWrapped(
     rareProps,
     satellites,
     satelliteQsoCount,
+    satelliteCalls,
     satelliteGrids,
     satelliteGridCount: satelliteGrids.length,
     satelliteDxccCount: satDxccSet.size,

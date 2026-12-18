@@ -748,13 +748,26 @@ function drawSteadyFriendsWide(env: SceneEnv): void {
     705,
     { alpha: be },
   );
-  if (data.steadyCompanions.length > 1) {
-    wideBody(env, tr(lang, 'scenes.steadyFriends.also', { count: formatInt(lang, data.steadyCompanions.length - 1) }), M, bodyEnd + 28, 705, {
-      alpha: easeOutCubic(seg(p, 0.3, 0.44)),
-      color: theme.accent,
-      size: isZh ? 22 : 19,
-    });
-  }
+  // Complete list of friends who stayed at least 6 months (max 10, then an ellipsis).
+  const listIn = easeOutCubic(seg(p, 0.26, 0.44));
+  const shownCalls = data.steadyCompanions.slice(0, 10);
+  const callsLine = shownCalls.join(' · ') + (data.steadyCompanions.length > 10 ? ' …' : '');
+  drawText(ctx, tr(lang, 'scenes.steadyFriends.companionsLabel'), M, bodyEnd + 30, {
+    size: 18,
+    family: FONT.mono,
+    weight: 600,
+    color: C.muted,
+    alpha: 0.85 * listIn,
+  });
+  drawParagraph(ctx, callsLine, M, bodyEnd + 66, 705, {
+    size: isZh ? 23 : 19,
+    weight: 600,
+    family: FONT.mono,
+    color: C.cream,
+    alpha: 0.86 * listIn,
+    lineHeight: isZh ? 36 : 32,
+    maxLines: 4,
+  });
 
   // Right panel: 12-month activity ring + companion list.
   const px = 884;
@@ -1990,23 +2003,24 @@ function drawRarePropWide(env: SceneEnv): void {
     });
     ctx.restore();
 
-    drawText(
-      ctx,
-      tr(lang, 'scenes.rareProp.contact', {
-        call: rare.call,
-        country: localizeCountry(rare.country, lang) || tr(lang, 'common.unknownPlace'),
-        date: formatDate(rare.qsoDate, lang, 'long'),
-      }),
-      px + pw / 2,
-      py + ph - 58,
-      {
-        size: 19,
-        family: FONT.sans,
-        weight: 500,
-        color: C.muted,
-        align: 'center',
-      },
-    );
+    const rareCalls = rare.calls && rare.calls.length ? rare.calls : [rare.call];
+    const dateLong = formatDate(rare.qsoDate, lang, 'long');
+    const contactLine =
+      rareCalls.length > 1
+        ? tr(lang, 'scenes.rareProp.contacts', { calls: rareCalls.join(' · '), date: dateLong })
+        : tr(lang, 'scenes.rareProp.contact', {
+            call: rareCalls[0],
+            country: localizeCountry(rare.country, lang) || tr(lang, 'common.unknownPlace'),
+            date: dateLong,
+          });
+    const contactSize = fitSize(ctx, contactLine, pw - 110, 19, FONT.sans, 500, 12);
+    drawText(ctx, contactLine, px + pw / 2, py + ph - 58, {
+      size: contactSize,
+      family: FONT.sans,
+      weight: 500,
+      color: C.muted,
+      align: 'center',
+    });
   } else {
     // Rare contacts list.
     const items = data.rareProps.slice(0, 5);
@@ -2024,8 +2038,11 @@ function drawRarePropWide(env: SceneEnv): void {
         weight: 700,
         color: C.cream,
       });
-      drawText(ctx, `${item.call}${localizeCountry(item.country, lang) ? ` · ${localizeCountry(item.country, lang)}` : ''} · ${formatDate(item.qsoDate, lang, 'long')}`, px + 220, y + 66, {
-        size: 17,
+      const itemCalls = item.calls && item.calls.length ? item.calls : [item.call];
+      const itemLine = `${itemCalls.join(' · ')}${localizeCountry(item.country, lang) ? ` · ${localizeCountry(item.country, lang)}` : ''} · ${formatDate(item.qsoDate, lang, 'long')}`;
+      const itemSize = fitSize(ctx, itemLine, pw - 380, 17, FONT.sans, 500, 11);
+      drawText(ctx, itemLine, px + 220, y + 66, {
+        size: itemSize,
         family: FONT.sans,
         weight: 500,
         color: C.muted,
@@ -2118,11 +2135,20 @@ function drawSatellitesWide(env: SceneEnv): void {
     alpha: easeOutCubic(seg(p, 0.14, 0.34)),
   });
   const top = data.satellites[0];
+  let leftEnd = bodyEnd;
   if (top) {
-    wideBody(env, tr(lang, 'scenes.satellites.top', { name: top.name, count: formatInt(lang, top.count) }), M, bodyEnd + 26, 710, {
+    leftEnd = wideBody(env, tr(lang, 'scenes.satellites.top', { name: top.name, count: formatInt(lang, top.count) }), M, bodyEnd + 26, 710, {
       alpha: easeOutCubic(seg(p, 0.26, 0.42)),
       color: theme.accent,
       size: isZh ? 23 : 20,
+    });
+  }
+  const satCalls = data.satelliteCalls.slice(0, 3);
+  if (satCalls.length) {
+    const callsText = satCalls.map((c) => `${c.call} × ${c.count}`).join(' · ');
+    wideBody(env, tr(lang, 'scenes.satellites.topCalls', { calls: callsText }), M, leftEnd + 8, 710, {
+      alpha: easeOutCubic(seg(p, 0.3, 0.44)),
+      size: isZh ? 22 : 20,
     });
   }
   const qa = easeOutCubic(seg(p, 0.34, 0.48));
@@ -4061,13 +4087,24 @@ function drawRarePrefixesWide(env: SceneEnv): void {
       color: C.cream,
       alpha: 0.86,
     });
-    const meta = `${r.calls.slice(0, 2).join(' · ')} · ${formatDate(r.qsoDate, lang, 'monthDay')}`;
-    drawText(ctx, meta, nameX, y + 30, {
-      size: isZh ? 14 : 13,
+    // Full worked callsigns sit beside the entity name, with the date at the far right.
+    const callsText = r.calls.join(' · ');
+    const callsMax = Math.max(80, px + pw - 44 - nameX - 84);
+    const callsSize = Math.min(isZh ? 19 : 18, fitSize(ctx, callsText, callsMax, isZh ? 19 : 18, FONT.mono, 700, 11));
+    drawText(ctx, callsText, nameX, y + 28, {
+      size: callsSize,
+      family: FONT.mono,
+      weight: 700,
+      color: C.cream,
+      alpha: 0.9,
+    });
+    drawText(ctx, formatDate(r.qsoDate, lang, 'monthDay'), px + pw - 44, y + 34, {
+      size: 13,
       family: FONT.mono,
       weight: 500,
       color: C.muted,
-      alpha: 0.82,
+      alpha: 0.78,
+      align: 'right',
     });
     drawText(ctx, tr(lang, 'scenes.rarePrefixes.times', { count: formatInt(lang, r.count) }), px + pw - 44, y + 4, {
       size: 22,

@@ -338,7 +338,8 @@
       "summer": "夏",
       "autumn": "秋",
       "winter": "冬",
-      "monthCount": "{{count}} 个月"
+      "monthCount": "{{count}} 个月",
+      "companionsLabel": "陪你走过了至少 6 个月的呼号"
     },
     "reunion": {
       "label": "久别重逢",
@@ -403,7 +404,8 @@
       "inbound": "回程 · {{distance}}",
       "bounce": "月面反射",
       "station": "你的电台",
-      "countCustom": "这段时间，你完成了 {{count}} 次稀有传播通联。"
+      "countCustom": "这段时间，你完成了 {{count}} 次稀有传播通联。",
+      "contacts": "{{calls}} · {{date}}"
     },
     "satellites": {
       "label": "卫星通联",
@@ -415,7 +417,8 @@
       "orbit": "LOW EARTH ORBIT · 轨道来信",
       "topList": "最常相遇的卫星",
       "grids": "卫星通联覆盖 {{count}} 个网格",
-      "dxcc": "{{count}} 个 DXCC 地区"
+      "dxcc": "{{count}} 个 DXCC 地区",
+      "topCalls": "最常在卫星上遇到的呼号：{{calls}}。"
     },
     "heatmap": {
       "label": "年度热力图",

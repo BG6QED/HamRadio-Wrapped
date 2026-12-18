@@ -113,6 +113,8 @@ export interface RarePropContact {
   modeLabel: string;
   count: number;
   call: string;
+  /** All distinct callsigns worked via this propagation kind in the window. */
+  calls: string[];
   country?: string;
   qsoDate: string;
   band?: string;
@@ -143,6 +145,12 @@ export interface SatelliteStat {
   country?: string;
   call: string;
   noradId?: number;
+}
+
+/** A callsign met over amateur satellites in the window, most frequent first. */
+export interface SatelliteCallStat {
+  call: string;
+  count: number;
 }
 
 /** LoTW / eQSL / paper-card confirmation picture for the active window. */
@@ -346,6 +354,8 @@ export interface WrappedData {
   rareProps: RarePropContact[];
   satellites: SatelliteStat[];
   satelliteQsoCount: number;
+  /** Callsigns met most often over satellites, highest count first. */
+  satelliteCalls: SatelliteCallStat[];
   /** Distinct worked grid squares via satellite (VUCC satellite style). */
   satelliteGrids: string[];
   satelliteGridCount: number;

@@ -739,7 +739,7 @@ export function drawSteadyFriends(env: SceneEnv): void {
     call,
     months: profile.monthsActive.length,
   });
-  drawParagraph(ctx, body, M, 1442, 870, {
+  const bodyRes = drawParagraph(ctx, body, M, 1442, 870, {
     size: isZh ? 34 : 28,
     weight: 500,
     family: FONT.serif,
@@ -747,15 +747,28 @@ export function drawSteadyFriends(env: SceneEnv): void {
     alpha: 0.9 * be,
     lineHeight: isZh ? 55 : 44,
   });
-  if (data.steadyCompanions.length > 1) {
-    drawText(ctx, tr(lang, 'scenes.steadyFriends.also', { count: data.steadyCompanions.length - 1 }), M, 1610, {
-      size: 22,
-      family: FONT.mono,
-      weight: 500,
-      color: C.muted,
-      alpha: 0.78 * be,
-    });
-  }
+
+  // Complete list of friends who stayed at least 6 months (max 10, then an ellipsis).
+  const listIn = easeOutCubic(seg(p, 0.46, 0.62));
+  const shownCalls = data.steadyCompanions.slice(0, 10);
+  const callsLine = shownCalls.join(' · ') + (data.steadyCompanions.length > 10 ? ' …' : '');
+  const labelY = Math.min(1670, Math.max(1594, bodyRes.y + 24));
+  drawText(ctx, tr(lang, 'scenes.steadyFriends.companionsLabel'), M, labelY, {
+    size: 18,
+    family: FONT.mono,
+    weight: 600,
+    color: C.muted,
+    alpha: 0.85 * listIn,
+  });
+  drawParagraph(ctx, callsLine, M, labelY + 34, W - M * 2, {
+    size: isZh ? 23 : 20,
+    weight: 600,
+    family: FONT.mono,
+    color: C.cream,
+    alpha: 0.86 * listIn,
+    lineHeight: isZh ? 36 : 32,
+    maxLines: 2,
+  });
 
   drawChrome(env);
 }

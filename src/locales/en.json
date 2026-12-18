@@ -338,7 +338,8 @@
       "summer": "Summer",
       "autumn": "Autumn",
       "winter": "Winter",
-      "monthCount": "{{count}} months"
+      "monthCount": "{{count}} months",
+      "companionsLabel": "Friends who stayed at least 6 months"
     },
     "reunion": {
       "label": "Reunion",
@@ -403,7 +404,8 @@
       "inbound": "Inbound · {{distance}}",
       "bounce": "Lunar reflection",
       "station": "Your station",
-      "countCustom": "In this stretch you completed {{count}} rare-propagation contacts."
+      "countCustom": "In this stretch you completed {{count}} rare-propagation contacts.",
+      "contacts": "{{calls}} · {{date}}"
     },
     "satellites": {
       "label": "Satellites",
@@ -415,7 +417,8 @@
       "orbit": "LOW EARTH ORBIT · mail from orbit",
       "topList": "Most met satellites",
       "grids": "{{count}} grid squares via satellite",
-      "dxcc": "{{count}} DXCC entities"
+      "dxcc": "{{count}} DXCC entities",
+      "topCalls": "Calls you met most often on satellites: {{calls}}."
     },
     "heatmap": {
       "label": "Heatmap",
