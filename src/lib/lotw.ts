@@ -14,7 +14,7 @@ export function defaultLotwSince(now = new Date()): string {
 
 /**
  * LoTW has no CORS-enabled browser API. Credentials are POSTed to a small
- * stateless proxy (see worker/src/index.ts), which relays them to ARRL and
+ * stateless proxy (see worker/src/index.js), which relays them to ARRL and
  * streams the ADIF response back. Nothing is persisted except non-secret
  * form values in sessionStorage.
  */

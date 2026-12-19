@@ -1,32 +1,43 @@
 /**
- * Stateless LoTW CORS relay for Ham Radio Wrapped.
+ * Ham Radio Wrapped — LoTW relay (Cloudflare Worker).
  *
- * The browser POSTs credentials here; this worker forwards them to ARRL as
- * query parameters (the only form LoTW accepts) and pipes the ADIF response
- * straight back. No storage, no logging: credentials exist only for the
- * lifetime of a single request.
+ * Copyright (C) 2026 BG6QED. Licensed under AGPL-3.0-or-later.
+ *
+ * ARRL's LoTW report endpoint does not send CORS headers, so the browser
+ * cannot query it directly. This Worker accepts one JSON request, converts
+ * it into a single upstream ADIF request, and streams the reply back.
+ * Nothing is stored, logged, or exposed through observability.
  */
 
-const UPSTREAM = 'https://lotw.arrl.org/lotwuser/lotwreport.adi';
+const DEFAULT_ENDPOINT = 'https://lotw.arrl.org/lotwuser/lotwreport.adi';
+const LOCAL_ORIGIN = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/;
+const FILTER_KEY = /^[A-Za-z0-9_]+$/;
 
-function parseOrigins(env) {
-  const list = (value) =>
-    String(value || '')
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean);
-  return { exact: list(env.ALLOWED_ORIGINS), suffixes: list(env.ALLOWED_ORIGIN_SUFFIXES) };
+function readList(raw) {
+  return String(raw ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function originRules(env) {
+  return {
+    exact: new Set(readList(env.ALLOWED_ORIGINS)),
+    prefixes: readList(env.ALLOWED_ORIGIN_SUFFIXES)
+      .map((suffix) => suffix.replace(/\/+$/, ''))
+      .filter(Boolean),
+  };
 }
 
 export function isAllowedOrigin(origin, env) {
-  if (!origin) return false;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
-  const { exact, suffixes } = parseOrigins(env);
-  if (exact.includes(origin)) return true;
-  return suffixes.some((suffix) => origin === suffix || origin.startsWith(`${suffix.replace(/\/$/, '')}/`));
+  if (typeof origin !== 'string' || origin.length === 0) return false;
+  if (LOCAL_ORIGIN.test(origin)) return true;
+  const { exact, prefixes } = originRules(env);
+  if (exact.has(origin)) return true;
+  return prefixes.some((prefix) => origin === prefix || origin.startsWith(`${prefix}/`));
 }
 
-function corsHeaders(origin, allowed) {
+function corsFor(origin, allowed) {
   return {
     'Access-Control-Allow-Origin': allowed ? origin : 'null',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -36,79 +47,88 @@ function corsHeaders(origin, allowed) {
   };
 }
 
-function json(body, status, headers) {
-  return new Response(JSON.stringify(body), {
+function jsonReply(status, payload, cors) {
+  return new Response(JSON.stringify(payload), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
+    headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' },
   });
 }
 
-function buildUpstreamUrl(payload, base) {
-  const url = new URL(base);
-  url.searchParams.set('login', payload.login || '');
-  url.searchParams.set('password', payload.password || '');
-  url.searchParams.set('qso_query', '1');
-  url.searchParams.set('qso_qsl', payload.confirmedOnly ? 'yes' : 'no');
-  url.searchParams.set('qso_withown', 'yes');
-  url.searchParams.set('qso_qsldetail', 'yes');
-  url.searchParams.set('qso_mydetail', 'yes');
-  for (const [key, value] of Object.entries(payload.extra || {})) {
-    if (/^[a-z0-9_]+$/i.test(key) && typeof value === 'string') url.searchParams.set(key, value);
+function queryFor(payload, endpoint) {
+  const params = new URLSearchParams({
+    login: payload.login,
+    password: payload.password,
+    qso_query: '1',
+    qso_qsl: payload.confirmedOnly ? 'yes' : 'no',
+    qso_withown: 'yes',
+    qso_qsldetail: 'yes',
+    qso_mydetail: 'yes',
+  });
+  const extra = payload.extra;
+  if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
+    for (const [name, value] of Object.entries(extra)) {
+      if (FILTER_KEY.test(name) && typeof value === 'string') {
+        params.set(name, value);
+      }
+    }
   }
-  return url;
+  const target = new URL(endpoint);
+  for (const [name, value] of params) target.searchParams.set(name, value);
+  return target;
 }
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
-    const allowed = isAllowedOrigin(origin, env);
-    const cors = corsHeaders(origin || 'null', allowed);
+    const permitted = isAllowedOrigin(origin, env);
+    const cors = corsFor(origin || 'null', permitted);
 
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: allowed ? 204 : 403, headers: cors });
+      return new Response(null, { status: permitted ? 204 : 403, headers: cors });
     }
-    if (!allowed) return json({ error: 'origin_not_allowed' }, 403, cors);
-    if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
+    if (!permitted) return jsonReply(403, { error: 'origin_not_allowed' }, cors);
+    if (request.method !== 'POST') return jsonReply(405, { error: 'method_not_allowed' }, cors);
 
     let payload;
     try {
       payload = await request.json();
     } catch {
-      return json({ error: 'invalid_json' }, 400, cors);
+      return jsonReply(400, { error: 'invalid_json' }, cors);
     }
-    if (!payload || typeof payload !== 'object' || !payload.login || !payload.password) {
-      return json({ error: 'missing_credentials' }, 400, cors);
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return jsonReply(400, { error: 'missing_credentials' }, cors);
+    }
+    if (typeof payload.login !== 'string' || typeof payload.password !== 'string' || !payload.login || !payload.password) {
+      return jsonReply(400, { error: 'missing_credentials' }, cors);
     }
     if (payload.login.length > 32 || payload.password.length > 128) {
-      return json({ error: 'invalid_credentials' }, 400, cors);
+      return jsonReply(400, { error: 'invalid_credentials' }, cors);
     }
 
-    const upstreamUrl = buildUpstreamUrl(payload, env.LOTW_UPSTREAM || UPSTREAM);
+    const endpoint = env.LOTW_UPSTREAM || DEFAULT_ENDPOINT;
     let upstream;
     try {
-      upstream = await fetch(upstreamUrl.toString(), {
+      upstream = await fetch(queryFor(payload, endpoint), {
         method: 'GET',
         headers: {
-          Accept: 'application/x-www-form-urlencoded, text/plain, */*',
-          'User-Agent': 'HamRadio-Wrapped/1.0 stateless-proxy',
+          Accept: '*/*',
+          'User-Agent': 'HamRadio-Wrapped/1.0',
         },
         redirect: 'follow',
       });
     } catch {
-      return json({ error: 'upstream_unreachable' }, 502, cors);
+      return jsonReply(502, { error: 'upstream_unreachable' }, cors);
     }
     if (!upstream.ok) {
-      return json({ error: 'upstream_error', status: upstream.status }, 502, cors);
+      return jsonReply(502, { error: 'upstream_error', status: upstream.status }, cors);
     }
 
-    // ARRL can answer 200 + an HTML login page on bad credentials; the client
-    // detects the missing <EOH> marker and shows a credential error.
     const headers = new Headers(cors);
     headers.set('Content-Type', upstream.headers.get('Content-Type') || 'text/plain; charset=utf-8');
     headers.set('Cache-Control', 'no-store');
     headers.set('X-Content-Type-Options', 'nosniff');
-    const length = upstream.headers.get('Content-Length');
-    if (length) headers.set('Content-Length', length);
+    const contentLength = upstream.headers.get('Content-Length');
+    if (contentLength !== null) headers.set('Content-Length', contentLength);
     return new Response(upstream.body, { status: 200, headers });
   },
 };

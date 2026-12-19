@@ -144,3 +144,12 @@ public/         favicon.svg
 - Wavelog v2 的台站范围由 Token 权限决定，界面不提供逐站勾选；多选台站适用于 v1。
 - LoTW 拉取依赖可用的代理与 ARRL 接口；代理未部署、来源未白名单或 ARRL 暂时不可用时，改用 LoTW 导出的 ADIF 文件上传即可。
 - WebCodecs 视频导出需要较新版本的 Chrome / Edge；其他浏览器会自动回退到 `MediaRecorder` 或提示不支持。
+
+## 许可
+
+本项目代码以 [GNU AGPL v3.0 或更高版本](LICENSE) 授权，© 2026 BG6QED。
+
+- 允许学习、修改与自部署；分发本项目的修改版本，或将其（含修改版）作为网络服务提供给他人时，必须按同一许可公开完整对应源码并保留版权声明，不得闭源挪用。
+- 界面、插画、分镜与文案为本项目原创设计；欢迎在注明来源与许可的前提下交流引用，请勿直接搬运冒充原创。
+- `src/data/dxcc.json` 的 DXCC 数据整理自 [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)（Apache-2.0）。
+- 第三方依赖与字体遵循各自许可（MIT / ISC / Apache-2.0 / SIL OFL 等）。
