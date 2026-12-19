@@ -58,6 +58,8 @@ import { contestLabel } from '../lib/contests';
 import { awardRowsOf } from '../lib/honors';
 import { RARE_PREFIX_MAX_RANK } from '../lib/rarePrefixes';
 import { gridToLatLon } from '../lib/geo';
+import type { RarePropKind } from '../types';
+import { RARE_PALETTE, RARE_PANEL_CAPTION, drawRareScene, rareContactLabel, rareHeroGradient } from './rareArt';
 
 /** Landscape scenes are authored directly in 1920 x 1080 — no portrait crop. */
 export const WIDE_W = 1920;
@@ -1555,7 +1557,7 @@ function drawFarthestWide(env: SceneEnv): void {
 /* 08 · Rare propagation                                               */
 /* ------------------------------------------------------------------ */
 
-function drawRarePropWide(env: SceneEnv): void {
+function drawRarePropWide(env: SceneEnv, kind: RarePropKind = 'EME'): void {
   const { ctx, p, data, lang, isZh } = env;
   const theme = themeOf(env);
   wideBackdrop(env);
@@ -1563,15 +1565,22 @@ function drawRarePropWide(env: SceneEnv): void {
   wideChrome(env);
   kicker(env, tr(lang, 'scenes.rareProp.label'));
 
-  const rare = data.rareProps[0];
+  const rare = data.rareProps.find((r) => r.kind === kind);
   if (!rare) return;
-  const isEme = rare.kind === 'EME';
-  const titleEnd = wideTitle(env, tr(lang, isEme ? 'scenes.rareProp.title' : 'scenes.rareProp.titleOther'), M, 190, 740, {
+  const isEme = kind === 'EME';
+  const kindKey = kind.charAt(0) + kind.slice(1).toLowerCase();
+  const distance = formatDistance(384_400 * 2, lang);
+  const titleKey = isEme ? 'scenes.rareProp.title' : `scenes.rareProp.title${kindKey}`;
+  const bodyKey = isEme
+    ? rare.count > 1
+      ? 'scenes.rareProp.bodyEmeMany'
+      : 'scenes.rareProp.bodyEme'
+    : `scenes.rareProp.body${kindKey}${rare.count > 1 ? 'Many' : 'One'}`;
+  const titleEnd = wideTitle(env, tr(lang, titleKey), M, 190, 740, {
     base: isZh ? 60 : 52,
     max: 68,
   });
 
-  const totalRare = data.rareProps.reduce((sum, r) => sum + r.count, 0);
   if (isEme) {
     const rt = distanceParts(384_400 * 2, lang);
     const de = easeOutCubic(seg(p, 0.06, 0.32));
@@ -1583,23 +1592,33 @@ function drawRarePropWide(env: SceneEnv): void {
     drawText(ctx, rt.unit, M, titleEnd + 26 + vs + 6, { size: 22, family: FONT.sans, weight: 700, color: theme.accent });
     ctx.restore();
     const bodyY = Math.min(700, titleEnd + 26 + vs + 54);
-    wideBody(
-      env,
-      tr(lang, 'scenes.rareProp.bodyEme', { distance: formatDistance(384_400 * 2, lang) }),
-      M,
-      bodyY,
-      700,
-      { alpha: easeOutCubic(seg(p, 0.18, 0.36)) },
-    );
+    wideBody(env, tr(lang, bodyKey, { count: formatInt(lang, rare.count), distance }), M, bodyY, 700, {
+      alpha: easeOutCubic(seg(p, 0.18, 0.36)),
+    });
   } else {
     const de = easeOutCubic(seg(p, 0.06, 0.32));
-    const valueText = formatInt(lang, countUp(totalRare, p, 0.08, 0.34));
+    const valueText = formatInt(lang, countUp(rare.count, p, 0.08, 0.34));
+    const countText = formatInt(lang, rare.count);
+    const vs = fitSize(ctx, countText, 600, 148, FONT.display, 800, 92);
     ctx.save();
     ctx.globalAlpha *= clamp01(de);
-    drawHeroNumber(ctx, valueText, M - 4, titleEnd + 26, 148, { fill: gradientFor(ctx, theme, titleEnd + 30, titleEnd + 180) });
+    drawHeroNumber(ctx, valueText, M - 4, titleEnd + 26, vs, {
+      fill: rareHeroGradient(ctx, kind, titleEnd + 26, titleEnd + 26 + vs),
+    });
+    setFont(ctx, 800, vs, FONT.display);
+    const nw = ctx.measureText(countText).width;
+    drawText(
+      ctx,
+      isZh
+        ? tr(lang, 'scenes.rareProp.unitCount')
+        : tr(lang, rare.count === 1 ? 'scenes.rareProp.unitContact' : 'scenes.rareProp.unitContacts'),
+      M + nw + 18,
+      titleEnd + 26 + vs * 0.72,
+      { size: 26, family: isZh ? FONT.serif : FONT.mono, weight: 600, color: RARE_PALETTE[kind].accent },
+    );
     ctx.restore();
-    const bodyY = titleEnd + 196;
-    wideBody(env, tr(lang, 'scenes.rareProp.bodyRare', { mode: rare.modeLabel }), M, bodyY, 700, {
+    const bodyY = titleEnd + 26 + vs + 36;
+    wideBody(env, tr(lang, bodyKey, { count: countText, distance }), M, bodyY, 700, {
       alpha: easeOutCubic(seg(p, 0.18, 0.36)),
     });
   }
@@ -1617,7 +1636,7 @@ function drawRarePropWide(env: SceneEnv): void {
   if (isEme) {
     // Deep-space viewport inside the white panel: Earth, Moon, and the radio
     // wave round trip with visible wavefronts and a lunar reflection flash.
-    drawText(ctx, tr(lang, 'scenes.rareProp.emojiCaption'), px + pw / 2, py + 34, {
+    drawText(ctx, RARE_PANEL_CAPTION[kind], px + pw / 2, py + 34, {
       size: 17,
       family: FONT.mono,
       weight: 600,
@@ -2014,16 +2033,7 @@ function drawRarePropWide(env: SceneEnv): void {
     });
     ctx.restore();
 
-    const rareCalls = rare.calls && rare.calls.length ? rare.calls : [rare.call];
-    const dateLong = formatDate(rare.qsoDate, lang, 'long');
-    const contactLine =
-      rareCalls.length > 1
-        ? tr(lang, 'scenes.rareProp.contacts', { calls: rareCalls.join(' · '), date: dateLong })
-        : tr(lang, 'scenes.rareProp.contact', {
-            call: rareCalls[0],
-            country: localizeCountry(rare.country, lang) || tr(lang, 'common.unknownPlace'),
-            date: dateLong,
-          });
+    const contactLine = rareContactLabel(rare, lang, 'long');
     const contactSize = fitSize(ctx, contactLine, pw - 110, 19, FONT.sans, 500, 12);
     drawText(ctx, contactLine, px + pw / 2, py + ph - 58, {
       size: contactSize,
@@ -2033,45 +2043,20 @@ function drawRarePropWide(env: SceneEnv): void {
       align: 'center',
     });
   } else {
-    // Rare contacts list.
-    const items = data.rareProps.slice(0, 5);
-    items.forEach((item, i) => {
-      const a = easeOutCubic(seg(p, 0.14 + i * 0.06, 0.3 + i * 0.06));
-      const y = py + 54 + i * 136;
-      ctx.save();
-      ctx.globalAlpha *= clamp01(a);
-      fillRoundRect(ctx, px + 44, y, pw - 88, 112, 24, 'rgba(255,255,255,0.58)');
-      strokeRoundRect(ctx, px + 44, y, pw - 88, 112, 24, 'rgba(15,23,42,0.06)', 1);
-      pill(ctx, item.kind, px + 70, y + 32, theme, { filled: true, size: 16, height: 44 });
-      drawText(ctx, item.modeLabel, px + 220, y + 26, {
-        size: 28,
-        family: FONT.sans,
-        weight: 700,
-        color: C.cream,
-      });
-      const itemCalls = item.calls && item.calls.length ? item.calls : [item.call];
-      const itemLine = `${itemCalls.join(' · ')}${localizeCountry(item.country, lang) ? ` · ${localizeCountry(item.country, lang)}` : ''} · ${formatDate(item.qsoDate, lang, 'long')}`;
-      const itemSize = fitSize(ctx, itemLine, pw - 380, 17, FONT.sans, 500, 11);
-      drawText(ctx, itemLine, px + 220, y + 66, {
-        size: itemSize,
-        family: FONT.sans,
-        weight: 500,
-        color: C.muted,
-      });
-      drawText(ctx, tr(lang, 'scenes.oldFriends.times', { count: formatInt(lang, item.count) }), px + pw - 74, y + 34, {
-        size: 30,
-        family: FONT.sans,
-        weight: 800,
-        color: theme.accent,
-        align: 'right',
-      });
-      ctx.restore();
-    });
-    drawText(ctx, tr(lang, 'scenes.rareProp.count', { count: formatInt(lang, totalRare) }), px + 46, py + ph - 66, {
-      size: 19,
+    // Each non-EME propagation kind gets its own bespoke full-panel scene.
+    const ax = px + 28;
+    const ay = py + 72;
+    const aw = pw - 56;
+    const ah = ph - 176;
+    drawRareScene(ctx, kind, ax, ay, aw, ah, p);
+    const contactLine = rareContactLabel(rare, lang, 'long');
+    const contactSize = fitSize(ctx, contactLine, pw - 110, 19, FONT.sans, 500, 12);
+    drawText(ctx, contactLine, px + pw / 2, py + ph - 58, {
+      size: contactSize,
       family: FONT.sans,
       weight: 500,
       color: C.muted,
+      align: 'center',
     });
   }
   ctx.restore();
@@ -3300,7 +3285,7 @@ function drawContestsWide(env: SceneEnv): void {
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-/* 15 · Summary card (Mastodon-Wrapped style dashboard)                */
+/* 15 · Summary card (year dashboard)                                  */
 /* ------------------------------------------------------------------ */
 
 interface SummaryTile {
@@ -3331,8 +3316,8 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(hIn);
   ctx.translate(0, (1 - hIn) * 14);
-  drawText(ctx, callsign, acx, tall ? 86 : 40, {
-    size: tall ? 64 : 46,
+  drawText(ctx, callsign, acx, tall ? 82 : 40, {
+    size: tall ? 70 : 46,
     family: FONT.sans,
     weight: 800,
     color: C.cream,
@@ -3340,7 +3325,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
     tracking: -1.5,
   });
   drawText(ctx, `@${callsign} · ${yearText} ${tr(lang, 'scenes.outro.reportLabel')}`, acx, tall ? 170 : 100, {
-    size: tall ? 25 : 16,
+    size: tall ? 27 : 16,
     family: FONT.mono,
     weight: 700,
     color: '#7C3AED',
@@ -3378,9 +3363,9 @@ function drawSummaryDashboard(env: SceneEnv): void {
   const gapX = tall ? 12 : 14;
   const gapY = tall ? 12 : 12;
   const tileW = (aw - gapX * (cols - 1)) / cols;
-  const tileH = tall ? 106 : 78;
-  const tileTop = tall ? 232 : 150;
-  const iconSize = tall ? 38 : 32;
+  const tileH = tall ? 116 : 78;
+  const tileTop = tall ? 228 : 150;
+  const iconSize = tall ? 44 : 32;
 
   const drawTile = (x: number, y: number, t: SummaryTile, alpha: number) => {
     ctx.save();
@@ -3388,28 +3373,28 @@ function drawSummaryDashboard(env: SceneEnv): void {
     fillRoundRect(ctx, x, y, tileW, tileH, 2, 'rgba(255,255,255,0.9)');
     strokeRoundRect(ctx, x, y, tileW, tileH, 2, 'rgba(15,23,42,0.11)', 1);
     fillRoundRect(ctx, x, y, 3, tileH, 0, t.color);
-    const ix = x + (tall ? 16 : 14);
+    const ix = x + (tall ? 18 : 14);
     const iy = y + (tileH - iconSize) / 2;
     fillRoundRect(ctx, ix, iy, iconSize, iconSize, 1, hexToRgba(t.color, 0.12));
-    drawText(ctx, t.glyph, ix + iconSize / 2, iy + iconSize / 2 - (t.glyph.length > 1 ? (tall ? 8 : 7) : (tall ? 10 : 9)), {
-      size: tall ? (t.glyph.length > 1 ? 13 : 17) : (t.glyph.length > 1 ? 11 : 14),
+    drawText(ctx, t.glyph, ix + iconSize / 2, iy + iconSize / 2 - (t.glyph.length > 1 ? (tall ? 11 : 7) : (tall ? 14 : 9)), {
+      size: tall ? (t.glyph.length > 1 ? 17 : 23) : (t.glyph.length > 1 ? 11 : 14),
       family: FONT.sans,
       weight: 800,
       color: t.color,
       align: 'center',
     });
-    const tx = ix + iconSize + (tall ? 14 : 12);
-    const tw = x + tileW - tx - 14;
-    drawText(ctx, clipText(ctx, t.label, tw), tx, tall ? y + 16 : y + 12, {
-      size: tall ? 15 : 12,
+    const tx = ix + iconSize + (tall ? 13 : 12);
+    const tw = x + tileW - tx - 12;
+    drawText(ctx, clipText(ctx, t.label, tw), tx, tall ? y + 15 : y + 12, {
+      size: tall ? 16.5 : 12,
       family: FONT.sans,
-      weight: 500,
+      weight: 600,
       color: C.muted,
       alpha: 0.95,
     });
-    const vMax = tall ? 34 : 23;
-    const vSize = Math.min(vMax, fitSize(ctx, t.value, tw, vMax, FONT.sans, 800, tall ? 16 : 12));
-    drawText(ctx, t.value, tx, y + tileH - vSize - (tall ? 18 : 15), {
+    const vMax = tall ? 44 : 23;
+    const vSize = Math.min(vMax, fitSize(ctx, t.value, tw, vMax, FONT.sans, 800, tall ? 20 : 12));
+    drawText(ctx, t.value, tx, y + tileH - vSize - (tall ? 19 : 15), {
       size: vSize,
       family: FONT.sans,
       weight: 800,
@@ -3431,11 +3416,11 @@ function drawSummaryDashboard(env: SceneEnv): void {
   let bandBox: { x: number; y: number; w: number; h: number };
   let heatBox: { x: number; y: number; w: number; h: number };
   if (tall) {
-    trendBox = { x: M, y: 822, w: aw, h: 224 };
+    trendBox = { x: M, y: 874, w: aw, h: 264 };
     const wSmall = (aw - gap) / 2;
-    hourBox = { x: M, y: 1060, w: wSmall, h: 224 };
-    bandBox = { x: M + wSmall + gap, y: 1060, w: wSmall, h: 224 };
-    heatBox = { x: M, y: 1298, w: aw, h: 436 };
+    hourBox = { x: M, y: 1154, w: wSmall, h: 256 };
+    bandBox = { x: M + wSmall + gap, y: 1154, w: wSmall, h: 256 };
+    heatBox = { x: M, y: 1422, w: aw, h: 430 };
   } else {
     const w1 = 560;
     const w2 = 548;
@@ -3512,7 +3497,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
     // Line
     traceLine();
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = tall ? 3.4 : 2.6;
     ctx.lineCap = 'round';
     ctx.stroke();
     if (opts.dots) {
@@ -3587,7 +3572,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
         const lx = Math.max(box.x + 26, Math.min(box.x + box.w - 26, x));
         const ly = y - 17 > yTop - 12 ? y - 17 : y + 9;
         drawText(ctx, label, lx, ly, {
-          size: tall ? 13 : 10.5,
+          size: tall ? 15 : 10.5,
           family: FONT.mono,
           weight: 700,
           color,
@@ -3599,7 +3584,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
     // X labels
     labels.forEach((l) => {
       drawText(ctx, l.text, px(l.i), yBot + 8, {
-        size: tall ? 13 : 11,
+        size: tall ? 15 : 11,
         family: FONT.sans,
         weight: 500,
         color: C.muted,
@@ -3616,13 +3601,13 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(c1);
   drawText(ctx, tr(lang, 'scenes.outro.trendTitle'), trendBox.x + 20, trendBox.y + 18, {
-    size: tall ? 19 : 14.5,
+    size: tall ? 23 : 14.5,
     family: FONT.sans,
     weight: 700,
     color: C.muted,
   });
   drawText(ctx, `${formatInt(lang, data.totalQso)} ${tr(lang, 'common.qso')}`, trendBox.x + trendBox.w - 20, trendBox.y + 16, {
-    size: tall ? 21 : 16,
+    size: tall ? 26 : 16,
     family: FONT.sans,
     weight: 800,
     color: C.cream,
@@ -3646,13 +3631,13 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(c2);
   drawText(ctx, tr(lang, 'scenes.outro.hourTitle'), hourBox.x + 20, hourBox.y + 18, {
-    size: tall ? 19 : 14.5,
+    size: tall ? 23 : 14.5,
     family: FONT.sans,
     weight: 700,
     color: C.muted,
   });
   drawText(ctx, `${String(data.peakHour).padStart(2, '0')}:00 ${tr(lang, 'scenes.outro.peakLabel')}`, hourBox.x + hourBox.w - 20, hourBox.y + 16, {
-    size: tall ? 19 : 15,
+    size: tall ? 23 : 15,
     family: FONT.sans,
     weight: 800,
     color: '#0891B2',
@@ -3668,7 +3653,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(c3);
   drawText(ctx, tr(lang, 'scenes.outro.bandTitle'), bandBox.x + 20, bandBox.y + 18, {
-    size: tall ? 19 : 14.5,
+    size: tall ? 23 : 14.5,
     family: FONT.sans,
     weight: 700,
     color: C.muted,
@@ -3686,14 +3671,14 @@ function drawSummaryDashboard(env: SceneEnv): void {
     ctx.globalAlpha *= clamp01(a);
     const name = b.name.toUpperCase();
     drawText(ctx, name, bandBox.x + 20, y, {
-      size: tall ? 18 : 14,
+      size: tall ? 21 : 14,
       family: FONT.mono,
       weight: 700,
       color: C.cream,
     });
     const pct = Math.round((b.count / bandTotal) * 100);
     drawText(ctx, `${formatInt(lang, b.count)} (${pct}%)`, bandBox.x + bandBox.w - 20, y - 1, {
-      size: tall ? 17 : 13.5,
+      size: tall ? 20 : 13.5,
       family: FONT.sans,
       weight: 700,
       color: C.cream,
@@ -3710,13 +3695,13 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(c4);
   drawText(ctx, tr(lang, 'scenes.outro.calendarTitle'), heatBox.x + 22, heatBox.y + 18, {
-    size: tall ? 19 : 15,
+    size: tall ? 23 : 15,
     family: FONT.sans,
     weight: 700,
     color: C.muted,
   });
   drawText(ctx, `${yearText}`, heatBox.x + heatBox.w - 22, heatBox.y + 16, {
-    size: tall ? 21 : 17,
+    size: tall ? 26 : 17,
     family: FONT.sans,
     weight: 800,
     color: C.cream,
@@ -3748,7 +3733,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
     lastWk = wk;
     lastBlock = block;
     drawText(ctx, isZh ? `${ml.month + 1}月` : formatMonthShort(lang, ml.month), hx0 + wk * pitchX, gridTop + block * (blockH + blockGap) - 20, {
-      size: tall ? 14 : 11.5,
+      size: tall ? 16 : 11.5,
       family: FONT.sans,
       weight: 500,
       color: C.muted,
@@ -3758,7 +3743,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
   const wd = isZh ? ['一', '三', '五', '日'] : ['M', 'W', 'F', 'S'];
   wd.forEach((d, i) => {
     drawText(ctx, d, hx0 - 11, gridTop + i * 2 * yPitch + 3, {
-      size: tall ? 13 : 11.5,
+      size: tall ? 15.5 : 11.5,
       family: FONT.sans,
       weight: 500,
       color: C.dim,
@@ -3792,7 +3777,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
   const totalLg = lgW * 5 + lgGap * 4;
   const lgX = heatBox.x + heatBox.w - 24 - totalLg - 40;
   drawText(ctx, tr(lang, 'scenes.heatmap.legendLess'), lgX - 26, legendY - 1, {
-    size: tall ? 14 : 12,
+    size: tall ? 16 : 12,
     family: FONT.sans,
     weight: 500,
     color: C.muted,
@@ -3802,7 +3787,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
     fillRoundRect(ctx, lgX + i * (lgW + lgGap), legendY, lgW, lgW, 3.5, i === 0 ? 'rgba(15,23,42,0.05)' : heatColor(i + 1, 5, '#3B82F6'));
   }
   drawText(ctx, tr(lang, 'scenes.heatmap.legendMore'), lgX + totalLg + 8, legendY - 1, {
-    size: tall ? 14 : 12,
+    size: tall ? 16 : 12,
     family: FONT.sans,
     weight: 500,
     color: C.muted,
@@ -3814,7 +3799,7 @@ function drawSummaryDashboard(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(fIn);
   const foot = `HAM RADIO WRAPPED · ${yearText} · ${SITE_HOST}`;
-  spacedText(ctx, foot, CW / 2, tall ? 1856 : 1024, {
+  spacedText(ctx, foot, CW / 2, tall ? 1882 : 1024, {
     size: tall ? 12 : 13,
     tracking: 2.2,
     color: C.muted,
@@ -4156,7 +4141,10 @@ const WIDE_DRAWERS: Record<SceneId, (env: SceneEnv) => void> = {
   newFriends: drawNewFriendsWide,
   peakHour: drawPeakHourWide,
   farthest: drawFarthestWide,
-  rareProp: drawRarePropWide,
+  rarePropEme: (env) => drawRarePropWide(env, 'EME'),
+  rarePropMs: (env) => drawRarePropWide(env, 'MS'),
+  rarePropAs: (env) => drawRarePropWide(env, 'AS'),
+  rarePropAur: (env) => drawRarePropWide(env, 'AUR'),
   satellites: drawSatellitesWide,
   contests: drawContestsWide,
   honors: drawHonorsWide,

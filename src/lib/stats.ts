@@ -5,6 +5,7 @@ import type {
   HeatmapData,
   NormalizedQSO,
   RarePropContact,
+  RarePropKind,
   Reunion,
   SatelliteStat,
   SpecialMoment,
@@ -564,38 +565,54 @@ export function computeWrapped(
     .map(([call, count]) => ({ call, count }))
     .sort((a, b) => b.count - a.count || a.call.localeCompare(b.call));
 
-  // Rare propagation (EME / TEP / AS aurora scatter). SAT/MS/ES stay regular.
-  const RARE = ['EME', 'TEP', 'AS'] as const;
-  const rareMap = new Map<string, RarePropContact & { callSet: Set<string> }>();
+  // Rare propagation (ADIF PROP_MODE). SAT has its own card; ES / TR / TEP are ordinary.
+  // EME = Earth-Moon-Earth, MS = meteor scatter, AS = aircraft scatter, AUR = aurora.
+  const RARE_ORDER: Record<RarePropKind, number> = { EME: 0, MS: 1, AS: 2, AUR: 3 };
+  const RARE = Object.keys(RARE_ORDER);
+  const rareMap = new Map<string, RarePropContact & { callSet: Set<string>; entrySet: Set<string> }>();
   for (const info of infos) {
     if (!info.q.propMode) continue;
     const tokens = info.q.propMode.toUpperCase().match(/[A-Z]+/g) || [];
     const seen = new Set<string>();
     for (const token of tokens) {
-      if (!(RARE as readonly string[]).includes(token) || seen.has(token)) continue;
+      if (!RARE.includes(token) || seen.has(token)) continue;
       seen.add(token);
+      const kind = token as RarePropKind;
       const existing = rareMap.get(token);
       if (existing) {
         existing.count++;
         existing.callSet.add(info.q.call);
-      } else
+        const key = info.q.call + '|' + info.date;
+        if (!existing.entrySet.has(key)) {
+          existing.entrySet.add(key);
+          existing.entries.push({ call: info.q.call, date: info.date });
+        }
+      } else {
+        const key = info.q.call + '|' + info.date;
         rareMap.set(token, {
-          kind: token as RarePropContact['kind'],
+          kind,
           modeLabel: token,
           count: 1,
           call: info.q.call,
           calls: [],
+          entries: [{ call: info.q.call, date: info.date }],
           callSet: new Set([info.q.call]),
+          entrySet: new Set([key]),
           country: info.q.country,
           qsoDate: info.date,
           band: info.q.band,
           distanceKm: info.distanceKm,
         });
+      }
     }
   }
   const rareProps: RarePropContact[] = [...rareMap.values()]
-    .map(({ callSet, ...rest }) => ({ ...rest, calls: [...callSet] }))
-    .sort((a, b) => (a.kind === 'EME' ? -1 : 1) - (b.kind === 'EME' ? -1 : 1) || b.count - a.count);
+    .map(({ callSet, entrySet, ...rest }) => ({
+      ...rest,
+      calls: [...callSet].sort(),
+      entries: [...rest.entries].sort((a, b) => a.date.localeCompare(b.date)),
+    }))
+    .sort((a, b) => RARE_ORDER[a.kind] - RARE_ORDER[b.kind] || b.count - a.count);
 
   // Active days & streaks
   const activeDates = [...dayCounts.keys()].sort();

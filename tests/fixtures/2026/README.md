@@ -15,7 +15,7 @@
 | `2026-focus-same-month.adi` | 27 | 老友 `focusSameMonth`（F5ABC 7 次全在 7 月）；四季朋友**只有 1 位**（DL1ABC 6 个月，不显示「还有 N 位」）；久别重逢 W6ABC 间隔 302 天；守候时刻 08:00 上午 27 次；最远通联在 15M（PY2ABC 18,103 km）；最长连续 2 天。 |
 | `2026-no-distance.adi` | 24 | 有 `COUNTRY`/`DXCC` 但**没有任何网格**：不显示最远通联场景，总结卡最远一栏为「—」；第一次听见用 `noFarthest` 且带真实国家名（JA1ABC · Japan）；地图无点；卫星 QO-100 ×1；守候时刻 15:00 下午。 |
 | `2026-returning-calls.adi` | 82（2025×48 + 2026×34） | 2026 全部为 2025 老朋友：**第一次听见整幕省略**（新呼号 0）；**努力的回响整幕省略**（2026 比 2025 少：34 < 48）；老友 `focusRange`（JA1ABC 9 次）；四季 3 位（JA1ABC 8 个月 / DL1ABC 6 / W6ABC 6）；重逢 2 条（VK3XYZ 275 天、UA3ABC 212 天）；守候时刻 10:00 上午；最远 W6ABC 20M 10,468 km；卫星 AO-91 ×1；最长连续 4 天；无特殊时刻。 |
-| `2026-rare-tep.adi` | 22 | **稀有传播非 EME 分支**：TEP ×2 + AS ×1，标题/正文走 `titleOther` / `bodyRare`；全部有网格但**没有 COUNTRY/DXCC**，导入时按呼号前缀补全（如 VK3XYZ → 澳大利亚、LU5ABC → 阿根廷）：最远通联与第一次听见正常带国家；老友 G4ABC 3 次 `focusRange`；重逢 VK3XYZ 248 天；守候时刻 18:00 傍晚。 |
+| `2026-rare-tep.adi` | 22 | **稀有传播非 EME 分支**：AS ×1（TEP ×2 已按普通传播处理，不计入稀有传播）；标题/正文走 AS 独立文案；全部有网格但**没有 COUNTRY/DXCC**，导入时按呼号前缀补全（如 VK3XYZ → 澳大利亚、LU5ABC → 阿根廷）：最远通联与第一次听见正常带国家；老友 G4ABC 3 次 `focusRange`；重逢 VK3XYZ 248 天；守候时刻 18:00 傍晚。 |
 | `2026-unknown-prefix-no-country.adi` | 24 | **无法识别前缀的「无国家」分支**：全部使用未分配的 `Q1…` 前缀、不写 COUNTRY/DXCC（仍带网格）：最远通联走 `bodyNoPlace`，第一次听见高亮落「远方」；TEP ×2 走稀有传播非 EME 分支；2026-12-25 触发 `holiday` 特殊时刻且 `countryPart` 为空；守候时刻 18:00 傍晚。 |
 | `2026-moment-newyear.adi` | 22 | 特殊时刻 `newYear`（2026-01-01 共 10 次，首位 JA1ABC · Japan）；守候时刻 00:00 深夜；附带老友 `focusRange`、重逢 5 条、第一次听见/最远通联（PY2ABC 15M 18,103 km）。 |
 | `2026-moment-yearend.adi` | 22 | 特殊时刻 `yearEnd`（2026-12-31 共 10 次，首位 JA1ABC · Japan）；守候时刻 23:00 深夜；老友 `focusRange`、重逢 6 条、第一次听见/最远通联（W6ABC 20M 10,468 km）。 |

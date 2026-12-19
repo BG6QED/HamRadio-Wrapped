@@ -108,13 +108,25 @@ export interface FarthestContact {
   dxPoint?: GeoPoint;
 }
 
+export type RarePropKind = 'EME' | 'MS' | 'AS' | 'AUR';
+
+/** One contact behind a rare propagation kind. */
+export interface RarePropEntry {
+  call: string;
+  /** ISO date YYYY-MM-DD of the contact. */
+  date: string;
+}
+
+/** ADIF PROP_MODE tokens treated as rare propagation (SAT/ES/TR/TEP stay regular). */
 export interface RarePropContact {
-  kind: 'EME' | 'TEP' | 'AS';
+  kind: RarePropKind;
   modeLabel: string;
   count: number;
   call: string;
   /** All distinct callsigns worked via this propagation kind in the window. */
   calls: string[];
+  /** Each contact (call + ISO date) behind this kind, oldest first. */
+  entries: RarePropEntry[];
   country?: string;
   qsoDate: string;
   band?: string;

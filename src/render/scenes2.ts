@@ -23,11 +23,11 @@ import {
   drawHeroNumber,
   drawParagraph,
   drawPill,
-  drawRadioRings,
   drawSignalMark,
   drawText,
   fillRoundRect,
   fitSize,
+  posterThemeFor,
   roundRectPath,
   setFont,
   spacedText,
@@ -35,7 +35,8 @@ import {
   wrapLines,
 } from './draw';
 import { drawGlobeBase } from './scenes1';
-import type { AwardImage } from '../types';
+import type { AwardImage, RarePropKind } from '../types';
+import { RARE_PALETTE, RARE_ROUTE, drawRareScene, rareContactLabel, rareHeroGradient } from './rareArt';
 import { tr } from '../lib/i18n';
 import {
   distanceParts,
@@ -44,7 +45,6 @@ import {
   formatInt,
   formatMonthName,
   formatMonthShort,
-  isoToMs,
 } from '../lib/format';
 import { localizeCountry } from '../lib/countries';
 import { contestLabel } from '../lib/contests';
@@ -117,23 +117,33 @@ function drawQuadArc(
   return last;
 }
 
-export function drawRareProp(env: SceneEnv): void {
+export function drawRareProp(env: SceneEnv, kind: RarePropKind = 'EME'): void {
   const { ctx, W, H, p, data, lang, isZh } = env;
-  const rare = data.rareProps[0];
+  const rare = data.rareProps.find((r) => r.kind === kind);
   if (!rare) return;
-  const isEme = rare.kind === 'EME';
+  const isEme = kind === 'EME';
+  const kindKey = kind.charAt(0) + kind.slice(1).toLowerCase();
+  const kindName = tr(lang, `scenes.rareProp.kind${kindKey}`);
+  const totalRare = data.rareProps.reduce((sum, r) => sum + r.count, 0);
+  const distance = formatDistance(384_400 * 2, lang);
+  const titleKey = isEme ? 'scenes.rareProp.title' : `scenes.rareProp.title${kindKey}`;
+  const bodyKey = isEme
+    ? rare.count > 1
+      ? 'scenes.rareProp.bodyEmeMany'
+      : 'scenes.rareProp.bodyEme'
+    : `scenes.rareProp.body${kindKey}${rare.count > 1 ? 'Many' : 'One'}`;
+
   drawBackdrop(env, { seed: 81, beaconX: W * 0.78, beaconY: H * 0.45, warmAlpha: 0.12, coolAlpha: 0.1, rings: false, grid: false });
   if (env.backdropOnly) return;
   drawEyebrow(env);
 
-  drawHeading(env, tr(lang, isEme ? 'scenes.rareProp.title' : 'scenes.rareProp.titleOther'), M, 200, W - M * 2, {
+  drawHeading(env, tr(lang, titleKey), M, 200, W - M * 2, {
     baseSize: isZh ? 86 : 68,
     weight: 800,
     family: isZh ? FONT.serif : FONT.display,
     lineHeightRatio: isZh ? 1.24 : 1.1,
   });
 
-  const totalRare = data.rareProps.reduce((sum, r) => sum + r.count, 0);
   let heroValue: string;
   let heroUnit: string;
   let caption: string;
@@ -144,89 +154,82 @@ export function drawRareProp(env: SceneEnv): void {
     const unitLines = tr(lang, 'scenes.rareProp.unit').split('\n');
     caption = unitLines[unitLines.length - 1];
   } else {
-    heroValue = formatInt(lang, countUp(totalRare, p, 0.08, 0.34));
-    heroUnit = rare.modeLabel;
-    caption = tr(lang, 'scenes.rareProp.bodyOther', { mode: rare.modeLabel });
+    heroValue = formatInt(lang, countUp(rare.count, p, 0.08, 0.34));
+    heroUnit = isZh
+      ? tr(lang, 'scenes.rareProp.unitCount')
+      : tr(lang, rare.count === 1 ? 'scenes.rareProp.unitContact' : 'scenes.rareProp.unitContacts');
+    caption = isZh ? tr(lang, 'scenes.rareProp.captionOther', { kind: kindName }) : kindName;
   }
   const heroSize = fitSize(ctx, heroValue, 640, 146, FONT.display, 800, 96);
-  drawHeroNumber(ctx, heroValue, M - 4, 480, heroSize, { fill: amberGradient(ctx, 484, 640) });
+  const heroFill = isEme ? amberGradient(ctx, 484, 640) : rareHeroGradient(ctx, kind, 484, 640);
+  drawHeroNumber(ctx, heroValue, M - 4, 480, heroSize, { fill: heroFill });
   setFont(ctx, 800, heroSize, FONT.display);
   const hw = ctx.measureText(heroValue).width;
   drawText(ctx, heroUnit, M + hw + 18, 480 + heroSize * 0.56, {
     size: isZh ? 42 : 30,
     family: isZh ? FONT.serif : FONT.mono,
     weight: 600,
-    color: C.cream,
-    alpha: 0.86 * easeOutCubic(seg(p, 0.12, 0.32)),
+    color: isEme ? C.cream : RARE_PALETTE[kind].accent,
+    alpha: 0.9 * easeOutCubic(seg(p, 0.12, 0.32)),
   });
   const ce = easeOutCubic(seg(p, 0.14, 0.34));
-  if (isEme) {
-    drawText(ctx, caption, M, 666, {
-      size: isZh ? 46 : 38,
-      family: isZh ? FONT.serif : FONT.display,
-      weight: 700,
-      color: C.cream,
-      alpha: 0.92 * ce,
-    });
-  } else {
-    drawParagraph(ctx, caption, M, 660, 840, {
-      size: isZh ? 34 : 29,
-      family: FONT.serif,
-      weight: 500,
-      color: C.cream,
-      alpha: 0.9 * ce,
-      lineHeight: isZh ? 52 : 44,
-      maxLines: 2,
-    });
-  }
-
-  // Earth → target → Earth
-  const earthC: [number, number] = [232, 1128];
-  const earthR = 126;
-  const targetC: [number, number] = isEme ? [812, 850] : [806, 882];
-  const targetR = isEme ? 78 : 44;
-  const a0: [number, number] = [earthC[0] + earthR * Math.cos((-56 * Math.PI) / 180), earthC[1] + earthR * Math.sin((-56 * Math.PI) / 180)];
-  const a1: [number, number] = [targetC[0] + targetR * Math.cos((152 * Math.PI) / 180), targetC[1] + targetR * Math.sin((152 * Math.PI) / 180)];
-  const aC: [number, number] = [528, 610];
-  const b0: [number, number] = [targetC[0] + targetR * Math.cos((108 * Math.PI) / 180), targetC[1] + targetR * Math.sin((108 * Math.PI) / 180)];
-  const b1: [number, number] = [earthC[0] + earthR * Math.cos((-22 * Math.PI) / 180), earthC[1] + earthR * Math.sin((-22 * Math.PI) / 180)];
-  const bC: [number, number] = [556, 1244];
-
-  // orbit guide
-  ctx.save();
-  ctx.setLineDash([3, 12]);
-  ctx.strokeStyle = 'rgba(15,23,42,0.15)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(110, 1218);
-  ctx.quadraticCurveTo(520, 520, 990, 800);
-  ctx.stroke();
-  ctx.restore();
-
-  const up = easeInOutCubic(seg(p, 0.18, 0.44));
-  const down = easeInOutCubic(seg(p, 0.46, 0.72));
-  const upTip = drawQuadArc(ctx, a0, aC, a1, up, hexToRgba('#2563EB', 0.95), 4);
-  const downTip = drawQuadArc(ctx, b0, bC, b1, down, hexToRgba('#0EA5E9', 0.92), 4);
-  if (up > 0 && up < 1 && upTip) drawGlowDot(ctx, upTip[0], upTip[1], 6, C.amber, 1);
-  if (down > 0 && down < 1 && downTip) drawGlowDot(ctx, downTip[0], downTip[1], 6, C.cyan, 1);
-  if (up >= 1) drawGlowDot(ctx, a1[0], a1[1], 4.5, C.amber, 0.9);
-  if (down >= 1) drawGlowDot(ctx, b1[0], b1[1], 4.5, C.cyan, 0.9);
-
-  // Earth (orthographic globe)
-  ctx.save();
-  ctx.globalAlpha = easeOutCubic(seg(p, 0.08, 0.3));
-  const eProj = geoOrthographic().rotate([-108, -22]).translate(earthC).scale(earthR).clipAngle(90);
-  drawGlobeBase(env, eProj, earthC[0], earthC[1], earthR, p);
-  drawPill(ctx, 'EARTH', earthC[0] - 52, earthC[1] + earthR + 22, {
-    size: 17,
-    height: 36,
-    paddingX: 14,
-    bg: 'rgba(255,255,255,0.88)',
-    border: 'rgba(14,165,233,0.34)',
-    color: C.cyan,
-    tracking: 2.4,
+  const captionSize = fitSize(ctx, caption, W - M * 2, isZh ? 46 : 38, isZh ? FONT.serif : FONT.display, 700, 26);
+  drawText(ctx, caption, M, 666, {
+    size: captionSize,
+    family: isZh ? FONT.serif : FONT.display,
+    weight: 700,
+    color: C.cream,
+    alpha: 0.92 * ce,
   });
+
   if (isEme) {
+    // Earth → Moon → Earth diagram (kept for the Earth–Moon–Earth card).
+    const earthC: [number, number] = [232, 1128];
+    const nodeR = 126;
+    const targetC: [number, number] = [812, 850];
+    const targetR = 78;
+    const anchorR = targetR;
+    const a0: [number, number] = [earthC[0] + nodeR * Math.cos((-56 * Math.PI) / 180), earthC[1] + nodeR * Math.sin((-56 * Math.PI) / 180)];
+    const a1: [number, number] = [targetC[0] + anchorR * Math.cos((152 * Math.PI) / 180), targetC[1] + anchorR * Math.sin((152 * Math.PI) / 180)];
+    const aC: [number, number] = [528, 610];
+    const b0: [number, number] = [targetC[0] + anchorR * Math.cos((108 * Math.PI) / 180), targetC[1] + anchorR * Math.sin((108 * Math.PI) / 180)];
+    const b1: [number, number] = [earthC[0] + nodeR * Math.cos((-22 * Math.PI) / 180), earthC[1] + nodeR * Math.sin((-22 * Math.PI) / 180)];
+    const bC: [number, number] = [556, 1244];
+
+    // orbit guide
+    ctx.save();
+    ctx.setLineDash([3, 12]);
+    ctx.strokeStyle = 'rgba(15,23,42,0.15)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(110, 1218);
+    ctx.quadraticCurveTo(520, 520, 990, 800);
+    ctx.stroke();
+    ctx.restore();
+
+    const up = easeInOutCubic(seg(p, 0.18, 0.44));
+    const down = easeInOutCubic(seg(p, 0.46, 0.72));
+    const upTip = drawQuadArc(ctx, a0, aC, a1, up, hexToRgba('#2563EB', 0.95), 4);
+    const downTip = drawQuadArc(ctx, b0, bC, b1, down, hexToRgba('#0EA5E9', 0.92), 4);
+    if (up > 0 && up < 1 && upTip) drawGlowDot(ctx, upTip[0], upTip[1], 6, C.amber, 1);
+    if (down > 0 && down < 1 && downTip) drawGlowDot(ctx, downTip[0], downTip[1], 6, C.cyan, 1);
+    if (up >= 1) drawGlowDot(ctx, a1[0], a1[1], 4.5, C.amber, 0.9);
+    if (down >= 1) drawGlowDot(ctx, b1[0], b1[1], 4.5, C.cyan, 0.9);
+
+    ctx.save();
+    ctx.globalAlpha = easeOutCubic(seg(p, 0.08, 0.3));
+    // Earth (orthographic globe)
+    const eProj = geoOrthographic().rotate([-108, -22]).translate(earthC).scale(nodeR).clipAngle(90);
+    drawGlobeBase(env, eProj, earthC[0], earthC[1], nodeR, p);
+    drawPill(ctx, 'EARTH', earthC[0] - 52, earthC[1] + nodeR + 22, {
+      size: 17,
+      height: 36,
+      paddingX: 14,
+      bg: 'rgba(255,255,255,0.88)',
+      border: 'rgba(14,165,233,0.34)',
+      color: C.cyan,
+      tracking: 2.4,
+    });
     // Moon
     ctx.save();
     const me = easeOutCubic(seg(p, 0.1, 0.32));
@@ -277,41 +280,27 @@ export function drawRareProp(env: SceneEnv): void {
       tracking: 2.4,
     });
     ctx.restore();
-  } else {
-    const te = easeOutCubic(seg(p, 0.1, 0.32));
-    drawGlow(ctx, targetC[0], targetC[1], 150, C.amber, 0.28 * te);
-    drawGlowDot(ctx, targetC[0], targetC[1], 16, C.amber, te);
-    drawRadioRings(ctx, targetC[0], targetC[1], 62, 3, { color: C.amber, alpha: 0.22 * te, t: p, step: 1.5 });
-    drawPill(ctx, rare.modeLabel, targetC[0], targetC[1] + 96, {
-      size: 19,
-      height: 40,
-      paddingX: 18,
-      bg: 'rgba(255,255,255,0.9)',
-      border: 'rgba(37,99,235,0.5)',
-      color: C.amber,
-      align: 'center',
-      tracking: 2,
-    });
-  }
-  ctx.restore();
+    ctx.restore();
 
-  // Route labels
-  const le = easeOutCubic(seg(p, 0.3, 0.5));
-  spacedText(ctx, isEme ? 'EME  ·  EARTH — MOON — EARTH' : `RARE PATH  ·  ${rare.modeLabel}`, W / 2, 842, {
-    size: 17,
-    tracking: 3.2,
-    color: C.muted,
-    alpha: 0.68 * le,
-    align: 'center',
-    family: FONT.mono,
-  });
+    // Route labels
+    const le = easeOutCubic(seg(p, 0.3, 0.5));
+    spacedText(ctx, RARE_ROUTE[kind], W / 2, 728, {
+      size: 17,
+      tracking: 3.2,
+      color: C.muted,
+      alpha: 0.68 * le,
+      align: 'center',
+      family: FONT.mono,
+    });
+  } else {
+    // Each non-EME propagation kind gets its own full-width illustrated scene.
+    drawRareScene(ctx, kind, M, 742, W - M * 2, 590, p);
+  }
 
   // Narrative
   const be = easeOutCubic(seg(p, 0.5, 0.66));
-  const body = isEme
-    ? tr(lang, 'scenes.rareProp.bodyEme', { distance: formatDistance(384_400 * 2, lang) })
-    : tr(lang, 'scenes.rareProp.bodyRare', { mode: rare.modeLabel });
-  const after = drawParagraph(ctx, body, M, 1344, 880, {
+  const body = tr(lang, bodyKey, { count: formatInt(lang, rare.count), distance });
+  const after = drawParagraph(ctx, body, M, 1354, 880, {
     size: isZh ? 34 : 29,
     weight: 500,
     family: FONT.serif,
@@ -319,17 +308,7 @@ export function drawRareProp(env: SceneEnv): void {
     alpha: 0.92 * be,
     lineHeight: isZh ? 56 : 45,
   });
-  const country = countryOf(rare.country, env);
-  const rareCalls = rare.calls && rare.calls.length ? rare.calls : [rare.call];
-  const dateShort = formatDate(rare.qsoDate, lang, 'monthDay');
-  const contactLine =
-    rareCalls.length > 1
-      ? tr(lang, 'scenes.rareProp.contacts', { calls: rareCalls.join(' · '), date: dateShort })
-      : tr(lang, 'scenes.rareProp.contact', {
-          call: rareCalls[0],
-          country: country || tr(lang, 'common.unknownPlace'),
-          date: dateShort,
-        });
+  const contactLine = rareContactLabel(rare, lang);
   const contactSize = fitSize(ctx, contactLine, 860, 21, FONT.mono, 600, 12);
   drawPill(ctx, contactLine, M, after.y + 22, {
     size: contactSize,
@@ -860,25 +839,6 @@ export function drawHeatmapScene(env: SceneEnv): void {
 /* 10 · Streak / showing up                                            */
 /* ------------------------------------------------------------------ */
 
-function smoothPolyline(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>): void {
-  if (!pts.length) return;
-  if (pts.length === 1) {
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    ctx.lineTo(pts[0][0] + 0.01, pts[0][1]);
-    return;
-  }
-  ctx.beginPath();
-  ctx.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length - 1; i++) {
-    const xc = (pts[i][0] + pts[i + 1][0]) / 2;
-    const yc = (pts[i][1] + pts[i + 1][1]) / 2;
-    ctx.quadraticCurveTo(pts[i][0], pts[i][1], xc, yc);
-  }
-  const last = pts[pts.length - 1];
-  ctx.lineTo(last[0], last[1]);
-}
-
 export function drawStreak(env: SceneEnv): void {
   const { ctx, W, H, p, data, lang, isZh } = env;
   drawBackdrop(env, { seed: 111, beaconX: W * 0.2, beaconY: H * 0.58, warmAlpha: 0.15, coolAlpha: 0.06, rings: false, grid: true });
@@ -930,7 +890,8 @@ export function drawStreak(env: SceneEnv): void {
     maxLines: 4,
   });
 
-  // Waveform of daily activity
+  // Monthly bars — the same bar rhythm as the landscape card, no curve.
+  const theme = posterThemeFor(env.scene.id);
   const panelX = 44;
   const panelY = 982;
   const panelW = W - panelX * 2;
@@ -942,92 +903,58 @@ export function drawStreak(env: SceneEnv): void {
   strokeRoundRect(ctx, panelX, panelY, panelW, panelH, 28, 'rgba(15,23,42,0.09)', 1.3);
   ctx.restore();
 
-  const x1 = 98;
-  const x2 = W - 98;
-  const baseline = 1196;
-  const startMs = data.window.startMs;
-  const span = Math.max(1, data.window.endMs - startMs - 1);
-  const maxDay = Math.max(1, data.busiestDay.count);
-  const pts: Array<[number, number]> = data.dailyCounts.map((d) => {
-    const x = x1 + ((isoToMs(d.date) - startMs) / span) * (x2 - x1);
-    const y = baseline - Math.pow(d.count / maxDay, 0.62) * 160;
-    return [x, y];
+  const chartX = panelX + 40;
+  const chartW = panelW - 80;
+  const baseY = 1226;
+  const maxH = 138;
+  const slot = chartW / 12;
+  const bw = Math.min(42, slot * 0.5);
+  drawText(ctx, isZh ? '每个月的出现' : 'Appearances by month', panelX + 28, panelY + 34, {
+    size: isZh ? 24 : 20,
+    family: FONT.sans,
+    weight: 600,
+    color: C.muted,
+    alpha: 0.86 * pe,
   });
-  // guide lines
-  for (const frac of [0.33, 0.66]) {
-    const gy = baseline - 160 * frac;
-    drawHairline(ctx, x1, gy, x2, gy, 'rgba(15,23,42,0.055)', 1, 1);
+  for (const frac of [0.33, 0.66, 1]) {
+    drawHairline(ctx, chartX, baseY - maxH * frac, chartX + chartW, baseY - maxH * frac, 'rgba(15,23,42,0.055)', 1, pe);
   }
-  drawHairline(ctx, x1, baseline, x2, baseline, 'rgba(15,23,42,0.16)', 1.2, 1);
-
-  // month ticks
-  if (data.window.kind === 'year' && data.window.year) {
-    for (let m = 0; m < 12; m++) {
-      const tickMs = Date.UTC(data.window.year, m, 1);
-      const tx = x1 + ((tickMs - startMs) / (data.window.endMs - startMs)) * (x2 - x1);
-      drawText(ctx, isZh ? `${m + 1}月` : formatMonthShort(lang, m), tx + 2, baseline + 16, {
-        size: isZh ? 15 : 13,
-        family: isZh ? FONT.serif : FONT.mono,
-        weight: 500,
-        color: C.muted,
-        alpha: 0.62 * pe,
-      });
-    }
-  } else {
-    for (let i = 0; i < 5; i++) {
-      const tx = x1 + ((x2 - x1) * i) / 4;
-      const iso = new Date(startMs + span * (i / 4)).toISOString().slice(0, 10);
-      drawText(ctx, formatDate(iso, lang, 'compact'), tx + 2, baseline + 16, {
-        size: 13,
-        family: FONT.mono,
-        weight: 500,
-        color: C.muted,
-        alpha: 0.62 * pe,
-      });
-    }
-  }
-
-  const drawIn = easeInOutCubic(seg(p, 0.2, 0.64));
-  const visibleCount = Math.max(1, Math.ceil(pts.length * Math.max(0.02, drawIn)));
-  const visible = pts.slice(0, visibleCount);
-  if (drawIn > 0) {
-    // area fill under curve
-    if (visible.length > 1) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(visible[0][0], baseline);
-      for (const pt of visible) ctx.lineTo(pt[0], pt[1]);
-      ctx.lineTo(visible[visible.length - 1][0], baseline);
-      ctx.closePath();
-      const ag = ctx.createLinearGradient(0, 1010, 0, baseline);
-      ag.addColorStop(0, 'rgba(37,99,235,0.22)');
-      ag.addColorStop(1, 'rgba(37,99,235,0.0)');
-      ctx.fillStyle = ag;
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.save();
-    smoothPolyline(ctx, visible);
-    ctx.strokeStyle = amberGradient(ctx, 1010, baseline);
-    ctx.lineWidth = 4;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(37,99,235,0.6)';
-    ctx.shadowBlur = 18;
-    ctx.stroke();
-    ctx.restore();
-    // nodes
-    visible.forEach(([nx, ny], i) => {
-      const nodeR = i === visible.length - 1 && drawIn < 1 ? 6.5 : 3.6;
-      if (i % 4 === 0 || i === visible.length - 1) drawGlowDot(ctx, nx, ny, nodeR, C.amber, 0.9);
-      else {
-        ctx.beginPath();
-        ctx.arc(nx, ny, 2.6, 0, TAU);
-        ctx.fillStyle = hexToRgba('#60A5FA', 0.85);
-        ctx.fill();
-      }
+  drawHairline(ctx, chartX, baseY, chartX + chartW, baseY, 'rgba(15,23,42,0.16)', 1.2, pe);
+  const months = data.months;
+  const maxM = Math.max(1, ...months);
+  months.forEach((v, i) => {
+    const a = easeOutCubic(seg(p, 0.18 + i * 0.022, 0.34 + i * 0.022));
+    const bh = Math.max(4, (v / maxM) * maxH * a);
+    const x = chartX + i * slot + (slot - bw) / 2;
+    const isPeak = v === maxM && v > 0;
+    fillRoundRect(
+      ctx,
+      x,
+      baseY - bh,
+      bw,
+      bh,
+      bw / 2,
+      isPeak ? theme.accent : hexToRgba(theme.accent, 0.28 + (v / maxM) * 0.32),
+    );
+    drawText(ctx, isZh ? `${i + 1}月` : formatMonthShort(lang, i), x + bw / 2, baseY + 18, {
+      size: isZh ? 15 : 13,
+      family: isZh ? FONT.serif : FONT.mono,
+      weight: 500,
+      color: isPeak ? C.cream : C.muted,
+      alpha: 0.72 * clamp01(a),
+      align: 'center',
     });
-  }
+    if (isPeak) {
+      drawText(ctx, formatInt(lang, v), x + bw / 2, baseY - bh - 24, {
+        size: 22,
+        family: FONT.sans,
+        weight: 800,
+        color: theme.accent,
+        alpha: clamp01(a),
+        align: 'center',
+      });
+    }
+  });
 
   // Stat blocks
   const sy = 1356;

@@ -423,23 +423,49 @@
       "unit": "away,\nsomeone heard you",
       "origin": "Your station"
     },
+    "rarePropEme": {
+      "label": "Rare path · EME"
+    },
+    "rarePropMs": {
+      "label": "Rare path · Meteor"
+    },
+    "rarePropAs": {
+      "label": "Rare path · Aircraft"
+    },
+    "rarePropAur": {
+      "label": "Rare path · Aurora"
+    },
     "rareProp": {
       "label": "Rare Path",
       "title": "Your signal went to the Moon\nand came back.",
-      "titleOther": "A rare path\ntook your signal farther.",
+      "titleMs": "A meteor's brief trail\nfound your signal a path.",
+      "titleAs": "Your signal borrowed a plane\nand turned the corner.",
+      "titleAur": "Under the aurora,\nthe sky bent your signal back.",
+      "kindEme": "EME Earth–Moon–Earth",
+      "kindMs": "Meteor scatter",
+      "kindAs": "Aircraft scatter",
+      "kindAur": "Aurora propagation",
       "bodyEme": "You completed an EME Earth–Moon–Earth contact — your signal travelled to the Moon and back, about {{distance}}.",
-      "bodyRare": "You completed a rare {{mode}} propagation contact. Not every call gets to take a road like this.",
+      "bodyEmeMany": "You completed {{count}} EME Earth–Moon–Earth contacts — each signal travelled to the Moon and back, about {{distance}}.",
+      "bodyMsOne": "You completed one meteor-scatter contact — your signal bounced off a meteor's trail to reach the other station.",
+      "bodyMsMany": "You completed {{count}} meteor-scatter contacts — each signal bounced off a meteor trail to reach the other station.",
+      "bodyAsOne": "You completed one aircraft-scatter contact — your signal bounced off a plane and turned the corner.",
+      "bodyAsMany": "You completed {{count}} aircraft-scatter contacts — each signal bounced off a plane to turn the corner.",
+      "bodyAurOne": "You completed one aurora contact — the sky bent your signal back off the aurora.",
+      "bodyAurMany": "You completed {{count}} aurora contacts — each signal was bent back by the aurora.",
       "count": "This year you completed {{count}} rare-propagation contacts.",
+      "countCustom": "In this stretch you completed {{count}} rare-propagation contacts.",
       "unit": "km\nis the round trip to the Moon",
+      "unitCount": "contacts",
+      "unitContact": "contact",
+      "unitContacts": "contacts",
       "contact": "{{call}} · {{country}} · {{date}}",
-      "emojiCaption": "EARTH — MOON — EARTH",
-      "bodyOther": "You completed a rare {{mode}} propagation contact.",
+      "captionOther": "{{kind}} contacts",
       "outbound": "Outbound · {{distance}}",
       "inbound": "Inbound · {{distance}}",
       "bounce": "Lunar reflection",
       "station": "Your station",
-      "countCustom": "In this stretch you completed {{count}} rare-propagation contacts.",
-      "contacts": "{{calls}} · {{date}}"
+      "contactItem": "{{call}} · {{date}}"
     },
     "satellites": {
       "label": "Satellites",

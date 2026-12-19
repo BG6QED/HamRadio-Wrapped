@@ -1,4 +1,4 @@
-import type { Lang, WrappedData } from '../types';
+import type { Lang, RarePropKind, WrappedData } from '../types';
 import type { RenderAssets, SceneDefinition, SceneId } from './core';
 import { tr } from '../lib/i18n';
 import {
@@ -67,7 +67,21 @@ const SPECS: SceneSpec[] = [
   },
   { id: 'peakHour', baseDuration: 3.2, shouldShow: (d) => d.totalQso > 0, draw: drawPeakHour },
   { id: 'farthest', baseDuration: 3.6, shouldShow: (d) => Boolean(d.farthest), draw: drawFarthest },
-  { id: 'rareProp', baseDuration: 3.6, shouldShow: (d) => d.rareProps.length > 0, draw: drawRareProp },
+  ...(
+    [
+      ['rarePropEme', 'EME'],
+      ['rarePropMs', 'MS'],
+      ['rarePropAs', 'AS'],
+      ['rarePropAur', 'AUR'],
+    ] as Array<[SceneId, RarePropKind]>
+  ).map(
+    ([id, kind]): SceneSpec => ({
+      id,
+      baseDuration: 3.6,
+      shouldShow: (d) => d.rareProps.some((r) => r.kind === kind),
+      draw: (env) => drawRareProp(env, kind),
+    }),
+  ),
   { id: 'satellites', baseDuration: 3.6, shouldShow: (d) => d.satellites.length > 0, draw: drawSatellites },
   { id: 'contests', baseDuration: 3.4, shouldShow: (d) => d.contests.length > 0, draw: drawContests },
   { id: 'honors', baseDuration: 3.8, shouldShow: (d) => d.honors.hasData, draw: drawHonors },

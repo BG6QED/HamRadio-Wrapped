@@ -423,23 +423,49 @@
       "unit": "之外\n有人听见了你",
       "origin": "你的位置"
     },
+    "rarePropEme": {
+      "label": "稀有传播 · 地月反射"
+    },
+    "rarePropMs": {
+      "label": "稀有传播 · 流星余迹"
+    },
+    "rarePropAs": {
+      "label": "稀有传播 · 飞行器散射"
+    },
+    "rarePropAur": {
+      "label": "稀有传播 · 极光"
+    },
     "rareProp": {
       "label": "稀有传播",
       "title": "信号去过月球，\n又回到你身边。",
-      "titleOther": "稀有的路径，\n把信号送得更远。",
+      "titleMs": "借一道流星余迹，\n电波找到了去路。",
+      "titleAs": "电波借了一架飞机，\n拐了个弯抵达。",
+      "titleAur": "极光垂下时，\n天空把信号折了回来。",
+      "kindEme": "EME 地月反射",
+      "kindMs": "流星余迹散射",
+      "kindAs": "飞行器散射",
+      "kindAur": "极光传播",
       "bodyEme": "你完成了一次 EME 地月通联——信号往返月球，走过约 {{distance}}。",
-      "bodyRare": "你完成了一次 {{mode}} 稀有传播通联。不是每一次呼叫，都能走上这样的路。",
+      "bodyEmeMany": "你完成了 {{count}} 次 EME 地月通联——每一次，信号都要往返月球约 {{distance}}。",
+      "bodyMsOne": "你完成了一次流星余迹散射通联——电波借流星留下的余迹反射，找到了对方。",
+      "bodyMsMany": "你完成了 {{count}} 次流星余迹散射通联——每一次，电波都借流星余迹反射抵达对方。",
+      "bodyAsOne": "你完成了一次飞行器散射通联——电波借空中的飞机反射，拐了个弯抵达对方。",
+      "bodyAsMany": "你完成了 {{count}} 次飞行器散射通联——每一次，电波都借空中的飞机拐了个弯。",
+      "bodyAurOne": "你完成了一次极光传播通联——电波借极光带反射，被天空送了回来。",
+      "bodyAurMany": "你完成了 {{count}} 次极光传播通联——每一次，电波都被极光带折回地面。",
       "count": "这一年，你完成了 {{count}} 次稀有传播通联。",
+      "countCustom": "这段时间，你完成了 {{count}} 次稀有传播通联。",
       "unit": "公里\n是信号往返月球的路",
+      "unitCount": "次",
+      "unitContact": "contact",
+      "unitContacts": "contacts",
       "contact": "{{call}} · {{country}} · {{date}}",
-      "emojiCaption": "EARTH — MOON — EARTH",
-      "bodyOther": "你完成了一次 {{mode}} 稀有传播通联。",
+      "captionOther": "{{kind}}通联",
       "outbound": "去程 · {{distance}}",
       "inbound": "回程 · {{distance}}",
       "bounce": "月面反射",
       "station": "你的电台",
-      "countCustom": "这段时间，你完成了 {{count}} 次稀有传播通联。",
-      "contacts": "{{calls}} · {{date}}"
+      "contactItem": "{{call}} · {{date}}"
     },
     "satellites": {
       "label": "卫星通联",
