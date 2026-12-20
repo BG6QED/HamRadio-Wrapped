@@ -1,0 +1,60 @@
+import type { SceneEnv, SceneId } from '../core';
+import { drawIntroWide } from './intro';
+import { drawStationWide } from './station';
+import { drawOldFriendsWide } from './oldFriends';
+import { drawSteadyFriendsWide } from './steadyFriends';
+import { drawReunionWide } from './reunion';
+import { drawNewFriendsWide } from './newFriends';
+import { drawPeakHourWide } from './peakHour';
+import { drawFarthestWide } from './farthest';
+import { drawRarePropWide } from './rareProp';
+import { drawSatellitesWide } from './satellites';
+import { drawContestsWide } from './contests';
+import { drawHonorsWide } from './honors';
+import { drawRarePrefixesWide } from './rarePrefixes';
+import { drawHeatmapWide } from './heatmap';
+import { drawStreakWide } from './streak';
+import { drawResonanceWide } from './resonance';
+import { drawMomentWide } from './moment';
+import { drawAwardsWide } from './awards';
+import { drawSummaryDashboard } from './summary';
+
+export { WIDE_W, WIDE_H } from './shared';
+
+/* ------------------------------------------------------------------ */
+/* Dispatch                                                            */
+/* ------------------------------------------------------------------ */
+
+const WIDE_DRAWERS: Record<SceneId, (env: SceneEnv) => void> = {
+  intro: drawIntroWide,
+  station: drawStationWide,
+  oldFriends: drawOldFriendsWide,
+  steadyFriends: drawSteadyFriendsWide,
+  reunion: drawReunionWide,
+  newFriends: drawNewFriendsWide,
+  peakHour: drawPeakHourWide,
+  farthest: drawFarthestWide,
+  rarePropEme: (env) => drawRarePropWide(env, 'EME'),
+  rarePropMs: (env) => drawRarePropWide(env, 'MS'),
+  rarePropAs: (env) => drawRarePropWide(env, 'AS'),
+  rarePropAur: (env) => drawRarePropWide(env, 'AUR'),
+  satellites: drawSatellitesWide,
+  contests: drawContestsWide,
+  honors: drawHonorsWide,
+  rarePrefixes: drawRarePrefixesWide,
+  heatmap: drawHeatmapWide,
+  streak: drawStreakWide,
+  resonance: drawResonanceWide,
+  moment: drawMomentWide,
+  awards: drawAwardsWide,
+  outro: drawOutroDashboard,
+};
+
+export function drawLandscapeScene(env: SceneEnv): void {
+  const drawer = WIDE_DRAWERS[env.scene.id] ?? drawIntroWide;
+  drawer(env);
+}
+
+export function drawOutroDashboard(env: SceneEnv): void {
+  drawSummaryDashboard(env);
+}
