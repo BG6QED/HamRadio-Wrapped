@@ -87,17 +87,23 @@ export function drawBookends(env: SceneEnv): void {
     const vw = ctx.measureText(value).width;
     const pillW = Math.max(lw, vw) + 68;
     const pillX = lineX + 48;
+    const labelSize = isZh ? 21 : 17;
+    const valueSize = isZh ? 28 : 23;
+    const lineGap = 6;
+    // drawText uses a top baseline: centre the two-line block inside the 112px pill.
+    const labelY = midY - (labelSize + lineGap + valueSize) / 2;
+    const valueY = labelY + labelSize + lineGap;
     fillRoundRect(ctx, pillX, midY - 56, pillW, 112, 56, 'rgba(255,255,255,0.86)');
     strokeRoundRect(ctx, pillX, midY - 56, pillW, 112, 56, 'rgba(99,102,241,0.34)', 1.4);
-    drawText(ctx, label, pillX + pillW / 2, midY - 10, {
-      size: isZh ? 21 : 17,
+    drawText(ctx, label, pillX + pillW / 2, labelY, {
+      size: labelSize,
       family: isZh ? FONT.serif : FONT.mono,
       weight: 600,
       color: C.muted,
       align: 'center',
     });
-    drawText(ctx, value, pillX + pillW / 2, midY + 17, {
-      size: isZh ? 28 : 23,
+    drawText(ctx, value, pillX + pillW / 2, valueY, {
+      size: valueSize,
       family: isZh ? FONT.serif : FONT.sans,
       weight: 800,
       color: '#6366F1',
