@@ -609,11 +609,14 @@ export function drawSummaryDashboard(env: SceneEnv): void {
         : '',
     },
     {
+      // Busiest day leads with the date; the QSO count becomes the caption.
       label: tr(lang, 'scenes.records.busiest'),
-      value: busiest ? formatInt(lang, busiest.count) : '—',
-      unit: busiest ? tr(lang, 'scenes.records.unitTimes') : '',
+      value: busiest ? formatDate(busiest.date, lang, 'compact') : '—',
+      unit: '',
       call: '',
-      rest: busiest ? formatDate(busiest.date, lang, 'monthDay') : '',
+      rest: busiest
+        ? tr(lang, 'scenes.summary.busiestSub', { count: formatInt(lang, busiest.count) })
+        : '',
     },
     {
       label: tr(lang, 'scenes.records.longest'),

@@ -710,7 +710,7 @@
       "label": "年間記録",
       "title": "この1年、\nこんな記録を更新した。",
       "body": "いちばん忙しかった日から最長の連続オンエアまで、ここにある数字はすべて本物の電波の痕跡です。",
-      "busiest": "いちばん忙しかった日",
+      "busiest": "最も賑わった日",
       "longest": "最長連続",
       "longestSub": "毎日周波数に現れた",
       "peakHour": "オンエアの時間",
@@ -881,6 +881,7 @@
       "unitContest": "回",
       "unitSatellite": "回",
       "unitRare": "個",
+      "busiestSub": "その日に {{count}} 回交信",
       "ringLabel": "確認率"
     }
   }

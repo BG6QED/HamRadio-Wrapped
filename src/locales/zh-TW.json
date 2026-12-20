@@ -881,6 +881,7 @@
       "unitContest": "場",
       "unitSatellite": "次",
       "unitRare": "個",
+      "busiestSub": "當天通聯 {{count}} 次",
       "ringLabel": "確認率"
     }
   }

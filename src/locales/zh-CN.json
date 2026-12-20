@@ -881,6 +881,7 @@
       "unitContest": "场",
       "unitSatellite": "次",
       "unitRare": "个",
+      "busiestSub": "当天通联 {{count}} 次",
       "ringLabel": "确认率"
     }
   }

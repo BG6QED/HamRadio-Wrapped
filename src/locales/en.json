@@ -881,6 +881,7 @@
       "unitContest": "",
       "unitSatellite": "",
       "unitRare": "",
+      "busiestSub": "{{count}} QSOs that day",
       "ringLabel": "Confirmed"
     }
   }
