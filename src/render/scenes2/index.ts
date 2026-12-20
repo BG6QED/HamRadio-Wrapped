@@ -11,3 +11,4 @@ export { drawHonors } from './honors';
 export { drawRarePrefixes } from './rarePrefixes';
 export { drawRecords } from './records';
 export { drawBookends } from './bookends';
+export { drawNearest } from './nearest';

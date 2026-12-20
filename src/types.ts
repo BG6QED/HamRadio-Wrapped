@@ -344,6 +344,8 @@ export interface WrappedData {
   newFriends: string[];
   reunions: Reunion[];
   farthest?: FarthestContact;
+  /** Closest contact with a positive distance (same shape as FarthestContact). */
+  nearest?: FarthestContact;
   /** Farthest contact per band (only bands with at least one distance). */
   farthestByBand: Array<{
     band: string;

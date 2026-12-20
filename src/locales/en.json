@@ -703,6 +703,17 @@
       "daysValue": "{{days}} days",
       "countryPart": " · {{country}}",
       "bandMode": "{{band}} · {{mode}}"
+    },
+    "nearest": {
+      "label": "Nearest Neighbor",
+      "title": "The nearest neighbor\nmight be just around the corner.",
+      "body": "This is your closest contact of the year — the signal travelled just {{distance}}.",
+      "you": "You are here",
+      "distance": "Distance",
+      "closest": "Closest station",
+      "contact": "{{call}} · {{date}}",
+      "bandMode": "{{band}} · {{mode}}",
+      "sameGrid": "Same grid square, even"
     }
   }
 }

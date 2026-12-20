@@ -472,6 +472,8 @@ export function computeWrapped(
   // Farthest contact with a usable distance
   let farthest: FarthestContact | undefined;
   let bestDistance = 0;
+  let nearest: FarthestContact | undefined;
+  let closestDistance = Infinity;
   const farthestByBandMap = new Map<string, NonNullable<WrappedData['farthestByBand']>[number]>();
   const newFriendPoints: WrappedData['newFriendPoints'] = [];
   const seenNewPoint = new Set<string>();
@@ -492,6 +494,21 @@ export function computeWrapped(
         band: info.q.band,
         mode: info.q.submode || info.q.mode,
         myPoint: fp,
+        dxPoint: info.dxPoint,
+      };
+    }
+    if (info.distanceKm && info.distanceKm > 0 && info.distanceKm < closestDistance) {
+      closestDistance = info.distanceKm;
+      nearest = {
+        call: info.q.call,
+        country: info.q.country,
+        dxcc: info.q.dxcc,
+        distanceKm: info.distanceKm,
+        qsoDate: info.date,
+        grid: info.q.gridsquare,
+        band: info.q.band,
+        mode: info.q.submode || info.q.mode,
+        myPoint: info.myPoint,
         dxPoint: info.dxPoint,
       };
     }
@@ -706,6 +723,7 @@ export function computeWrapped(
     newFriends,
     reunions,
     farthest,
+    nearest,
     farthestByBand: [...farthestByBandMap.values()].sort((a, b) => b.distanceKm - a.distanceKm),
     newFriendHighlight,
     newFriendPoints,

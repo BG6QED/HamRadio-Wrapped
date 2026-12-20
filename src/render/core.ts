@@ -14,6 +14,7 @@ export type SceneId =
   | 'newFriends'
   | 'peakHour'
   | 'farthest'
+  | 'nearest'
   | 'rarePropEme'
   | 'rarePropMs'
   | 'rarePropAs'

@@ -703,6 +703,17 @@
       "daysValue": "{{days}} 天",
       "countryPart": " · {{country}}",
       "bandMode": "{{band}} · {{mode}}"
+    },
+    "nearest": {
+      "label": "最近的邻居",
+      "title": "最近的邻居，\n可能就在不远处。",
+      "body": "这是这一年离你最近的一次通联——电波只走了 {{distance}}。",
+      "you": "你在这里",
+      "distance": "两地相距",
+      "closest": "离你最近的电台",
+      "contact": "{{call}} · {{date}}",
+      "bandMode": "{{band}} · {{mode}}",
+      "sameGrid": "甚至就在同一个网格"
     }
   }
 }
