@@ -99,7 +99,7 @@ export function normalizeMode(raw?: string | null): string {
 export function normalizeQsoRecord(
   rec: RawRecord,
   index: number,
-  opts: { freqUnit?: 'MHz' | 'auto'; preserveCountry?: string } = {},
+  opts: { freqUnit?: 'MHz' | 'auto'; preserveCountry?: string; lotwReport?: boolean } = {},
 ): NormalizedQSO | undefined {
   const call = (str(rec, 'CALL') || str(rec, 'CALLSIGN') || '').toUpperCase().replace(/\s+/g, '');
   const qsoDate = normalizeDateString(str(rec, 'QSO_DATE') || str(rec, 'DATE'));
@@ -167,6 +167,18 @@ export function normalizeQsoRecord(
     if (!ituZone) ituZone = defaults?.itu;
   }
 
+  // LoTW's own report (lotwreport.adi) has no LOTW_QSL_RCVD field: it puts the
+  // LoTW confirmation in QSL_RCVD and reports neither paper cards nor eQSL.
+  // Treat that QSL_RCVD as LoTW, otherwise every LoTW-pulled log shows 0%.
+  let lotwRcvd = boolOrUndefined(rec, 'LOTW_QSL_RCVD');
+  let eqslRcvd = boolOrUndefined(rec, 'EQSL_QSL_RCVD');
+  let qslRcvd = boolOrUndefined(rec, 'QSL_RCVD');
+  if (opts.lotwReport && lotwRcvd === undefined && qslRcvd !== undefined) {
+    lotwRcvd = qslRcvd;
+    qslRcvd = undefined;
+    eqslRcvd = undefined;
+  }
+
   return {
     id: `${qsoDate}-${timeOn}-${call}-${index}`,
     call,
@@ -200,9 +212,9 @@ export function normalizeQsoRecord(
     potaRef: potaRefOf(rec, 'POTA_REF', 'SIG', 'SIG_INFO'),
     myPotaRef: potaRefOf(rec, 'MY_POTA_REF', 'MY_SIG', 'MY_SIG_INFO'),
     qsl: {
-      lotwRcvd: boolOrUndefined(rec, 'LOTW_QSL_RCVD'),
-      eqslRcvd: boolOrUndefined(rec, 'EQSL_QSL_RCVD'),
-      qslRcvd: boolOrUndefined(rec, 'QSL_RCVD'),
+      lotwRcvd,
+      eqslRcvd,
+      qslRcvd,
     },
   };
 }
@@ -224,9 +236,13 @@ export function parseAdi(text: string): ParsedLog {
   }
   if (!records.length) throw new LogParseError('adiEmpty');
 
+  // LoTW's own download is identified by PROGRAMID=LoTW or its APP_LOTW_* fields.
+  const lotwReport =
+    /<PROGRAMID:\d+>LoTW\b/i.test(clean) || records.some((r) => pick(r, 'APP_LOTW_OWNCALL') !== undefined);
+
   const qsos: NormalizedQSO[] = [];
   records.forEach((rec, index) => {
-    const qso = normalizeQsoRecord(rec, index);
+    const qso = normalizeQsoRecord(rec, index, { lotwReport });
     if (qso) qsos.push(qso);
   });
   if (!qsos.length) throw new LogParseError('adiEmpty');
