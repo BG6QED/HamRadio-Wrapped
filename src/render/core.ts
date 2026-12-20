@@ -7,6 +7,7 @@ import { setCopyWindow } from '../lib/i18n';
 export type SceneId =
   | 'intro'
   | 'station'
+  | 'bookends'
   | 'oldFriends'
   | 'steadyFriends'
   | 'reunion'

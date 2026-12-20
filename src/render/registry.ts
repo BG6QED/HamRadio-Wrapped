@@ -23,6 +23,7 @@ import {
   drawHonors,
   drawRarePrefixes,
   drawRecords,
+  drawBookends,
 } from './scenes2';
 import { drawOutroDashboard } from './landscape';
 import type { SceneEnv } from './core';
@@ -42,6 +43,7 @@ const SPECS: SceneSpec[] = [
     shouldShow: (d) => d.stationCalls.length > 0 || d.myGrids.length > 0,
     draw: drawStation,
   },
+  { id: 'bookends', baseDuration: 3.4, shouldShow: (d) => d.firstQso.id !== d.lastQso.id, draw: drawBookends },
   {
     id: 'oldFriends',
     baseDuration: 3.6,

@@ -19,6 +19,7 @@ import { drawMomentWide } from './moment';
 import { drawAwardsWide } from './awards';
 import { drawSummaryDashboard } from './summary';
 import { drawRecordsWide } from './records';
+import { drawBookendsWide } from './bookends';
 
 export { WIDE_W, WIDE_H } from './shared';
 
@@ -29,6 +30,7 @@ export { WIDE_W, WIDE_H } from './shared';
 const WIDE_DRAWERS: Record<SceneId, (env: SceneEnv) => void> = {
   intro: drawIntroWide,
   station: drawStationWide,
+  bookends: drawBookendsWide,
   oldFriends: drawOldFriendsWide,
   steadyFriends: drawSteadyFriendsWide,
   reunion: drawReunionWide,

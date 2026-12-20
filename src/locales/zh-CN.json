@@ -689,6 +689,20 @@
       "unitDays": "天",
       "unitCalls": "位呼号",
       "heroLabel": "{{date}} · 全年最热闹的一天"
+    },
+    "bookends": {
+      "label": "第一声与最后一声",
+      "title": "从第一声，\n到最后一声。",
+      "body": "相隔 {{days}} 天，中间是整整一年的电波。",
+      "bodyCustom": "相隔 {{days}} 天，中间是这段日子的电波。",
+      "first": "今年的第一声",
+      "last": "今年的最后一声",
+      "firstCustom": "这段时间的第一声",
+      "lastCustom": "这段时间的最后一声",
+      "daysLabel": "两次通联相隔",
+      "daysValue": "{{days}} 天",
+      "countryPart": " · {{country}}",
+      "bandMode": "{{band}} · {{mode}}"
     }
   }
 }

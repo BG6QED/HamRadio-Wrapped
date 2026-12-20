@@ -689,6 +689,20 @@
       "unitDays": "days",
       "unitCalls": "calls",
       "heroLabel": "{{date}} · busiest day of the year"
+    },
+    "bookends": {
+      "label": "First & Last",
+      "title": "From the first call\nto the last.",
+      "body": "{{days}} days apart, with a whole year of airwaves in between.",
+      "bodyCustom": "{{days}} days apart, with this stretch of airwaves in between.",
+      "first": "First call of the year",
+      "last": "Last call of the year",
+      "firstCustom": "First call of this stretch",
+      "lastCustom": "Last call of this stretch",
+      "daysLabel": "Between first and last",
+      "daysValue": "{{days}} days",
+      "countryPart": " · {{country}}",
+      "bandMode": "{{band}} · {{mode}}"
     }
   }
 }
