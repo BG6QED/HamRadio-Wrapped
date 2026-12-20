@@ -150,7 +150,12 @@
     "longPressHint": "Long-press the card to save / share",
     "longPressSaved": "Current card saved: {{name}}",
     "longPressShared": "Share sheet opened — pick where to keep this card.",
-    "longPressFailed": "Could not save: {{reason}}"
+    "longPressFailed": "Could not save: {{reason}}",
+    "wechatSaveTitle": "Save / share image",
+    "wechatSaveHint": "Long-press the image to save it to your album or send it to a friend",
+    "wechatPrev": "Previous",
+    "wechatNext": "Next",
+    "wechatPage": "{{index}} of {{total}}"
   },
   "export": {
     "subtitle": "Take the year with you.",

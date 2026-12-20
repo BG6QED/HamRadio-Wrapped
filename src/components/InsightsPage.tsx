@@ -19,10 +19,12 @@ import {
 import { localizeCountry } from '../lib/countries';
 import { gridToLatLon } from '../lib/geo';
 import { downloadBlob } from '../lib/download';
+import { blobToDataUrl, isWeChatBrowser } from '../lib/wechat';
 import { heatLevel, renderHeatmapPng } from '../lib/heatmapPng';
 import { computeHonors } from '../lib/honors';
 import type { NormalizedQSO } from '../types';
 import { Icon } from './icons';
+import { ImageSaveSheet } from './ImageSaveSheet';
 import { Select } from './Select';
 import { RecordsPanel } from './RecordsPanel';
 import { InsightsExtra } from './InsightsExtra';
@@ -53,6 +55,7 @@ export function InsightsPage() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [hover, setHover] = useState<HoverTip | null>(null);
   const [pngBusy, setPngBusy] = useState(false);
+  const [wxImage, setWxImage] = useState<{ url: string; name: string } | null>(null);
   const gridScrollRef = useRef<HTMLDivElement | null>(null);
 
   const tzOpts = useMemo<WrappedComputeOptions>(
@@ -244,8 +247,14 @@ export function InsightsPage() {
       const raw = slugCall(data?.operator || data?.stationCall || '');
       const call = raw && raw !== 'HAM-WRAPPED' ? raw : 'ham-wrapped';
       const name = sanitizeFilename(`${call}_heatmap_${year}.png`);
-      downloadBlob(blob, name);
-      notify('success', 'insights.exportPngDone', { name });
+      // WeChat blocks anchor downloads; show the PNG for long-press saving.
+      const wxUrl = isWeChatBrowser() ? await blobToDataUrl(blob) : null;
+      if (wxUrl) {
+        setWxImage({ url: wxUrl, name });
+      } else {
+        downloadBlob(blob, name);
+        notify('success', 'insights.exportPngDone', { name });
+      }
     } catch (err) {
       notify('error', 'player.exportFailed', { reason: err instanceof Error ? err.message : String(err) });
     } finally {
@@ -730,6 +739,8 @@ export function InsightsPage() {
           <span>{t('insights.dayQsoCount', { count: hover.count })}</span>
         </div>
       )}
+
+      <ImageSaveSheet image={wxImage} onClose={() => setWxImage(null)} />
     </div>
   );
 }

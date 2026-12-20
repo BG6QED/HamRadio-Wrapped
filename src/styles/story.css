@@ -558,6 +558,102 @@ body:has(.modal-backdrop) .toast {
   bottom: auto;
 }
 
+/* ---------- WeChat image save sheet ---------- */
+.wx-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(15, 23, 42, 0.78);
+  overscroll-behavior: contain;
+}
+.wx-sheet__card {
+  width: min(100%, 520px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 26px 80px rgba(15, 23, 42, 0.36);
+}
+.wx-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wx-sheet__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  color: #0f172a;
+}
+.wx-sheet__heading strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.wx-sheet__count {
+  font-size: 12px;
+  color: #64748b;
+  white-space: nowrap;
+}
+.wx-sheet__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4efe6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.wx-sheet__img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(62dvh, calc(100dvh - 210px));
+  object-fit: contain;
+  /* WeChat's long-press menu ("save image" / "send to friend") must stay on. */
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+  pointer-events: auto;
+}
+.wx-sheet__busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+}
+.wx-sheet__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wx-sheet__hint {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #475569;
+}
+.wx-sheet__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1280px) {
   .story__bar-optional {

@@ -16,8 +16,10 @@ import { downloadBlob } from '../lib/download';
 import { buildShareText, formatClock } from '../lib/format';
 import { shouldSuggestPreviousYear } from '../lib/stats';
 import { copyImageToClipboard, copyToClipboard, openHamMoeComposer, openReservedComposer, reserveShareTab } from '../lib/share';
+import { blobToDataUrl, isWeChatBrowser } from '../lib/wechat';
 import type { Orientation } from '../types';
 import { Icon } from './icons';
+import { ImageSaveSheet } from './ImageSaveSheet';
 import { Select } from './Select';
 
 interface ExportTask {
@@ -25,6 +27,12 @@ interface ExportTask {
   percent: number;
   remainingSec: number;
   durationSec: number;
+}
+
+interface SaveSheetState {
+  url: string;
+  name: string;
+  gallery: { index: number; total: number; orientation: Orientation } | null;
 }
 
 /** Base progress so every scene reads at rest; scrolling animates the rest. */
@@ -82,6 +90,8 @@ export function WrappedPlayer() {
   const [exportOrientation, setExportOrientation] = useState<Orientation>(orientation);
   const [exportHideQr, setExportHideQr] = useState(false);
   const [exportTask, setExportTask] = useState<ExportTask | null>(null);
+  const [saveSheet, setSaveSheet] = useState<SaveSheetState | null>(null);
+  const [saveBusy, setSaveBusy] = useState(false);
   // Bottom overlays are transient: the long-press hint only introduces itself
   // once on entry, and the scroll cue retires on its own.
   const [pressHintShown, setPressHintShown] = useState(true);
@@ -347,6 +357,69 @@ export function WrappedPlayer() {
     }
   };
 
+  const closeSaveSheet = useCallback(() => {
+    setSaveSheet(null);
+    setSaveBusy(false);
+  }, []);
+
+  // ---------- WeChat image sheet ----------
+  // MicroMessenger blocks anchor downloads, Web Share and popups, so there a
+  // generated PNG is shown as an <img> the user long-presses to save/forward.
+  const showImageInWeChat = async (blob: Blob, name: string): Promise<boolean> => {
+    const url = await blobToDataUrl(blob);
+    if (!url) return false;
+    setSaveSheet({ url, name, gallery: null });
+    return true;
+  };
+
+  const loadGalleryCard = async (index: number, orient: Orientation) => {
+    const base = makeDialogBase(orient);
+    if (!base || index < 0 || index >= scenes.length) return;
+    setSaveBusy(true);
+    try {
+      const blob = await renderPngBlob(base, index, 0.96, 1);
+      const url = await blobToDataUrl(blob);
+      if (!url) throw new Error('image encoding failed');
+      const suffix = index === outroIndex ? 'summary-card' : `card-${scenes[index].id}`;
+      const name = exportFileName(base, suffix, 'png');
+      setSaveSheet({ url, name, gallery: { index, total: scenes.length, orientation: orient } });
+    } catch (err) {
+      reportExportError(err);
+    } finally {
+      setSaveBusy(false);
+    }
+  };
+
+  const openGalleryInWeChat = async (orient: Orientation) => {
+    if (!data || !scenes.length || exportingRef.current) return;
+    const base = makeDialogBase(orient);
+    if (!base) return;
+    setExportOpen(false);
+    exportingRef.current = true;
+    setSaveBusy(true);
+    setSaveSheet({ url: '', name: '', gallery: { index: 0, total: scenes.length, orientation: orient } });
+    try {
+      const blob = await renderPngBlob(base, 0, 0.96, 1);
+      const url = await blobToDataUrl(blob);
+      if (!url) throw new Error('image encoding failed');
+      const name = exportFileName(base, `card-${scenes[0].id}`, 'png');
+      setSaveSheet({ url, name, gallery: { index: 0, total: scenes.length, orientation: orient } });
+    } catch (err) {
+      setSaveSheet(null);
+      reportExportError(err);
+    } finally {
+      setSaveBusy(false);
+      exportingRef.current = false;
+    }
+  };
+
+  const galleryStep = (delta: number) => {
+    if (!saveSheet?.gallery || saveBusy) return;
+    const next = saveSheet.gallery.index + delta;
+    if (next < 0 || next >= saveSheet.gallery.total) return;
+    void loadGalleryCard(next, saveSheet.gallery.orientation);
+  };
+
   const runPng = async (sceneIndex: number, progress: number, suffix: string, orient: Orientation) => {
     if (exportingRef.current) {
       notify('info', 'player.exportBusy');
@@ -361,6 +434,7 @@ export function WrappedPlayer() {
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
       const blob = await renderPngBlob(base, sceneIndex, progress, 1);
       const name = exportFileName(base, suffix, 'png');
+      if (isWeChatBrowser() && (await showImageInWeChat(blob, name))) return;
       downloadBlob(blob, name);
       notify('success', 'player.exportPngDone', { name });
     } catch (err) {
@@ -378,6 +452,11 @@ export function WrappedPlayer() {
     }
     const base = makeDialogBase(orient);
     if (!base) return;
+    // WeChat cannot save a ZIP; page through the cards in the image sheet.
+    if (isWeChatBrowser()) {
+      await openGalleryInWeChat(orient);
+      return;
+    }
     setExportOpen(false);
     exportingRef.current = true;
     setExportTask({ kind: 'cards', percent: 0, remainingSec: 0, durationSec: 0 });
@@ -467,6 +546,32 @@ export function WrappedPlayer() {
   // ---------- Share ----------
   const onShare = async () => {
     if (!shareText) return;
+    // WeChat blocks popups, so share there is the summary card in the image
+    // sheet: long-press sends the card to a friend, with the caption ready.
+    if (isWeChatBrowser()) {
+      const base = makeDialogBase(exportOrientation);
+      if (!base || outroIndex < 0) {
+        const ok = await copyToClipboard(shareText);
+        if (ok) notify('success', 'player.copied');
+        else notify('error', 'player.copyFailed');
+        return;
+      }
+      try {
+        setExportOpen(false);
+        const blob = await renderPngBlob(base, outroIndex, 0.96, 1);
+        const name = exportFileName(base, 'summary-card', 'png');
+        if (await showImageInWeChat(blob, name)) {
+          void copyToClipboard(shareText);
+          return;
+        }
+      } catch {
+        // fall through to the caption-only path below
+      }
+      const ok = await copyToClipboard(shareText);
+      if (ok) notify('success', 'player.copied');
+      else notify('error', 'player.copyFailed');
+      return;
+    }
     // Reserve the tab synchronously while the click still grants activation;
     // Safari refuses window.open() after the first await.
     const reservedTab = reserveShareTab();
@@ -520,6 +625,7 @@ export function WrappedPlayer() {
     try {
       const blob = await renderPngBlob(base, frame.index, frame.progress, 1);
       const name = exportFileName(base, `current-${scenes[frame.index].id}`, 'png');
+      if (isWeChatBrowser() && (await showImageInWeChat(blob, name))) return;
       const file = new File([blob], name, { type: 'image/png' });
       let canShareFiles = false;
       try {
@@ -1250,6 +1356,22 @@ export function WrappedPlayer() {
           </div>
         </div>
       )}
+
+      <ImageSaveSheet
+        image={saveSheet}
+        gallery={
+          saveSheet?.gallery
+            ? {
+                index: saveSheet.gallery.index,
+                total: saveSheet.gallery.total,
+                busy: saveBusy,
+                onPrev: () => galleryStep(-1),
+                onNext: () => galleryStep(1),
+              }
+            : null
+        }
+        onClose={closeSaveSheet}
+      />
     </div>
   );
 }

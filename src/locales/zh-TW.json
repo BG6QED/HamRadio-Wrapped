@@ -150,7 +150,12 @@
     "longPressHint": "長按卡片儲存 / 分享",
     "longPressSaved": "當前卡片已儲存：{{name}}",
     "longPressShared": "已開啟系統分享，選個地方存下這張卡片吧。",
-    "longPressFailed": "儲存失敗：{{reason}}"
+    "longPressFailed": "儲存失敗：{{reason}}",
+    "wechatSaveTitle": "儲存 / 分享圖片",
+    "wechatSaveHint": "長按圖片，儲存到相簿或傳送給朋友",
+    "wechatPrev": "上一張",
+    "wechatNext": "下一張",
+    "wechatPage": "第 {{index}} / {{total}} 張"
   },
   "export": {
     "subtitle": "把這一年帶走。",

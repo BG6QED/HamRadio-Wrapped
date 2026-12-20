@@ -150,7 +150,12 @@
     "longPressHint": "カードを長押しして保存／共有",
     "longPressSaved": "現在のカードを保存しました：{{name}}",
     "longPressShared": "共有シートを開きました。保存先を選んでください。",
-    "longPressFailed": "保存に失敗しました：{{reason}}"
+    "longPressFailed": "保存に失敗しました：{{reason}}",
+    "wechatSaveTitle": "画像を保存 / 共有",
+    "wechatSaveHint": "画像を長押しして、アルバムに保存するか友だちに送信",
+    "wechatPrev": "前へ",
+    "wechatNext": "次へ",
+    "wechatPage": "{{index}} / {{total}} 枚"
   },
   "export": {
     "subtitle": "この1年を持ち帰ろう。",
