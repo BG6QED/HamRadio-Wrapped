@@ -18,6 +18,7 @@ export type SceneId =
   | 'worldMap'
   | 'taste'
   | 'career'
+  | 'onTheRoad'
   | 'rarePropEme'
   | 'rarePropMs'
   | 'rarePropAs'

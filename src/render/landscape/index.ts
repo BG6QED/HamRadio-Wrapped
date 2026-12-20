@@ -24,6 +24,7 @@ import { drawNearestWide } from './nearest';
 import { drawWorldMapWide } from './worldMap';
 import { drawTasteWide } from './taste';
 import { drawCareerWide } from './career';
+import { drawOnTheRoadWide } from './onTheRoad';
 
 export { WIDE_W, WIDE_H } from './shared';
 
@@ -45,6 +46,7 @@ const WIDE_DRAWERS: Record<SceneId, (env: SceneEnv) => void> = {
   worldMap: drawWorldMapWide,
   taste: drawTasteWide,
   career: drawCareerWide,
+  onTheRoad: drawOnTheRoadWide,
   rarePropEme: (env) => drawRarePropWide(env, 'EME'),
   rarePropMs: (env) => drawRarePropWide(env, 'MS'),
   rarePropAs: (env) => drawRarePropWide(env, 'AS'),

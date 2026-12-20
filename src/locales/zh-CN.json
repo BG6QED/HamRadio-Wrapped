@@ -779,6 +779,28 @@
       "deltaUp": "{{year}} 比 {{prev}} 多了 {{n}} 次通联。",
       "deltaDown": "{{year}} 比 {{prev}} 少了 {{n}} 次——减少的年份，也同样记在这里。",
       "deltaFlat": "{{year}} 与 {{prev}} 的次数持平。"
+    },
+    "onTheRoad": {
+      "label": "在路上",
+      "title": "有些通联，\n是在路上完成的。",
+      "bodyRoadParksActivated": "{{qso}} 次便携通联，走过 {{grids}} 个网格，还在 {{parks}} 个公园里架起了电台。",
+      "bodyRoadParksWorked": "{{qso}} 次便携通联，走过 {{grids}} 个网格，也与 {{parks}} 个公园完成了通联。",
+      "bodyRoadOnly": "{{qso}} 次便携通联，在 {{grids}} 个网格留下过信号。",
+      "bodyParksOnlyActivated": "这一年，你在 {{parks}} 个公园里架起了电台。",
+      "bodyParksOnlyWorked": "这一年，你与 {{parks}} 个公园完成了通联。",
+      "heroPortable": "便携通联",
+      "heroParks": "激活公园",
+      "heroShare": "占全年的 {{pct}}%",
+      "heroParkSub": "在公园里架起电台",
+      "portableCalls": "便携呼号",
+      "activationGrids": "激活网格",
+      "activatedParks": "激活公园",
+      "workedParks": "公园通联",
+      "times": "{{n}} 次",
+      "moreCalls": "还有 {{n}} 个呼号",
+      "note": "把电台搬到下一个网格，就是下一次出发。",
+      "pill": "{{calls}} 个呼号 · {{grids}} 个网格 · {{parks}} 个公园 · 占全年 {{pct}}%",
+      "pillParks": "{{parks}} 个公园"
     }
   }
 }

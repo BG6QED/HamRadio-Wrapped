@@ -779,6 +779,28 @@
       "deltaUp": "{{year}} added {{n}} contacts over {{prev}}.",
       "deltaDown": "{{year}} was {{n}} contacts quieter than {{prev}} — quieter years are recorded too.",
       "deltaFlat": "{{year}} matched {{prev}} QSO for QSO."
+    },
+    "onTheRoad": {
+      "label": "On the Road",
+      "title": "Some contacts\nhappen on the road.",
+      "bodyRoadParksActivated": "{{qso}} portable contacts across {{grids}} grid squares — plus {{parks}} parks activated along the way.",
+      "bodyRoadParksWorked": "{{qso}} portable contacts across {{grids}} grid squares — and contacts with {{parks}} parks.",
+      "bodyRoadOnly": "{{qso}} portable contacts, leaving your signal in {{grids}} grid squares.",
+      "bodyParksOnlyActivated": "This year you set up your radio in {{parks}} parks.",
+      "bodyParksOnlyWorked": "This year you made contacts with {{parks}} parks.",
+      "heroPortable": "Portable contacts",
+      "heroParks": "Parks activated",
+      "heroShare": "{{pct}}% of the year",
+      "heroParkSub": "radio set up in parks",
+      "portableCalls": "Portable calls",
+      "activationGrids": "Grids on the road",
+      "activatedParks": "Parks activated",
+      "workedParks": "Parks worked",
+      "times": "{{n}} QSO",
+      "moreCalls": "+{{n}} more calls",
+      "note": "Moving the radio to the next grid is the next departure.",
+      "pill": "{{calls}} calls · {{grids}} grids · {{parks}} parks · {{pct}}% of the year",
+      "pillParks": "{{parks}} parks"
     }
   }
 }

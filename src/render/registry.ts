@@ -28,6 +28,7 @@ import {
   drawWorldMap,
   drawTaste,
   drawCareer,
+  drawOnTheRoad,
 } from './scenes2';
 import { drawOutroDashboard } from './landscape';
 import type { SceneEnv } from './core';
@@ -86,6 +87,22 @@ const SPECS: SceneSpec[] = [
     baseDuration: 4.0,
     shouldShow: (d) => d.bandMode.total > 0 && d.bandMode.bands.length > 0 && d.bandMode.modes.length > 0,
     draw: drawTaste,
+  },
+  {
+    id: 'onTheRoad',
+    baseDuration: 3.8,
+    shouldShow: (d) => {
+      const a = d.honors.activations;
+      return (
+        a.activationCount > 0 ||
+        a.portableQsoCount > 0 ||
+        a.activationGrids.length > 0 ||
+        a.portableCalls.length > 0 ||
+        a.activatedParks.length > 0 ||
+        a.workedParks.length > 0
+      );
+    },
+    draw: drawOnTheRoad,
   },
   ...(
     [
