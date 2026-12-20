@@ -97,6 +97,8 @@ export function LogInput({ onCsv }: Props) {
           return t('import.lotwErrorCredentials');
         case 'origin':
           return t('import.lotwErrorOrigin');
+        case 'rateLimited':
+          return t('import.lotwErrorRateLimited');
         case 'network':
           return t('import.lotwErrorNetwork');
         case 'validation':

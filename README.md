@@ -57,7 +57,7 @@ npm run typecheck
 
 ## LoTW 代理
 
-ARRL 的 LoTW 报告接口不支持浏览器跨域，拉取需经代理。仓库自带无状态 Cloudflare Worker（`worker/`），不存储凭据、不记录请求日志：
+ARRL 的 LoTW 报告接口不支持浏览器跨域，拉取需经代理。仓库自带无状态 Cloudflare Worker（`worker/`），不存储凭据、不记录请求日志；只接受白名单 `Origin` 的 POST，请求体上限 8 KB，并按客户端 IP 做内存限流（默认 10 分钟 30 次，可用 `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SEC` 调整）：
 
 ```bash
 # 本地调试：启动后 Vite 会把 /lotw 转发到 127.0.0.1:8787

@@ -261,7 +261,8 @@
     "lotwErrorValidation": "代理地址格式不对，请输入 http:// 或 https:// 开头的地址。",
     "lotwErrorNotAdif": "LoTW 返回的不是 ADIF（可能是登录页）。请检查账号密码，或改用本地导入。",
     "lotwErrorIncomplete": "LoTW 报告没有完整下载（已收 {{detail}} 条），请重试或改用本地导入。",
-    "lotwEmptyWithSince": "{{since}} 之后没有通联记录。可点「清空，拉全部」下载 LoTW 里的全部历史，或把起始日期改早。"
+    "lotwEmptyWithSince": "{{since}} 之后没有通联记录。可点「清空，拉全部」下载 LoTW 里的全部历史，或把起始日期改早。",
+    "lotwErrorRateLimited": "请求太频繁，已被代理限流，请稍后再试。"
   },
   "csv": {
     "title": "CSV 列映射",

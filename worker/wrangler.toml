@@ -11,6 +11,10 @@ workers_dev = true
 ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https://wrapped.ham.moe"
 # Optional host-family allowlist, e.g. "https://your-name.github.io"
 ALLOWED_ORIGIN_SUFFIXES = ""
+# Requests require an allowlisted Origin; a missing Origin is rejected.
+# Best-effort per-IP limits (in-memory per Worker isolate).
+RATE_LIMIT_MAX = "30"
+RATE_LIMIT_WINDOW_SEC = "600"
 # Optional upstream override for testing.
 # LOTW_UPSTREAM = "https://lotw.arrl.org/lotwuser/lotwreport.adi"
 

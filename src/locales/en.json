@@ -261,7 +261,8 @@
     "lotwErrorValidation": "That proxy URL looks wrong — use an http:// or https:// address.",
     "lotwErrorNotAdif": "LoTW returned something other than ADIF (often a sign-in page). Check your credentials or import the file locally.",
     "lotwErrorIncomplete": "The LoTW report was not downloaded in full ({{detail}} records received). Retry, or import the file locally.",
-    "lotwEmptyWithSince": "No QSOs found on or after {{since}}. Click \"Clear — fetch all\" to download the entire LoTW history, or move the start date earlier."
+    "lotwEmptyWithSince": "No QSOs found on or after {{since}}. Click \"Clear — fetch all\" to download the entire LoTW history, or move the start date earlier.",
+    "lotwErrorRateLimited": "Too many requests: the proxy rate limit was reached. Please try again later."
   },
   "csv": {
     "title": "Map CSV columns",

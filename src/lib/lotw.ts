@@ -23,6 +23,7 @@ export type LotwErrorCode =
   | 'validation'
   | 'credentials'
   | 'origin'
+  | 'rateLimited'
   | 'network'
   | 'http'
   | 'empty'
@@ -176,6 +177,7 @@ async function readProxyError(res: Response): Promise<LotwError> {
     // non-JSON error page
   }
   const code = payload?.error;
+  if (code === 'rate_limited' || res.status === 429) return new LotwError('rateLimited', res.status);
   if (code === 'origin_not_allowed') return new LotwError('origin', res.status);
   if (code === 'upstream_unreachable' || code === 'upstream_error') {
     return new LotwError('network', payload?.status ?? res.status, code);
