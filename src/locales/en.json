@@ -162,7 +162,7 @@
     "subtitle": "Take the year with you.",
     "videoSection": "Video",
     "imageSection": "Images",
-    "optionsSection": "Options",
+    "moreSection": "Share & more",
     "hideQr": "Exclude QR code from exports",
     "hideQrHint": "Removes the wrapped.ham.moe QR from the summary card, so exported images and videos show no QR code.",
     "subtitleCustom": "Take this stretch with you."

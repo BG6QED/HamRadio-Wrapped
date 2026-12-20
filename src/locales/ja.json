@@ -162,7 +162,7 @@
     "subtitle": "この1年を持ち帰ろう。",
     "videoSection": "動画",
     "imageSection": "画像",
-    "optionsSection": "オプション",
+    "moreSection": "共有とその他",
     "hideQr": "QR コードなしで書き出す",
     "hideQrHint": "まとめカード右上の wrapped.ham.moe QR コードを外します。書き出した画像・動画のどちらにも表示されません。",
     "subtitleCustom": "この期間を持ち帰ろう。"

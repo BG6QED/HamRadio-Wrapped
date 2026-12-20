@@ -61,7 +61,11 @@ export function formatDate(
     case 'weekday':
       return df(lang, { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
     case 'compact':
-      return df(lang, { month: '2-digit', day: '2-digit' }).format(date);
+      // Always name the month and the day: a bare 03/28 is ambiguous about
+      // which number is the month and which is the day.
+      return lang === 'en'
+        ? df(lang, { month: 'short', day: 'numeric' }).format(date)
+        : df(lang, { month: 'long', day: 'numeric' }).format(date);
     case 'yearMonth':
       return df(lang, { year: 'numeric', month: 'short' }).format(date);
     case 'monthDay':

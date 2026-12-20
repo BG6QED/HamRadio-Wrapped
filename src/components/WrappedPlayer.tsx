@@ -1111,55 +1111,69 @@ export function WrappedPlayer() {
             </div>
 
             <div className="exp-card__body">
-              <section className="exp-sec">
-                <div className="exp-sec__title">{t('export.optionsSection')}</div>
+              <section className="exp-sec exp-sec--frame">
+                <div className="exp-frame">
+                  <span className="exp-sec__title">{t('player.exportFormat')}</span>
+                  <div className="exp-frame__opts" role="group" aria-label={t('player.exportFormat')}>
+                    <button
+                      type="button"
+                      className={`exp-frame__opt ${exportOrientation === 'portrait' ? 'is-active' : ''}`}
+                      aria-pressed={exportOrientation === 'portrait'}
+                      onClick={() => setExportOrientation('portrait')}
+                    >
+                      <span className="exp-frame__ratio exp-frame__ratio--portrait" aria-hidden="true">
+                        <i />
+                      </span>
+                      <span className="exp-frame__text">
+                        <strong>{t('player.portrait')}</strong>
+                        <small>1080 × 1920</small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`exp-frame__opt ${exportOrientation === 'landscape' ? 'is-active' : ''}`}
+                      aria-pressed={exportOrientation === 'landscape'}
+                      onClick={() => setExportOrientation('landscape')}
+                    >
+                      <span className="exp-frame__ratio exp-frame__ratio--landscape" aria-hidden="true">
+                        <i />
+                      </span>
+                      <span className="exp-frame__text">
+                        <strong>{t('player.landscape')}</strong>
+                        <small>1920 × 1080</small>
+                      </span>
+                    </button>
+                  </div>
+                </div>
                 <label className="exp-option">
-                  <input
-                    type="checkbox"
-                    checked={exportHideQr}
-                    onChange={(e) => setExportHideQr(e.target.checked)}
-                    disabled={busy}
-                  />
                   <span className="exp-option__text">
                     <strong>{t('export.hideQr')}</strong>
                     <small>{t('export.hideQrHint')}</small>
                   </span>
+                  <input
+                    type="checkbox"
+                    className="exp-switch"
+                    checked={exportHideQr}
+                    onChange={(e) => setExportHideQr(e.target.checked)}
+                    disabled={busy}
+                  />
                 </label>
               </section>
 
               <section className="exp-sec">
                 <div className="exp-sec__title">{t('export.videoSection')}</div>
-                <div className="exp-orient">
-                  <span className="exp-orient__label">{t('player.exportFormat')}</span>
-                  <div className="seg-mini" role="group" aria-label={t('player.exportFormat')}>
-                    <button
-                      type="button"
-                      className={exportOrientation === 'portrait' ? 'is-active' : ''}
-                      onClick={() => setExportOrientation('portrait')}
-                    >
-                      {t('player.portrait')}
-                    </button>
-                    <button
-                      type="button"
-                      className={exportOrientation === 'landscape' ? 'is-active' : ''}
-                      onClick={() => setExportOrientation('landscape')}
-                    >
-                      {t('player.landscape')}
-                    </button>
-                  </div>
-                  <span className="exp-orient__size">{exportOrientation === 'portrait' ? '1080 × 1920' : '1920 × 1080'}</span>
-                </div>
-                <div className="exp-actions">
+                <div className="exp-actions exp-actions--video">
                   <button
                     type="button"
-                    className="exp-action"
+                    className="exp-action exp-action--primary"
                     onClick={() => void runVideo(0, scenes.length - 1, '', exportOrientation)}
                   >
-                    <span className="exp-action__icon"><Icon name="film" size={19} /></span>
+                    <span className="exp-action__icon"><Icon name="film" size={18} /></span>
                     <span className="exp-action__text">
                       <strong>{t('player.exportFullVideo')}</strong>
                       <small>{t('player.exportVideoDesc', { seconds: formatClock(total) })}</small>
                     </span>
+                    <span className="exp-action__go" aria-hidden="true"><Icon name="arrowRight" size={16} /></span>
                   </button>
                   <button
                     type="button"
@@ -1168,33 +1182,36 @@ export function WrappedPlayer() {
                       void runVideo(uiIndex, uiIndex, `scene-${curScene.id}`, exportOrientation)
                     }
                   >
-                    <span className="exp-action__icon"><Icon name="film" size={19} /></span>
+                    <span className="exp-action__icon"><Icon name="film" size={18} /></span>
                     <span className="exp-action__text">
                       <strong>{t('player.exportSceneVideo')}</strong>
-                      <small>{t('player.exportSceneVideoDesc', { seconds: Math.round(curScene.duration) })}</small>
+                      <small>
+                        {t('player.exportSceneVideoDesc', { seconds: Math.round(curScene.duration) })} · {sceneLabel(curScene, lang)}
+                      </small>
                     </span>
+                    <span className="exp-action__go" aria-hidden="true"><Icon name="arrowRight" size={16} /></span>
                   </button>
                 </div>
               </section>
 
               <section className="exp-sec">
                 <div className="exp-sec__title">{t('export.imageSection')}</div>
-                <div className="exp-actions">
+                <div className="exp-actions exp-actions--image">
                   <button
                     type="button"
-                    className="exp-action"
+                    className="exp-action exp-action--tile"
                     onClick={() =>
                       void runPng(live.index, live.progress, `current-${scenes[live.index].id}`, exportOrientation)
                     }
                   >
-                    <span className="exp-action__icon"><Icon name="image" size={19} /></span>
+                    <span className="exp-action__icon"><Icon name="image" size={18} /></span>
                     <span className="exp-action__text">
                       <strong>{t('player.saveCurrentCard')}</strong>
                       <small>{t('player.saveCurrentPngDesc', { size: exportOrientation === 'portrait' ? '1080 × 1920' : '1920 × 1080' })}</small>
                     </span>
                   </button>
-                  <button type="button" className="exp-action" onClick={() => void runAllCards(exportOrientation)}>
-                    <span className="exp-action__icon"><Icon name="image" size={19} /></span>
+                  <button type="button" className="exp-action exp-action--tile" onClick={() => void runAllCards(exportOrientation)}>
+                    <span className="exp-action__icon"><Icon name="image" size={18} /></span>
                     <span className="exp-action__text">
                       <strong>{t('player.saveAllCards')}</strong>
                       <small>{t('player.saveAllPngDesc', { count: scenes.length })}</small>
@@ -1203,10 +1220,10 @@ export function WrappedPlayer() {
                   {outroIndex >= 0 && (
                     <button
                       type="button"
-                      className="exp-action"
+                      className="exp-action exp-action--tile"
                       onClick={() => void runPng(outroIndex, 0.96, 'summary-card', exportOrientation)}
                     >
-                      <span className="exp-action__icon"><Icon name="sparkle" size={19} /></span>
+                      <span className="exp-action__icon"><Icon name="sparkle" size={18} /></span>
                       <span className="exp-action__text">
                         <strong>{t('player.saveSummaryCard')}</strong>
                         <small>{t('player.saveSummaryPngDesc', { size: exportOrientation === 'portrait' ? '1080 × 1920' : '1920 × 1080' })}</small>
@@ -1217,100 +1234,82 @@ export function WrappedPlayer() {
               </section>
 
               <section className="exp-sec">
-                <div className="exp-sec__title">{t('player.share')}</div>
-                <div className="exp-inline">
+                <div className="exp-sec__title">{t('export.moreSection')}</div>
+                <div className="exp-share-grid">
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="exp-share-btn exp-share-btn--accent"
                     onClick={() => void onShare()}
                     title={t('player.shareSummaryHint')}
                   >
-                    <Icon name="share" size={15} />
+                    <Icon name="share" size={16} />
                     {t('player.share')}
                   </button>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void onCopy()}>
-                    <Icon name="copy" size={15} />
+                  <button type="button" className="exp-share-btn" onClick={() => void onCopy()}>
+                    <Icon name="copy" size={16} />
                     {t('player.copyText')}
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="exp-share-btn"
                     onClick={() => {
                       setExportOpen(false);
                       openAwardsDialog('player');
                     }}
                   >
-                    <Icon name="image" size={15} />
+                    <Icon name="image" size={16} />
                     {t('player.awards')}
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="exp-share-btn"
                     onClick={() => {
                       setExportOpen(false);
                       navigate('insights');
                     }}
                   >
-                    <Icon name="layers" size={15} />
+                    <Icon name="layers" size={16} />
                     {t('player.insights')}
                   </button>
                 </div>
                 <p className="exp-share-hint">{t('player.shareSummaryHint')}</p>
               </section>
+            </div>
 
-              <section className="exp-sec exp-sec--row">
-                <div className="exp-sec__title">
-                  {t('player.orientation')} · {t('player.timezone')}
+            <div className="exp-card__foot">
+              <div className="exp-foot__group">
+                <span className="exp-foot__label">{t('player.timezone')}</span>
+                <div className="seg-mini" role="group" aria-label={t('player.timezone')}>
+                  <button
+                    type="button"
+                    className={displayTz === 'utc' ? 'is-active' : ''}
+                    onClick={() => setDisplayTz('utc')}
+                  >
+                    {t('player.tzUtc')}
+                  </button>
+                  <button
+                    type="button"
+                    className={displayTz === 'local' ? 'is-active' : ''}
+                    onClick={() => setDisplayTz('local')}
+                  >
+                    {t('player.tzLocal')}
+                  </button>
                 </div>
-                <div className="exp-inline">
-                  <div className="seg-mini" role="group" aria-label={t('player.orientation')}>
-                    <button
-                      type="button"
-                      className={orientation === 'portrait' ? 'is-active' : ''}
-                      onClick={() => setOrientation('portrait')}
-                    >
-                      {t('player.portrait')}
-                    </button>
-                    <button
-                      type="button"
-                      className={orientation === 'landscape' ? 'is-active' : ''}
-                      onClick={() => setOrientation('landscape')}
-                    >
-                      {t('player.landscape')}
-                    </button>
-                  </div>
-                  <div className="seg-mini" role="group" aria-label={t('player.timezone')}>
-                    <button
-                      type="button"
-                      className={displayTz === 'utc' ? 'is-active' : ''}
-                      onClick={() => setDisplayTz('utc')}
-                    >
-                      {t('player.tzUtc')}
-                    </button>
-                    <button
-                      type="button"
-                      className={displayTz === 'local' ? 'is-active' : ''}
-                      onClick={() => setDisplayTz('local')}
-                    >
-                      {t('player.tzLocal')}
-                    </button>
-                  </div>
-                  <div className="seg-mini" role="group" aria-label={t('nav.lang')}>
-                    <button type="button" className={lang === 'zh-CN' ? 'is-active' : ''} onClick={() => setLang('zh-CN')}>
-                      简中
-                    </button>
-                    <button type="button" className={lang === 'zh-TW' ? 'is-active' : ''} onClick={() => setLang('zh-TW')}>
-                      繁中
-                    </button>
-                    <button type="button" className={lang === 'ja' ? 'is-active' : ''} onClick={() => setLang('ja')}>
-                      日本語
-                    </button>
-                    <button type="button" className={lang === 'en' ? 'is-active' : ''} onClick={() => setLang('en')}>
-                      EN
-                    </button>
-                  </div>
-                </div>
-              </section>
+              </div>
+              <div className="seg-mini" role="group" aria-label={t('nav.lang')}>
+                <button type="button" className={lang === 'zh-CN' ? 'is-active' : ''} onClick={() => setLang('zh-CN')}>
+                  简中
+                </button>
+                <button type="button" className={lang === 'zh-TW' ? 'is-active' : ''} onClick={() => setLang('zh-TW')}>
+                  繁中
+                </button>
+                <button type="button" className={lang === 'ja' ? 'is-active' : ''} onClick={() => setLang('ja')}>
+                  日本語
+                </button>
+                <button type="button" className={lang === 'en' ? 'is-active' : ''} onClick={() => setLang('en')}>
+                  EN
+                </button>
+              </div>
             </div>
           </div>
         </div>
