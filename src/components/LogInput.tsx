@@ -59,6 +59,7 @@ export function LogInput({ onCsv }: Props) {
   const [showKey, setShowKey] = useState(false);
 
   const savedLotw = useMemo(() => loadLotwSession(), []);
+  const [lotwHasSaved, setLotwHasSaved] = useState(() => Boolean(savedLotw));
   const [lotwLogin, setLotwLogin] = useState(savedLotw?.login || '');
   const [lotwPassword, setLotwPassword] = useState('');
   const [lotwSince, setLotwSince] = useState(() => savedLotw?.since ?? defaultLotwSince());
@@ -290,6 +291,7 @@ export function LogInput({ onCsv }: Props) {
         setLotwProgress(count > 0 ? `${formatInt(lang, count)} · ${amount}` : amount);
       });
       saveLotwSession(config);
+      setLotwHasSaved(true);
       const year = await acceptLog(qsos, {
         source: 'lotw',
         name: `LoTW · ${config.login.trim().toUpperCase()}`,
@@ -311,6 +313,7 @@ export function LogInput({ onCsv }: Props) {
 
   const clearLotw = () => {
     clearLotwSession();
+    setLotwHasSaved(false);
     setLotwLogin('');
     setLotwPassword('');
     setLotwSince(defaultLotwSince());
@@ -320,6 +323,10 @@ export function LogInput({ onCsv }: Props) {
     setLotwProgress('');
     notify('success', 'import.lotwCleared');
   };
+
+  const proxyLabel = lotwProxy.trim()
+    ? lotwProxy.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '')
+    : t('import.lotwProxyDefault');
 
   return (
     <div className="log-input">
@@ -591,42 +598,50 @@ export function LogInput({ onCsv }: Props) {
             </label>
             <div className="field">
               <label className="field__label" htmlFor="lotw-since">{t('import.lotwSince')}</label>
-              <input
-                id="lotw-since"
-                className="input"
-                type="date"
-                value={lotwSince}
-                onChange={(e) => setLotwSince(e.target.value)}
-                disabled={lotwBusy}
-              />
-              <span className="field__hint">
-                {t('import.lotwSinceHint')}
+              <div className="lotw-date">
+                <input
+                  id="lotw-since"
+                  className="input"
+                  type="date"
+                  value={lotwSince}
+                  onChange={(e) => setLotwSince(e.target.value)}
+                  disabled={lotwBusy}
+                />
                 {lotwSince && (
                   <button
                     type="button"
-                    className="lotw-inline-btn"
+                    className="lotw-date__clear"
                     onClick={() => setLotwSince('')}
+                    aria-label={t('import.lotwSinceClear')}
+                    title={t('import.lotwSinceClear')}
                     disabled={lotwBusy}
                   >
-                    {t('import.lotwSinceClear')}
+                    <Icon name="close" size={14} />
                   </button>
                 )}
-              </span>
+              </div>
             </div>
-            <label className="field">
+            <div className="field">
               <span className="field__label">{t('import.lotwFilter')}</span>
-              <span className="check-row lotw-form__check">
+              <label className={`lotw-check ${lotwConfirmed ? 'is-on' : ''}`}>
                 <input
                   type="checkbox"
                   checked={lotwConfirmed}
                   onChange={(e) => setLotwConfirmed(e.target.checked)}
                   disabled={lotwBusy}
                 />
-                {t('import.lotwConfirmedOnly')}
-              </span>
-            </label>
-            <label className="field field--wide">
-              <span className="field__label">{t('import.lotwProxy')}</span>
+                <span>{t('import.lotwConfirmedOnly')}</span>
+              </label>
+            </div>
+          </div>
+          <p className="lotw-note">{lotwSince ? t('import.lotwSinceHint') : t('import.lotwSinceAll')}</p>
+          <details className="lotw-adv">
+            <summary>
+              <span className="lotw-adv__title">{t('import.lotwProxy')}</span>
+              <span className="lotw-adv__value">{proxyLabel}</span>
+              <Icon name="chevronDown" size={15} className="lotw-adv__chev" />
+            </summary>
+            <div className="lotw-adv__body">
               <input
                 className="input"
                 type="text"
@@ -641,9 +656,8 @@ export function LogInput({ onCsv }: Props) {
               <span className="field__hint">
                 {t('import.lotwProxyHint', { endpoint: lotwProxy.trim() || defaultLotwProxy() })}
               </span>
-            </label>
-          </div>
-          <p className="hint">{t('import.lotwHint')}</p>
+            </div>
+          </details>
           {lotwError && (
             <div className="inline-error" role="alert">
               <Icon name="close" size={15} />
@@ -668,9 +682,12 @@ export function LogInput({ onCsv }: Props) {
               {lotwBusy ? <span className="spinner spinner--sm" /> : <Icon name="download" size={16} />}
               {t('import.lotwFetch')}
             </button>
-            <button type="button" className="btn btn-quiet btn-sm wl-clear" onClick={clearLotw} disabled={lotwBusy}>
-              {t('import.clearSession')}
-            </button>
+            {lotwHasSaved && (
+              <button type="button" className="lotw-clear" onClick={clearLotw} disabled={lotwBusy}>
+                <Icon name="trash" size={13} />
+                {t('import.lotwClearSaved')}
+              </button>
+            )}
           </div>
           <div className="privacy-note">
             <Icon name="shield" size={15} />

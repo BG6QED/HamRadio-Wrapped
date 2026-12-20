@@ -1,9 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useT } from '../hooks/useT';
 import { useAppStore } from '../store/appStore';
-import { WORLD, type RenderAssets } from '../render/core';
-import { buildScenes } from '../render/registry';
-import { formatInt } from '../lib/format';
+import { distanceParts, formatInt } from '../lib/format';
 import { defaultYearTarget, findDensestWindow } from '../lib/stats';
 import type { CsvTable } from '../lib/csv';
 import { AwardManager } from './AwardManager';
@@ -30,7 +28,6 @@ export function Landing({ onCsv }: Props) {
   const source = useAppStore((s) => s.source);
   const logName = useAppStore((s) => s.logName);
   const wrappedWindow = useAppStore((s) => s.wrappedWindow);
-  const awards = useAppStore((s) => s.awards);
   const logNotices = useAppStore((s) => s.logNotices);
   const langNow = useAppStore((s) => s.lang);
   const setLang = useAppStore((s) => s.setLang);
@@ -47,15 +44,6 @@ export function Landing({ onCsv }: Props) {
   const anchorYear = data?.window.anchorYear ?? target.year;
   const sourceLabel = t(`inputs.source${source === 'file' ? 'File' : source === 'csv' ? 'Csv' : 'Wavelog'}`);
   const callsign = data ? data.operator || data.stationCall || t('landing.stationFallback') : '';
-
-  const assets = useMemo<RenderAssets>(
-    () => ({
-      world: WORLD,
-      awardImages: data ? awards.filter((a) => a.year === undefined || a.year === anchorYear) : [],
-    }),
-    [awards, anchorYear, data],
-  );
-  const scenes = useMemo(() => (data ? buildScenes(data, assets) : []), [data, assets]);
 
   const scrollToImport = () => {
     document.getElementById('import-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -80,7 +68,8 @@ export function Landing({ onCsv }: Props) {
     if (await applyCustomWindow(startDate, endDate)) navigate('wrapped');
   };
 
-  const tiles = data
+  const farPart = data?.farthest ? distanceParts(data.farthest.distanceKm, lang) : null;
+  const tiles: Array<{ key: string; value: string; unit?: string; label: string; color: string }> = data
     ? [
         { key: 'qso', value: formatInt(lang, data.totalQso), label: t('landing.statQso'), color: 'blue' },
         { key: 'active', value: formatInt(lang, data.activeDays), label: t('landing.activeDays'), color: 'green' },
@@ -88,8 +77,14 @@ export function Landing({ onCsv }: Props) {
         { key: 'dxcc', value: formatInt(lang, data.dxccCount), label: t('landing.dxccRegions'), color: 'orange' },
         { key: 'grids', value: formatInt(lang, data.workedGridCount), label: t('landing.statGrids'), color: 'sky' },
         { key: 'contests', value: formatInt(lang, data.contests.length), label: t('landing.statContests'), color: 'teal' },
-        { key: 'scenes', value: formatInt(lang, scenes.length), label: t('landing.statScenes'), color: 'amber' },
-        { key: 'awards', value: formatInt(lang, awards.length), label: t('landing.statAwards'), color: 'pink' },
+        { key: 'bands', value: formatInt(lang, data.bandCount), label: t('landing.statBands'), color: 'amber' },
+        {
+          key: 'farthest',
+          value: farPart ? formatInt(lang, farPart.value) : '—',
+          unit: farPart?.unit,
+          label: t('landing.statFarthest'),
+          color: 'pink',
+        },
       ]
     : [];
 
@@ -213,7 +208,10 @@ export function Landing({ onCsv }: Props) {
                 <div key={tile.key} className={`tile tile--${tile.color}`}>
                   <span className="tile__dot" aria-hidden="true" />
                   <span className="tile__label">{tile.label}</span>
-                  <strong className="tile__value">{tile.value}</strong>
+                  <strong className="tile__value">
+                    {tile.value}
+                    {tile.unit ? <span className="tile__unit">{tile.unit}</span> : null}
+                  </strong>
                 </div>
               ))}
             </div>
