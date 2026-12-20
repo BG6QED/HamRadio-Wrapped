@@ -725,6 +725,42 @@
       "farthest": "Farthest",
       "legend": "{{count}} places · {{arcs}} arcs",
       "arcNote": "Every arc is one contact across a border"
+    },
+    "taste": {
+      "label": "Your Signal Palate",
+      "title": "What does your\nsignal taste like?",
+      "body": "Lay this year's bands and modes out as a table — the square you visit most is the answer.",
+      "traitLabel": "Your title",
+      "times": "{{n}} QSO",
+      "matrixNote": "Darker means more contacts",
+      "topPair": "Favorite square: {{band}} · {{mode}}",
+      "shares": "{{band}} {{bandPct}}% · {{mode}} {{modePct}}%",
+      "traits": {
+        "nightOwl": {
+          "name": "Night Owl",
+          "sub": "The bands come alive for you after dark."
+        },
+        "earlyBird": {
+          "name": "Early Bird",
+          "sub": "You are on the air before the sun is."
+        },
+        "digital": {
+          "name": "Digital Devotee",
+          "sub": "More than half of your contacts go through a screen and a sound card."
+        },
+        "cw": {
+          "name": "CW Monk",
+          "sub": "Dits and dahs are your mother tongue."
+        },
+        "bandLoyal": {
+          "name": "{{band}} Loyalist",
+          "sub": "{{band}} is practically your second home."
+        },
+        "allRound": {
+          "name": "All-Band Omnivore",
+          "sub": "Every band, every mode — you show up everywhere."
+        }
+      }
     }
   }
 }

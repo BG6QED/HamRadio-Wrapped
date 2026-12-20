@@ -547,6 +547,7 @@ const POSTER_THEMES: Record<string, PosterTheme> = {
   farthest: { top: '#ECFEFF', mid: '#F0FDFA', bottom: '#EFF6FF', tintA: '#A5F3FC', tintB: '#BFDBFE', accent: '#0891B2', accent2: '#3B82F6', art: 'rings' },
   nearest: { top: '#EFF6FF', mid: '#F5F3FF', bottom: '#FFF7ED', tintA: '#BFDBFE', tintB: '#FED7AA', accent: '#2563EB', accent2: '#F97316', art: 'orb' },
   worldMap: { top: '#EFF6FF', mid: '#EEF2FF', bottom: '#FFF7ED', tintA: '#BFDBFE', tintB: '#FED7AA', accent: '#2563EB', accent2: '#F59E0B', art: 'grid' },
+  taste: { top: '#FFF7ED', mid: '#FFFBEB', bottom: '#EFF6FF', tintA: '#FDE68A', tintB: '#C7D2FE', accent: '#2563EB', accent2: '#F97316', art: 'bars' },
   bookends: { top: '#F0F9FF', mid: '#EEF2FF', bottom: '#FFF7ED', tintA: '#BAE6FD', tintB: '#FED7AA', accent: '#2563EB', accent2: '#F97316', art: 'grid' },
   records: { top: '#F0FDF4', mid: '#EFF6FF', bottom: '#FFF7ED', tintA: '#BBF7D0', tintB: '#FED7AA', accent: '#059669', accent2: '#F97316', art: 'bars' },
   rareProp: { top: '#F5F3FF', mid: '#FAF5FF', bottom: '#EEF2FF', tintA: '#DDD6FE', tintB: '#C7D2FE', accent: '#7C3AED', accent2: '#6366F1', art: 'overlap' },

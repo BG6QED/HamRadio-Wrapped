@@ -725,6 +725,42 @@
       "farthest": "最远通联",
       "legend": "{{count}} 个地区 · {{arcs}} 条弧线",
       "arcNote": "每一条弧线，都是一次跨越国界的通联"
+    },
+    "taste": {
+      "label": "你的电波口味",
+      "title": "你的电波，\n是什么口味？",
+      "body": "把这一年的波段和模式摊成一张表，你最常待的那一格，就是答案。",
+      "traitLabel": "你的称号",
+      "times": "{{n}} 次",
+      "matrixNote": "颜色越深，通联越多",
+      "topPair": "最常待的一格：{{band}} · {{mode}}",
+      "shares": "{{band}} {{bandPct}}% · {{mode}} {{modePct}}%",
+      "traits": {
+        "nightOwl": {
+          "name": "夜猫子",
+          "sub": "夜深了，你的频率还亮着。"
+        },
+        "earlyBird": {
+          "name": "早起鸟",
+          "sub": "天刚亮，你已经先按下了发射键。"
+        },
+        "digital": {
+          "name": "数字模式信徒",
+          "sub": "超过一半的通联，交给了屏幕和声卡。"
+        },
+        "cw": {
+          "name": "CW 苦行僧",
+          "sub": "滴滴答答，才是你最舒服的语言。"
+        },
+        "bandLoyal": {
+          "name": "{{band}} 钉子户",
+          "sub": "{{band}} 几乎成了你的第二个家。"
+        },
+        "allRound": {
+          "name": "全波段杂食党",
+          "sub": "波段和模式都玩得开，哪一格都有你。"
+        }
+      }
     }
   }
 }

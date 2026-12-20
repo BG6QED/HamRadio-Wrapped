@@ -16,6 +16,7 @@ export type SceneId =
   | 'farthest'
   | 'nearest'
   | 'worldMap'
+  | 'taste'
   | 'rarePropEme'
   | 'rarePropMs'
   | 'rarePropAs'

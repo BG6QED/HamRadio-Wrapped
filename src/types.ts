@@ -107,6 +107,32 @@ export interface WorkedMapPoint {
   uniqueCalls: number;
 }
 
+export type TasteTrait = 'nightOwl' | 'earlyBird' | 'digital' | 'cw' | 'bandLoyal' | 'allRound';
+
+/** Band x mode cross-tab for the "signal palate" card. */
+export interface BandModeMatrix {
+  /** Top bands by QSO count, at most 7. */
+  bands: string[];
+  /** Top modes by QSO count, at most 6. */
+  modes: string[];
+  /** cells[bandIndex][modeIndex] = QSO count. */
+  cells: number[][];
+  bandTotals: number[];
+  modeTotals: number[];
+  /** Sum of shown cells. */
+  total: number;
+  topBand?: string;
+  topBandShare: number;
+  topMode?: string;
+  topModeShare: number;
+  digitalShare: number;
+  cwShare: number;
+  nightShare: number;
+  earlyShare: number;
+  /** Auto-assigned palate title. */
+  trait: TasteTrait;
+}
+
 export interface FarthestContact {
   call: string;
   country?: string;
@@ -362,6 +388,8 @@ export interface WrappedData {
   mapPoints: WorkedMapPoint[];
   /** Home / operating coordinate that the map arcs start from. */
   mapMyPoint?: GeoPoint;
+  /** Band x mode matrix plus derived palate traits. */
+  bandMode: BandModeMatrix;
   /** Farthest contact per band (only bands with at least one distance). */
   farthestByBand: Array<{
     band: string;

@@ -26,6 +26,7 @@ import {
   drawBookends,
   drawNearest,
   drawWorldMap,
+  drawTaste,
 } from './scenes2';
 import { drawOutroDashboard } from './landscape';
 import type { SceneEnv } from './core';
@@ -78,6 +79,12 @@ const SPECS: SceneSpec[] = [
     baseDuration: 4.2,
     shouldShow: (d) => d.mapPoints.length > 0 && Boolean(d.mapMyPoint),
     draw: drawWorldMap,
+  },
+  {
+    id: 'taste',
+    baseDuration: 4.0,
+    shouldShow: (d) => d.bandMode.total > 0 && d.bandMode.bands.length > 0 && d.bandMode.modes.length > 0,
+    draw: drawTaste,
   },
   ...(
     [

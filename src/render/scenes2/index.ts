@@ -13,3 +13,4 @@ export { drawRecords } from './records';
 export { drawBookends } from './bookends';
 export { drawNearest } from './nearest';
 export { drawWorldMap } from './worldMap';
+export { drawTaste } from './taste';

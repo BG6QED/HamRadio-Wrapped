@@ -9,6 +9,7 @@ import type {
   Reunion,
   SatelliteStat,
   SpecialMoment,
+  TasteTrait,
   TzMode,
   WrappedData,
   WrappedWindow,
@@ -368,6 +369,7 @@ export function computeWrapped(
   const satGridSet = new Set<string>();
   const satDxccSet = new Set<string>();
   const contestMap = new Map<string, WrappedData['contests'][number]>();
+  const bandModeMap = new Map<string, number>();
   const mapAgg = new Map<
     string,
     { country?: string; dxcc?: number; lat: number; lon: number; count: number; calls: Set<string> }
@@ -403,6 +405,10 @@ export function computeWrapped(
     if (band) bandCounts.set(band, (bandCounts.get(band) || 0) + 1);
     const mode = (q.submode || q.mode || '').toUpperCase();
     if (mode && mode !== 'UNKNOWN') modeCounts.set(mode, (modeCounts.get(mode) || 0) + 1);
+    if (band && mode && mode !== 'UNKNOWN') {
+      const bmKey = `${band}\u0000${mode}`;
+      bandModeMap.set(bmKey, (bandModeMap.get(bmKey) || 0) + 1);
+    }
 
     if (q.country) countrySet.add(q.country);
     if (q.dxcc) dxccSet.add(q.dxcc);
@@ -683,6 +689,59 @@ export function computeWrapped(
 
   const dxccCount = dxccSet.size > 0 ? dxccSet.size : countrySet.size;
 
+  // Band x mode matrix and palate trait.
+  const matrixBands = bands.slice(0, 7).map((b) => b.name);
+  const matrixModes = modes.slice(0, 6).map((m) => m.name);
+  const matrixCells = matrixBands.map((b) =>
+    matrixModes.map((m) => bandModeMap.get(`${b}\u0000${m}`) || 0),
+  );
+  const matrixBandTotals = matrixCells.map((row) => row.reduce((a, c) => a + c, 0));
+  const matrixModeTotals = matrixModes.map((_, mi) => matrixCells.reduce((a, row) => a + row[mi], 0));
+  const matrixTotal = matrixBandTotals.reduce((a, c) => a + c, 0);
+  const bandCountAll = bands.reduce((a, b) => a + b.count, 0) || 1;
+  const modeCountAll = modes.reduce((a, m) => a + m.count, 0) || 1;
+  const hourTotal = hours.reduce((a, c) => a + c, 0) || 1;
+  const phoneModes = new Set(['SSB', 'FM', 'AM', 'PHONE', 'USB', 'LSB']);
+  let cwCount = 0;
+  let digitalCount = 0;
+  for (const m of modes) {
+    if (m.name === 'CW') cwCount += m.count;
+    else if (!phoneModes.has(m.name)) digitalCount += m.count;
+  }
+  const nightHours = [21, 22, 23, 0, 1, 2, 3, 4];
+  const earlyHours = [5, 6, 7];
+  const nightShare = nightHours.reduce((a, h) => a + hours[h], 0) / hourTotal;
+  const earlyShare = earlyHours.reduce((a, h) => a + hours[h], 0) / hourTotal;
+  const cwShare = cwCount / modeCountAll;
+  const digitalShare = digitalCount / modeCountAll;
+  const topBand = bands[0]?.name;
+  const topMode = modes[0]?.name;
+  const topBandShare = bands[0] ? bands[0].count / bandCountAll : 0;
+  const topModeShare = modes[0] ? modes[0].count / modeCountAll : 0;
+  let trait: TasteTrait = 'allRound';
+  if (nightShare >= 0.42) trait = 'nightOwl';
+  else if (earlyShare >= 0.28) trait = 'earlyBird';
+  else if (digitalShare >= 0.5) trait = 'digital';
+  else if (cwShare >= 0.35) trait = 'cw';
+  else if (topBandShare >= 0.42 && topBand) trait = 'bandLoyal';
+  const bandMode: WrappedData['bandMode'] = {
+    bands: matrixBands,
+    modes: matrixModes,
+    cells: matrixCells,
+    bandTotals: matrixBandTotals,
+    modeTotals: matrixModeTotals,
+    total: matrixTotal,
+    topBand,
+    topBandShare,
+    topMode,
+    topModeShare,
+    digitalShare,
+    cwShare,
+    nightShare,
+    earlyShare,
+    trait,
+  };
+
   let yearOverYear: WrappedData['yearOverYear'];
   if (window.kind === 'year' && window.year) {
     const prevYear = window.year - 1;
@@ -756,6 +815,7 @@ export function computeWrapped(
     nearest,
     mapPoints,
     mapMyPoint: globalMyPoint,
+    bandMode,
     farthestByBand: [...farthestByBandMap.values()].sort((a, b) => b.distanceKm - a.distanceKm),
     newFriendHighlight,
     newFriendPoints,
