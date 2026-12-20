@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '../hooks/useT';
 import { useAppStore } from '../store/appStore';
 import { distanceParts, formatInt } from '../lib/format';
@@ -36,17 +36,36 @@ export function Landing({ onCsv }: Props) {
   const applyCustomWindow = useAppStore((s) => s.applyCustomWindow);
   const displayTz = useAppStore((s) => s.displayTz);
   const localYearBucket = useAppStore((s) => s.localYearBucket);
+  const awardsCount = useAppStore((s) => s.awards.length);
 
   const [startDate, setStartDate] = useState(wrappedWindow?.startDate || `${new Date().getUTCFullYear()}-01-01`);
   const [endDate, setEndDate] = useState(wrappedWindow?.endDate || isoDaysAgo(0));
+  const [importOpen, setImportOpen] = useState(false);
+  const customRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    if (!importOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setImportOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [importOpen]);
 
   const target = defaultYearTarget();
   const anchorYear = data?.window.anchorYear ?? target.year;
   const sourceLabel = t(`inputs.source${source === 'file' ? 'File' : source === 'csv' ? 'Csv' : 'Wavelog'}`);
   const callsign = data ? data.operator || data.stationCall || t('landing.stationFallback') : '';
 
-  const scrollToImport = () => {
-    document.getElementById('import-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const openImport = () => setImportOpen(true);
+  const handleCsv = (table: CsvTable, fileName: string) => {
+    setImportOpen(false);
+    onCsv(table, fileName);
   };
   const startWrapped = () => navigate('wrapped');
   const fillPreset12m = () => {
@@ -65,7 +84,9 @@ export function Landing({ onCsv }: Props) {
     }
   };
   const onApply = async () => {
-    if (await applyCustomWindow(startDate, endDate)) navigate('wrapped');
+    if (await applyCustomWindow(startDate, endDate)) {
+      if (customRef.current) customRef.current.open = false;
+    }
   };
 
   const farPart = data?.farthest ? distanceParts(data.farthest.distanceKm, lang) : null;
@@ -94,7 +115,7 @@ export function Landing({ onCsv }: Props) {
         <h2>{t('landing.awardsTitle')}</h2>
         <p>{t('landing.awardsLead')}</p>
       </div>
-      <div className="card awards-card">
+      <div className={`card awards-card ${awardsCount === 0 ? 'is-empty' : ''}`}>
         <AwardManager />
       </div>
     </section>
@@ -196,38 +217,17 @@ export function Landing({ onCsv }: Props) {
                   <Icon name="layers" size={16} />
                   {t('landing.openInsights')}
                 </button>
-                <button type="button" className="btn btn-ghost" onClick={scrollToImport}>
+                <button type="button" className="btn btn-ghost" onClick={openImport}>
                   <Icon name="upload" size={15} />
                   {t('landing.changeLog')}
                 </button>
               </div>
             </div>
 
-            <div className="tiles">
-              {tiles.map((tile) => (
-                <div key={tile.key} className={`tile tile--${tile.color}`}>
-                  <span className="tile__dot" aria-hidden="true" />
-                  <span className="tile__label">{tile.label}</span>
-                  <strong className="tile__value">
-                    {tile.value}
-                    {tile.unit ? <span className="tile__unit">{tile.unit}</span> : null}
-                  </strong>
-                </div>
-              ))}
-            </div>
-
-            <RecordsPanel honors={data.honors} />
-
-            {awardsSection}
-
-            <div className="report__grid" id="import-section">
-              <section className="card controls">
-                <div className="card__head">
-                  <h2>{t('landing.rangeTitle')}</h2>
-                </div>
-                <NoticeStrip notices={logNotices} />
-                <div className="control-block">
-                  <div className="control-label">{t('inputs.selectYear')}</div>
+            <section className="card rangebar" aria-label={t('landing.rangeTitle')}>
+              <div className="rangebar__row">
+                <div className="rangebar__group">
+                  <span className="rangebar__label">{t('inputs.selectYear')}</span>
                   <div className="seg-row">
                     {years.map((y) => {
                       const active = wrappedWindow?.kind === 'year' && data.window.year === y;
@@ -245,30 +245,8 @@ export function Landing({ onCsv }: Props) {
                     })}
                   </div>
                 </div>
-                <div className="control-block">
-                  <div className="control-label">{t('inputs.customWindow')}</div>
-                  <div className="date-row">
-                    <label className="field field--tight">
-                      <span className="sr-only">{t('inputs.customStart')}</span>
-                      <input className="input input--sm" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                    </label>
-                    <span className="date-row__dash" aria-hidden="true">–</span>
-                    <label className="field field--tight">
-                      <span className="sr-only">{t('inputs.customEnd')}</span>
-                      <input className="input input--sm" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-                    </label>
-                  </div>
-                  <div className="preset-row">
-                    <button type="button" className="chip-btn" onClick={fillPreset12m}>{t('inputs.preset12m')}</button>
-                    <button type="button" className="chip-btn" onClick={fillPreset90d}>{t('inputs.preset90d')}</button>
-                    <button type="button" className="chip-btn" onClick={fillPresetExpedition} title={t('inputs.presetExpeditionHint')}>
-                      {t('inputs.presetExpedition')}
-                    </button>
-                  </div>
-                  <button type="button" className="btn btn-soft btn-sm" onClick={onApply}>{t('inputs.applyWindow')}</button>
-                </div>
-                <div className="control-block control-block--row">
-                  <div className="control-label">{t('player.timezone')}</div>
+                <div className="rangebar__group">
+                  <span className="rangebar__label">{t('player.timezone')}</span>
                   <div className="seg-mini" role="group" aria-label={t('player.timezone')}>
                     <button type="button" className={displayTz === 'utc' ? 'is-active' : ''} onClick={() => useAppStore.getState().setDisplayTz('utc')}>{t('player.tzUtc')}</button>
                     <button type="button" className={displayTz === 'local' ? 'is-active' : ''} onClick={() => useAppStore.getState().setDisplayTz('local')}>{t('player.tzLocal')}</button>
@@ -284,18 +262,79 @@ export function Landing({ onCsv }: Props) {
                     </label>
                   )}
                 </div>
-              </section>
+                <details className="rangebar__custom" ref={customRef}>
+                  <summary>
+                    <span>{t('inputs.customWindow')}</span>
+                    {wrappedWindow?.kind === 'custom' && <span className="rangebar__badge">{wrappedWindow.label}</span>}
+                    <Icon name="chevronDown" size={14} className="rangebar__chev" />
+                  </summary>
+                  <div className="rangebar__body">
+                    <div className="date-row">
+                      <label className="field field--tight">
+                        <span className="sr-only">{t('inputs.customStart')}</span>
+                        <input className="input input--sm" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                      </label>
+                      <span className="date-row__dash" aria-hidden="true">–</span>
+                      <label className="field field--tight">
+                        <span className="sr-only">{t('inputs.customEnd')}</span>
+                        <input className="input input--sm" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                      </label>
+                    </div>
+                    <div className="preset-row">
+                      <button type="button" className="chip-btn" onClick={fillPreset12m}>{t('inputs.preset12m')}</button>
+                      <button type="button" className="chip-btn" onClick={fillPreset90d}>{t('inputs.preset90d')}</button>
+                      <button type="button" className="chip-btn" onClick={fillPresetExpedition} title={t('inputs.presetExpeditionHint')}>
+                        {t('inputs.presetExpedition')}
+                      </button>
+                    </div>
+                    <button type="button" className="btn btn-soft btn-sm" onClick={onApply}>{t('inputs.applyWindow')}</button>
+                  </div>
+                </details>
+              </div>
+              <NoticeStrip notices={logNotices} />
+            </section>
 
-              <section className="card replace-card">
-                <div className="card__head">
-                  <h2>{t('landing.changeLog')}</h2>
+            <div className="tiles">
+              {tiles.map((tile) => (
+                <div key={tile.key} className={`tile tile--${tile.color}`}>
+                  <span className="tile__dot" aria-hidden="true" />
+                  <span className="tile__label">{tile.label}</span>
+                  <strong className="tile__value">
+                    {tile.value}
+                    {tile.unit ? <span className="tile__unit">{tile.unit}</span> : null}
+                  </strong>
                 </div>
-                <LogInput onCsv={onCsv} />
-              </section>
+              ))}
             </div>
+
+            <RecordsPanel honors={data.honors} />
+
+            {awardsSection}
           </section>
         )}
       </main>
+
+      {importOpen && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setImportOpen(false);
+          }}
+        >
+          <div className="modal import-modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+            <header className="modal__head">
+              <div>
+                <h2 id="import-modal-title" className="modal__title">{t('landing.changeLog')}</h2>
+                <p className="modal__lead">{t('landing.changeLogLead')}</p>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setImportOpen(false)} aria-label={t('common.close')}>
+                <Icon name="close" size={18} />
+              </button>
+            </header>
+            <LogInput onCsv={handleCsv} onDone={() => setImportOpen(false)} />
+          </div>
+        </div>
+      )}
 
       <footer className="app-footer">
         <span>{t('brand.latin')}</span>

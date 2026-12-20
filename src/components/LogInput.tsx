@@ -25,15 +25,16 @@ import {
   saveLotwSession,
 } from '../lib/lotw';
 import { Icon } from './icons';
-import { Select } from './Select';
 
 interface Props {
   onCsv: (table: CsvTable, fileName: string) => void;
+  /** Called after a log is accepted, so a wrapping dialog can close itself. */
+  onDone?: () => void;
 }
 
 type WlBusy = null | 'test' | 'fetch';
 
-export function LogInput({ onCsv }: Props) {
+export function LogInput({ onCsv, onDone }: Props) {
   const { t, lang } = useT();
   const notify = useAppStore((s) => s.notify);
   const acceptLog = useAppStore((s) => s.acceptLog);
@@ -46,6 +47,7 @@ export function LogInput({ onCsv }: Props) {
   const [fileBusy, setFileBusy] = useState(false);
 
   const savedSession = useMemo(() => loadWavelogSession(), []);
+  const [wlHasSaved, setWlHasSaved] = useState(() => Boolean(savedSession));
   const [wlBase, setWlBase] = useState(savedSession?.baseUrl || '');
   const [wlKey, setWlKey] = useState(savedSession?.apiKey || '');
   const [wlVersion, setWlVersion] = useState<'v1' | 'v2'>(savedSession?.version || 'v1');
@@ -151,6 +153,7 @@ export function LogInput({ onCsv }: Props) {
         notify('success', 'landing.loadedFile', { name: result.fileName });
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      onDone?.();
     } catch (err) {
       if (err instanceof LogParseError) {
         notify('error', err.code, err.params || {});
@@ -205,6 +208,7 @@ export function LogInput({ onCsv }: Props) {
       } else {
         saveWavelogSession({ ...cfg, stationId: undefined, stationIds: undefined });
       }
+      setWlHasSaved(true);
       notify('success', 'import.connectionOk', { count: stations.length });
     } catch (err) {
       setWlStations([]);
@@ -231,6 +235,7 @@ export function LogInput({ onCsv }: Props) {
     try {
       const qsos = await fetchWavelogLog(cfg, (n) => setWlProgress(n));
       saveWavelogSession(cfg);
+      setWlHasSaved(true);
       let host = cfg.baseUrl;
       try {
         host = new URL(cfg.baseUrl).hostname;
@@ -249,6 +254,7 @@ export function LogInput({ onCsv }: Props) {
       const years = getLogYears(qsos, { tzMode: displayTz, localYearBucket }).length;
       notify('success', 'import.fetched', { count: qsos.length, years });
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      onDone?.();
     } catch (err) {
       setWlError(describeError(err));
     } finally {
@@ -258,6 +264,7 @@ export function LogInput({ onCsv }: Props) {
 
   const clearSession = () => {
     clearWavelogSession();
+    setWlHasSaved(false);
     setWlKey('');
     setWlBase('');
     setWlStationIds([]);
@@ -304,6 +311,7 @@ export function LogInput({ onCsv }: Props) {
       const years = getLogYears(qsos, { tzMode: displayTz, localYearBucket }).length;
       notify('success', 'import.fetched', { count: qsos.length, years });
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      onDone?.();
     } catch (err) {
       setLotwError(describeError(err));
     } finally {
@@ -444,73 +452,78 @@ export function LogInput({ onCsv }: Props) {
                 </button>
               </span>
             </label>
-            <label className="field field--wide">
-              <span className="field__label">{t('import.version')}</span>
-              <Select
-                className="input select"
-                value={wlVersion}
-                onChange={(v) => {
-                  setWlVersion(v as 'v1' | 'v2');
-                  setWlStations([]);
-                  setWlStationIds([]);
-                  setWlError(null);
-                }}
-                disabled={wlBusy !== null}
-                options={[
-                  { value: 'v1', label: t('import.versionV1') },
-                  { value: 'v2', label: t('import.versionV2') },
-                ]}
-              />
-            </label>
             <div className="field field--wide">
-              <div className="wl-stations__head">
-                <span className="field__label">{t('import.station')}</span>
-                {wlVersion === 'v1' && wlStations.length > 0 && (
-                  <span className="wl-stations__tools">
-                    <span>{t('import.selectedStations', { count: wlStationIds.length, total: wlStations.length })}</span>
-                    <button
-                      type="button"
-                      className="wl-link-btn"
-                      onClick={() => setWlStationIds(allStationsSelected ? [] : wlStations.map((s) => s.id))}
-                      disabled={wlBusy !== null}
-                    >
-                      {allStationsSelected ? t('import.clearSelection') : t('import.selectAll')}
-                    </button>
-                  </span>
+              <span className="field__label">{t('import.version')}</span>
+              <div className="wl-ver" role="group" aria-label={t('import.version')}>
+                {(['v1', 'v2'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    className={`wl-ver__btn ${wlVersion === v ? 'is-active' : ''}`}
+                    aria-pressed={wlVersion === v}
+                    disabled={wlBusy !== null}
+                    onClick={() => {
+                      if (wlVersion === v) return;
+                      setWlVersion(v);
+                      setWlStations([]);
+                      setWlStationIds([]);
+                      setWlError(null);
+                    }}
+                  >
+                    {t(v === 'v1' ? 'import.versionV1' : 'import.versionV2')}
+                  </button>
+                ))}
+              </div>
+              <span className="field__hint">
+                {wlVersion === 'v1' ? t('import.versionHintV1') : t('import.versionHintV2')}
+              </span>
+            </div>
+            {wlVersion === 'v1' && (wlStations.length > 0 || wlStationIds.length > 0) && (
+              <div className="field field--wide">
+                <div className="wl-stations__head">
+                  <span className="field__label">{t('import.station')}</span>
+                  {wlStations.length > 0 && (
+                    <span className="wl-stations__tools">
+                      <span>{t('import.selectedStations', { count: wlStationIds.length, total: wlStations.length })}</span>
+                      <button
+                        type="button"
+                        className="wl-link-btn"
+                        onClick={() => setWlStationIds(allStationsSelected ? [] : wlStations.map((s) => s.id))}
+                        disabled={wlBusy !== null}
+                      >
+                        {allStationsSelected ? t('import.clearSelection') : t('import.selectAll')}
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {wlStations.length === 0 ? (
+                  <div className="wl-station-note">
+                    {t('import.stationSavedHint', { count: wlStationIds.length })}
+                  </div>
+                ) : (
+                  <div className="wl-station-list" role="group" aria-label={t('import.station')}>
+                    {wlStations.map((st) => {
+                      const checked = wlStationIds.includes(st.id);
+                      const primary = st.callsign || st.name;
+                      const meta = st.callsign ? `${st.name}${st.grid ? ` · ${st.grid}` : ''}` : st.grid || '';
+                      return (
+                        <label key={st.id} className={`wl-station ${checked ? 'is-checked' : ''}`}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleStation(st.id)}
+                            disabled={wlBusy !== null}
+                          />
+                          <span className="wl-station__call">{primary}</span>
+                          {meta && <span className="wl-station__meta">{meta}</span>}
+                        </label>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
-              {wlVersion === 'v2' ? (
-                <div className="wl-station-note">{t('import.v2NoStation')}</div>
-              ) : wlStations.length === 0 ? (
-                <div className="wl-station-note">
-                  {wlStationIds.length > 0
-                    ? t('import.stationSavedHint', { count: wlStationIds.length })
-                    : t('import.stationPlaceholder')}
-                </div>
-              ) : (
-                <div className="wl-station-list" role="group" aria-label={t('import.station')}>
-                  {wlStations.map((st) => {
-                    const checked = wlStationIds.includes(st.id);
-                    const primary = st.callsign || st.name;
-                    const meta = st.callsign ? `${st.name}${st.grid ? ` · ${st.grid}` : ''}` : st.grid || '';
-                    return (
-                      <label key={st.id} className={`wl-station ${checked ? 'is-checked' : ''}`}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleStation(st.id)}
-                          disabled={wlBusy !== null}
-                        />
-                        <span className="wl-station__call">{primary}</span>
-                        {meta && <span className="wl-station__meta">{meta}</span>}
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            )}
           </div>
-          <p className="hint">{t('import.detectHint')}</p>
           {wlError && (
             <div className="inline-error" role="alert">
               <Icon name="close" size={15} />
@@ -544,9 +557,12 @@ export function LogInput({ onCsv }: Props) {
               {wlBusy === 'fetch' ? <span className="spinner spinner--sm" /> : <Icon name="download" size={16} />}
               {t('import.fetchLog')}
             </button>
-            <button type="button" className="btn btn-quiet btn-sm wl-clear" onClick={clearSession} disabled={wlBusy !== null}>
-              {t('import.clearSession')}
-            </button>
+            {wlHasSaved && (
+              <button type="button" className="wl-clear" onClick={clearSession} disabled={wlBusy !== null}>
+                <Icon name="trash" size={13} />
+                {t('import.clearSession')}
+              </button>
+            )}
           </div>
           <div className="privacy-note">
             <Icon name="shield" size={15} />
