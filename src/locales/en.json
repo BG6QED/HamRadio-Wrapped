@@ -761,6 +761,24 @@
           "sub": "Every band, every mode — you show up everywhere."
         }
       }
+    },
+    "career": {
+      "label": "All-Time Journey",
+      "title": "Year after year,\nyour signal kept going.",
+      "body": "From {{first}} to {{last}}, {{total}} contacts across {{years}} years. Bars show QSOs per year; the line is cumulative DXCC entities.",
+      "qsoBars": "QSOs by year",
+      "cumLine": "Cumulative DXCC",
+      "declineLegend": "Blue: fewer than prior year",
+      "totalQso": "All-time contacts",
+      "totalDxcc": "DXCC entities",
+      "bestYear": "Best year",
+      "subYears": "across {{n}} years",
+      "subAllTime": "all-time total",
+      "subQso": "{{n}} contacts",
+      "pill": "{{dxcc}} DXCC entities · best year {{year}}",
+      "deltaUp": "{{year}} added {{n}} contacts over {{prev}}.",
+      "deltaDown": "{{year}} was {{n}} contacts quieter than {{prev}} — quieter years are recorded too.",
+      "deltaFlat": "{{year}} matched {{prev}} QSO for QSO."
     }
   }
 }

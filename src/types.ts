@@ -133,6 +133,35 @@ export interface BandModeMatrix {
   trait: TasteTrait;
 }
 
+/** One calendar year of the full log history (all uploaded / fetched QSOs). */
+export interface YearlyStat {
+  year: number;
+  qso: number;
+  /** Distinct DXCC entities / countries worked inside this year. */
+  dxcc: number;
+  uniqueCalls: number;
+  /** Entities worked for the first time ever in this year. */
+  newDxcc: number;
+  /** Distinct entities worked up to and including this year. */
+  cumulativeDxcc: number;
+  /** QSO change vs the immediately previous calendar year. */
+  delta: number;
+}
+
+/** Multi-year / career picture derived from the full log history. */
+export interface CareerStats {
+  /** Every calendar year from the first to the last, including quiet years. */
+  years: YearlyStat[];
+  firstYear?: number;
+  lastYear?: number;
+  spanYears: number;
+  bestYear?: YearlyStat;
+  totalQso: number;
+  totalDxcc: number;
+  /** Most recent year's change vs the previous calendar year. */
+  lastDelta?: number;
+}
+
 export interface FarthestContact {
   call: string;
   country?: string;
@@ -390,6 +419,8 @@ export interface WrappedData {
   mapMyPoint?: GeoPoint;
   /** Band x mode matrix plus derived palate traits. */
   bandMode: BandModeMatrix;
+  /** All-time yearly history from every QSO in the uploaded log(s). */
+  career: CareerStats;
   /** Farthest contact per band (only bands with at least one distance). */
   farthestByBand: Array<{
     band: string;

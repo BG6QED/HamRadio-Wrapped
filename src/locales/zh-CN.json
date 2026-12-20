@@ -761,6 +761,24 @@
           "sub": "波段和模式都玩得开，哪一格都有你。"
         }
       }
+    },
+    "career": {
+      "label": "多年对比",
+      "title": "一年又一年，\n电波从未停过。",
+      "body": "从 {{first}} 到 {{last}}，{{years}} 年里总共 {{total}} 次通联。柱子是当年次数，折线是累计点亮的 DXCC 地区。",
+      "qsoBars": "每年通联",
+      "cumLine": "累计 DXCC",
+      "declineLegend": "蓝柱：较上一年少",
+      "totalQso": "通联总数",
+      "totalDxcc": "累计 DXCC",
+      "bestYear": "最佳年份",
+      "subYears": "横跨 {{n}} 年",
+      "subAllTime": "历年累计",
+      "subQso": "{{n}} 次通联",
+      "pill": "累计 {{dxcc}} 个 DXCC · 最佳年份 {{year}}",
+      "deltaUp": "{{year}} 比 {{prev}} 多了 {{n}} 次通联。",
+      "deltaDown": "{{year}} 比 {{prev}} 少了 {{n}} 次——减少的年份，也同样记在这里。",
+      "deltaFlat": "{{year}} 与 {{prev}} 的次数持平。"
     }
   }
 }

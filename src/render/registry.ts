@@ -27,6 +27,7 @@ import {
   drawNearest,
   drawWorldMap,
   drawTaste,
+  drawCareer,
 } from './scenes2';
 import { drawOutroDashboard } from './landscape';
 import type { SceneEnv } from './core';
@@ -108,6 +109,12 @@ const SPECS: SceneSpec[] = [
   { id: 'heatmap', baseDuration: 3.2, shouldShow: () => true, draw: drawHeatmapScene },
   { id: 'streak', baseDuration: 3.2, shouldShow: () => true, draw: drawStreak },
   { id: 'records', baseDuration: 3.4, shouldShow: () => true, draw: drawRecords },
+  {
+    id: 'career',
+    baseDuration: 4.4,
+    shouldShow: (d) => d.career.spanYears > 1,
+    draw: drawCareer,
+  },
   {
     id: 'resonance',
     baseDuration: 3.2,

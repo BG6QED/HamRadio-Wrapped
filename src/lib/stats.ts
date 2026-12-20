@@ -12,6 +12,7 @@ import type {
   TasteTrait,
   TzMode,
   WrappedData,
+  YearlyStat,
   WrappedWindow,
 } from '../types';
 import { bandSortValue, normalizeBand } from './band';
@@ -742,6 +743,64 @@ export function computeWrapped(
     trait,
   };
 
+  // All-time yearly history (multi-year / career card).
+  const yearAgg = new Map<number, { qso: number; entities: Set<string>; calls: Set<string> }>();
+  for (const q of allQsos) {
+    const y = Number(dateOf(q).slice(0, 4));
+    if (!Number.isFinite(y) || y < 1900) continue;
+    let agg = yearAgg.get(y);
+    if (!agg) {
+      agg = { qso: 0, entities: new Set<string>(), calls: new Set<string>() };
+      yearAgg.set(y, agg);
+    }
+    agg.qso++;
+    const ek = entityKeyOf(q);
+    if (ek) agg.entities.add(ek);
+    if (q.call) agg.calls.add(q.call);
+  }
+  const yearKeys = [...yearAgg.keys()].sort((a, b) => a - b);
+  const careerYears: YearlyStat[] = [];
+  if (yearKeys.length) {
+    const seenEntities = new Set<string>();
+    for (let y = yearKeys[0]; y <= yearKeys[yearKeys.length - 1]; y++) {
+      const agg = yearAgg.get(y);
+      let newDxcc = 0;
+      if (agg) {
+        for (const ek of agg.entities) {
+          if (!seenEntities.has(ek)) {
+            seenEntities.add(ek);
+            newDxcc++;
+          }
+        }
+      }
+      const qso = agg ? agg.qso : 0;
+      const prevYear = careerYears[careerYears.length - 1];
+      careerYears.push({
+        year: y,
+        qso,
+        dxcc: agg ? agg.entities.size : 0,
+        uniqueCalls: agg ? agg.calls.size : 0,
+        newDxcc,
+        cumulativeDxcc: seenEntities.size,
+        delta: prevYear ? qso - prevYear.qso : 0,
+      });
+    }
+  }
+  const bestYear = careerYears.reduce<YearlyStat | undefined>(
+    (best, cur) => (!best || cur.qso > best.qso ? cur : best),
+    undefined,
+  );
+  const career: WrappedData['career'] = {
+    years: careerYears,
+    firstYear: careerYears[0]?.year,
+    lastYear: careerYears[careerYears.length - 1]?.year,
+    spanYears: careerYears.length,
+    bestYear,
+    totalQso: allQsos.length,
+    totalDxcc: careerYears.length ? careerYears[careerYears.length - 1].cumulativeDxcc : 0,
+    lastDelta: careerYears.length > 1 ? careerYears[careerYears.length - 1].delta : undefined,
+  };
+
   let yearOverYear: WrappedData['yearOverYear'];
   if (window.kind === 'year' && window.year) {
     const prevYear = window.year - 1;
@@ -816,6 +875,7 @@ export function computeWrapped(
     mapPoints,
     mapMyPoint: globalMyPoint,
     bandMode,
+    career,
     farthestByBand: [...farthestByBandMap.values()].sort((a, b) => b.distanceKm - a.distanceKm),
     newFriendHighlight,
     newFriendPoints,
