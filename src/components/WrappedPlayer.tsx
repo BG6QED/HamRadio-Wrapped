@@ -82,6 +82,10 @@ export function WrappedPlayer() {
   const [exportOrientation, setExportOrientation] = useState<Orientation>(orientation);
   const [exportHideQr, setExportHideQr] = useState(false);
   const [exportTask, setExportTask] = useState<ExportTask | null>(null);
+  // Bottom overlays are transient: the long-press hint only introduces itself
+  // once on entry, and the scroll cue retires on its own.
+  const [pressHintShown, setPressHintShown] = useState(true);
+  const [hintExpired, setHintExpired] = useState(false);
 
   // CSS canvas resolution: crisp on desktop, light enough for two-scene crossfades.
   const canvasScale = useMemo(() => {
@@ -159,9 +163,23 @@ export function WrappedPlayer() {
       setUiIndex(frame.index);
     }
     if (hintRef.current) {
-      hintRef.current.classList.toggle('is-hidden', window.scrollY - story.offsetTop > 40);
+      hintRef.current.classList.toggle(
+        'is-hidden',
+        hintExpired || window.scrollY - story.offsetTop > 40,
+      );
     }
-  }, [data, scenes, assets, lang, displayTz, orientation, canvasScale, readScrollPos]);
+  }, [data, scenes, assets, lang, displayTz, orientation, canvasScale, readScrollPos, hintExpired]);
+
+  // Transient bottom overlays: the long-press hint retires shortly after entry
+  // and the scroll cue does not linger either.
+  useEffect(() => {
+    const press = window.setTimeout(() => setPressHintShown(false), 2000);
+    const hint = window.setTimeout(() => setHintExpired(true), 7000);
+    return () => {
+      window.clearTimeout(press);
+      window.clearTimeout(hint);
+    };
+  }, []);
 
   // Wheel steps are eased into the canvas: the displayed scroll position
   // chases the real one every frame with an exponential curve, so transitions
@@ -283,10 +301,8 @@ export function WrappedPlayer() {
     return () => window.removeEventListener('keydown', onKey);
   }, [exportOpen]);
 
-  // Derived labels.
+  // Derived values.
   const shareText = useMemo(() => (data ? buildShareText(data, lang) : ''), [data, lang]);
-  const activeScene = scenes[uiIndex];
-  const activeLabel = activeScene ? sceneLabel(activeScene, lang) : '';
   const outroIndex = useMemo(() => findSceneIndex(scenes, 'outro'), [scenes]);
   const isCustom = wrappedWindow?.kind === 'custom';
   const showPrevYearHint = !isCustom && shouldSuggestPreviousYear(years, selectedYear);
@@ -506,6 +522,7 @@ export function WrappedPlayer() {
       longPressStartRef.current = null;
       longPressTimerRef.current = 0;
       navigator.vibrate?.(12);
+      setPressHintShown(false);
       void saveOrShareCurrent();
     }, 550);
   };
@@ -771,7 +788,7 @@ export function WrappedPlayer() {
           <span>{t('player.scrollHint')}</span>
         </div>
 
-        <div className="story__press-hint" aria-hidden="true">
+        <div className={`story__press-hint${pressHintShown ? '' : ' is-hidden'}`} aria-hidden="true">
           <Icon name="image" size={13} />
           <span>{t('player.longPressHint')}</span>
         </div>
@@ -789,10 +806,6 @@ export function WrappedPlayer() {
             />
           ))}
         </nav>
-
-        <div className="story__caption" aria-live="polite">
-          <span className="story__caption-label">{activeLabel}</span>
-        </div>
       </div>
 
       <div className="story__track" aria-hidden="true">

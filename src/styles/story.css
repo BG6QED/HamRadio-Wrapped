@@ -158,9 +158,6 @@ select option:hover {
   pointer-events: none;
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
-.story--portrait .story__hint {
-  display: none;
-}
 .story__hint svg {
   animation: story-bob 1.6s ease-in-out infinite;
   color: #2563eb;
@@ -224,30 +221,12 @@ select option:hover {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 
-/* Caption (accessible / mobile-friendly) */
-.story__caption {
-  position: absolute;
-  left: 50%;
-  bottom: 20px;
-  transform: translateX(-50%);
-  display: none;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  font-size: 12px;
-  color: #475569;
-  pointer-events: none;
-  white-space: nowrap;
-}
-.story__caption-label {
-  font-weight: 600;
-}
-
 .story__press-hint {
   display: none;
+}
+.story__press-hint.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, 6px);
 }
 
 /* Native scroll track that drives the canvas */
@@ -551,11 +530,7 @@ select option:hover {
     display: none;
   }
   .story__hint {
-    bottom: 18px;
-  }
-  .story__caption {
-    display: inline-flex;
-    bottom: 50px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
   .exp-backdrop {
     padding: 0;
@@ -582,7 +557,7 @@ select option:hover {
   .story__press-hint {
     position: absolute;
     left: 50%;
-    bottom: 84px;
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-50%);
     display: inline-flex;
     align-items: center;
@@ -595,5 +570,6 @@ select option:hover {
     color: #64748b;
     pointer-events: none;
     white-space: nowrap;
+    transition: opacity 0.35s ease, transform 0.35s ease;
   }
 }

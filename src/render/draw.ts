@@ -1,5 +1,4 @@
 import { C, FONT, clamp01, hexToRgba, mulberry32, type SceneEnv } from './core';
-import { tr } from '../lib/i18n';
 import { SITE_HOST } from '../lib/site';
 
 export interface TextOpts {
@@ -726,7 +725,7 @@ export function drawBackdrop(env: SceneEnv, opts: BackdropOpts = {}): void {
 
 /** Shared top/bottom editorial chrome for poster scenes. */
 export function drawChrome(env: SceneEnv, opts: { header?: boolean; footer?: boolean } = {}): void {
-  const { ctx, W, H, data, lang, scene, sceneIdx, sceneCount, scene: _s } = env;
+  const { ctx, W, H, data, sceneIdx, sceneCount } = env;
   const { header = true, footer = true } = opts;
   const yearText = data.window.kind === 'year' ? String(data.window.year) : data.window.label.replace(/\s/g, '');
 
@@ -752,15 +751,18 @@ export function drawChrome(env: SceneEnv, opts: { header?: boolean; footer?: boo
   }
 
   if (footer) {
-    const label = tr(lang, `scenes.${scene.id}.label`);
+    // The scene name already sits above the story; the footer carries the
+    // station's identity instead so the same label is not printed twice.
+    const mark =
+      [data.stationCall || data.operator, data.myGrid].filter(Boolean).join(' · ').toUpperCase() || yearText;
     const lineY = H - 122;
     drawHairline(ctx, env.M, lineY, W - env.M, lineY, C.line, 1.2, 0.75);
-    spacedText(ctx, env.isZh ? label : label.toUpperCase(), env.M, lineY + 22, {
+    spacedText(ctx, mark, env.M, lineY + 22, {
       size: 18,
-      tracking: env.isZh ? 3 : 3.4,
+      tracking: 2.2,
       color: C.cream,
       alpha: 0.62,
-      family: env.isZh ? FONT.serif : FONT.mono,
+      family: FONT.mono,
       weight: 600,
     });
     spacedText(ctx, SITE_HOST, W - env.M, lineY + 23, {
@@ -772,6 +774,5 @@ export function drawChrome(env: SceneEnv, opts: { header?: boolean; footer?: boo
       weight: 500,
       align: 'right',
     });
-    void _s;
   }
 }

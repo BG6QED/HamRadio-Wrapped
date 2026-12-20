@@ -123,7 +123,7 @@ export function themeOf(env: SceneEnv): PosterTheme {
 }
 
 export function wideChrome(env: SceneEnv): void {
-  const { ctx, data, lang, scene, sceneIdx, sceneCount } = env;
+  const { ctx, data, sceneIdx, sceneCount } = env;
   const theme = themeOf(env);
   const yearText = data.window.kind === 'year' && data.window.year ? String(data.window.year) : data.window.label;
 
@@ -158,13 +158,16 @@ export function wideChrome(env: SceneEnv): void {
   ctx.stroke();
   ctx.restore();
 
-  const label = tr(lang, `scenes.${scene.id}.label`);
-  spacedText(ctx, env.isZh ? label : label.toUpperCase(), M, H - 68, {
+  // The scene name already sits above the story; the footer carries the
+  // station's identity instead so the same label is not printed twice.
+  const stationMark =
+    [data.stationCall || data.operator, data.myGrid].filter(Boolean).join(' · ').toUpperCase() || yearText;
+  spacedText(ctx, stationMark, M, H - 68, {
     size: 16,
-    tracking: env.isZh ? 2.6 : 3,
+    tracking: 2.4,
     color: C.cream,
     alpha: 0.55,
-    family: env.isZh ? FONT.sans : FONT.mono,
+    family: FONT.mono,
     weight: 600,
   });
   spacedText(ctx, SITE_HOST, W - M, H - 67, {
