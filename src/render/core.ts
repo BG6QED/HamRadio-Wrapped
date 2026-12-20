@@ -1,6 +1,4 @@
 import type { FeatureCollection, Geometry } from 'geojson';
-import { feature } from 'topojson-client';
-import worldTopo from 'world-atlas/countries-110m.json';
 import type { AwardImage, Lang, TzMode, WrappedData } from '../types';
 import { setCopyWindow } from '../lib/i18n';
 
@@ -62,10 +60,31 @@ export interface RenderOptions {
 export const POSTER_W = 1080;
 export const POSTER_H = 1920;
 
-export const WORLD: FeatureCollection = feature(
-  worldTopo as never,
-  (worldTopo as unknown as { objects: { countries: never } }).objects.countries,
-) as unknown as FeatureCollection<Geometry>;
+/**
+ * Country geometry for the world maps. Loaded on demand via loadWorld() so the
+ * 106 KB topojson + topojson-client stay out of the initial bundle. Exported as
+ * a live binding: every `import { WORLD }` sees the populated value once loaded.
+ * Safe to treat as ready after `await loadWorld()` (called before first paint).
+ */
+export let WORLD: FeatureCollection = { type: 'FeatureCollection', features: [] };
+
+let worldLoad: Promise<void> | undefined;
+export function loadWorld(): Promise<void> {
+  if (worldLoad) return worldLoad;
+  worldLoad = Promise.all([
+    import('topojson-client'),
+    import('world-atlas/countries-110m.json'),
+  ])
+    .then(([{ feature }, topoMod]) => {
+      const topo = topoMod.default as unknown as { objects: { countries: never } };
+      WORLD = feature(topo as never, topo.objects.countries) as unknown as FeatureCollection<Geometry>;
+    })
+    .catch((err) => {
+      worldLoad = undefined; // allow a retry on next call
+      throw err;
+    });
+  return worldLoad;
+}
 
 export const C = {
   ink: '#FFFFFF',
