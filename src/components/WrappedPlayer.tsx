@@ -15,11 +15,10 @@ import {
 import { downloadBlob } from '../lib/download';
 import { buildShareText, formatClock } from '../lib/format';
 import { shouldSuggestPreviousYear } from '../lib/stats';
-import { copyImageToClipboard, copyToClipboard, openHamMoeComposer } from '../lib/share';
+import { copyImageToClipboard, copyToClipboard, openHamMoeComposer, openReservedComposer, reserveShareTab } from '../lib/share';
 import type { Orientation } from '../types';
 import { Icon } from './icons';
 import { Select } from './Select';
-import { NoticeStrip } from './NoticeStrip';
 
 interface ExportTask {
   kind: 'png' | 'video' | 'cards';
@@ -35,7 +34,6 @@ export function WrappedPlayer() {
   const data = useAppStore((s) => s.data);
   const years = useAppStore((s) => s.years);
   const awards = useAppStore((s) => s.awards);
-  const logNotices = useAppStore((s) => s.logNotices);
   const displayTz = useAppStore((s) => s.displayTz);
   const orientation = useAppStore((s) => s.orientation);
   const lang = useAppStore((s) => s.lang);
@@ -69,6 +67,7 @@ export function WrappedPlayer() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
+  const moreRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef(0);
   const scrollShownRef = useRef<number | null>(null);
   const indexRef = useRef(0);
@@ -78,6 +77,7 @@ export function WrappedPlayer() {
   const longPressStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [uiIndex, setUiIndex] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportOrientation, setExportOrientation] = useState<Orientation>(orientation);
   const [exportHideQr, setExportHideQr] = useState(false);
@@ -291,6 +291,24 @@ export function WrappedPlayer() {
     return () => window.removeEventListener('keydown', onKey);
   }, [exportOpen, readScrollPos, scenes.length, scrollToScene]);
 
+  // Compact "more" menu replaces the controls hidden from narrow top bars.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (moreRef.current && e.target instanceof Node && moreRef.current.contains(e.target)) return;
+      setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
+
   // Escape closes the export dialog.
   useEffect(() => {
     if (!exportOpen) return;
@@ -449,9 +467,13 @@ export function WrappedPlayer() {
   // ---------- Share ----------
   const onShare = async () => {
     if (!shareText) return;
+    // Reserve the tab synchronously while the click still grants activation;
+    // Safari refuses window.open() after the first await.
+    const reservedTab = reserveShareTab();
     let imageCopied = false;
     let imageSaved = false;
-    const base = makeExportBase(orientation);
+    // Sharing from the export dialog should honour its orientation + QR choice.
+    const base = makeDialogBase(exportOrientation);
     if (base && outroIndex >= 0) {
       try {
         const blob = await renderPngBlob(base, outroIndex, 0.96, 1);
@@ -464,7 +486,12 @@ export function WrappedPlayer() {
         // sharing the caption still works without the image
       }
     }
-    const opened = await openHamMoeComposer(shareText);
+    let opened = reservedTab ? openReservedComposer(reservedTab, shareText) : false;
+    if (!opened) {
+      // No reserved tab (blocked) or navigation failed: try once more; this
+      // also copies the caption to the clipboard as the fallback.
+      opened = await openHamMoeComposer(shareText);
+    }
     if (opened) {
       if (imageCopied) notify('success', 'player.shareImageCopied');
       else if (imageSaved) notify('success', 'player.shareImageSaved');
@@ -482,7 +509,9 @@ export function WrappedPlayer() {
   };
 
   // Touch long-press on the card: hand the current frame to the OS share sheet
-  // where supported, otherwise download the full-resolution PNG.
+  // where supported, otherwise download the full-resolution PNG. A share call
+  // fired from a timer usually lacks user activation, so any non-cancel
+  // rejection falls back to a plain download instead of failing outright.
   const saveOrShareCurrent = async () => {
     if (!data || !scenes.length || exportingRef.current) return;
     const frame = readScrollPos();
@@ -492,15 +521,27 @@ export function WrappedPlayer() {
       const blob = await renderPngBlob(base, frame.index, frame.progress, 1);
       const name = exportFileName(base, `current-${scenes[frame.index].id}`, 'png');
       const file = new File([blob], name, { type: 'image/png' });
-      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: t('brand.name'), text: shareText || undefined });
-        notify('success', 'player.longPressShared');
-      } else {
-        downloadBlob(blob, name);
-        notify('success', 'player.longPressSaved', { name });
+      let canShareFiles = false;
+      try {
+        canShareFiles =
+          typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] }) === true;
+      } catch {
+        canShareFiles = false;
       }
+      if (canShareFiles) {
+        try {
+          await navigator.share({ files: [file], title: t('brand.name'), text: shareText || undefined });
+          notify('success', 'player.longPressShared');
+          return;
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          // NotAllowedError (expired activation) or any other share failure:
+          // fall through to the download path below.
+        }
+      }
+      downloadBlob(blob, name);
+      notify('success', 'player.longPressSaved', { name });
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
       notify('error', 'player.longPressFailed', {
         reason: err instanceof Error ? err.message : String(err),
       });
@@ -747,6 +788,137 @@ export function WrappedPlayer() {
             </button>
           </div>
 
+          {/* Narrow screens get a single menu instead of losing these controls. */}
+          <div className="story__more" ref={moreRef}>
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm story__more-btn"
+              onClick={() => setMoreOpen((open) => !open)}
+              aria-expanded={moreOpen}
+              aria-haspopup="true"
+              aria-label={t('player.moreSettings')}
+              title={t('player.moreSettings')}
+              disabled={busy}
+            >
+              <Icon name="sliders" size={16} />
+              <span className="story__btn-label">{t('player.moreSettings')}</span>
+            </button>
+            {moreOpen && (
+              <div className="story__more-panel" role="group" aria-label={t('player.moreSettings')}>
+                {showPrevYearHint && selectedYear !== null && (
+                  <button
+                    type="button"
+                    className="year-hint story__more-hint"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      window.scrollTo(0, 0);
+                      void selectYear(selectedYear - 1);
+                    }}
+                    disabled={busy}
+                    title={t('player.yearHint', { year: selectedYear, prev: selectedYear - 1 })}
+                  >
+                    <Icon name="sparkle" size={12} />
+                    {t('player.yearHint', { year: selectedYear, prev: selectedYear - 1 })}
+                  </button>
+                )}
+
+                <div className="story__more-row">
+                  <span className="story__more-label">{t('player.timezone')}</span>
+                  <div className="seg-mini" role="group" aria-label={t('player.timezone')}>
+                    <button
+                      type="button"
+                      className={displayTz === 'utc' ? 'is-active' : ''}
+                      onClick={() => void setDisplayTz('utc')}
+                      disabled={busy}
+                    >
+                      {t('player.tzUtc')}
+                    </button>
+                    <button
+                      type="button"
+                      className={displayTz === 'local' ? 'is-active' : ''}
+                      onClick={() => void setDisplayTz('local')}
+                      disabled={busy}
+                    >
+                      {t('player.tzLocal')}
+                    </button>
+                  </div>
+                </div>
+                {displayTz === 'local' && (
+                  <label className="check-row check-row--xs story__more-check" title={t('player.tzLocalYearHint')}>
+                    <input
+                      type="checkbox"
+                      checked={localYearBucket}
+                      onChange={(e) => void setLocalYearBucket(e.target.checked)}
+                      disabled={busy}
+                    />
+                    <span>{t('player.tzLocalYear')}</span>
+                  </label>
+                )}
+
+                <div className="story__more-row">
+                  <span className="story__more-label">{t('player.orientation')}</span>
+                  <div className="seg-mini" role="group" aria-label={t('player.orientation')}>
+                    <button
+                      type="button"
+                      className={orientation === 'portrait' ? 'is-active' : ''}
+                      onClick={() => setOrientation('portrait')}
+                      disabled={busy}
+                      title={t('player.portrait')}
+                    >
+                      {t('player.portrait')}
+                    </button>
+                    <button
+                      type="button"
+                      className={orientation === 'landscape' ? 'is-active' : ''}
+                      onClick={() => setOrientation('landscape')}
+                      disabled={busy}
+                      title={t('player.landscape')}
+                    >
+                      {t('player.landscape')}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="story__more-row">
+                  <span className="story__more-label">{t('nav.lang')}</span>
+                  <div className="lang-toggle lang-toggle--sm" role="group" aria-label={t('nav.lang')}>
+                    <button type="button" className={lang === 'zh-CN' ? 'is-active' : ''} onClick={() => setLang('zh-CN')} disabled={busy}>
+                      简中
+                    </button>
+                    <button type="button" className={lang === 'zh-TW' ? 'is-active' : ''} onClick={() => setLang('zh-TW')} disabled={busy}>
+                      繁中
+                    </button>
+                    <button type="button" className={lang === 'ja' ? 'is-active' : ''} onClick={() => setLang('ja')} disabled={busy}>
+                      日本語
+                    </button>
+                    <button type="button" className={lang === 'en' ? 'is-active' : ''} onClick={() => setLang('en')} disabled={busy}>
+                      EN
+                    </button>
+                  </div>
+                </div>
+
+                <div className="story__more-actions">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      navigate('insights');
+                    }}
+                    disabled={busy}
+                  >
+                    <Icon name="layers" size={15} />
+                    {t('player.insights')}
+                  </button>
+                  <span className="story__more-note">
+                    <Icon name="shield" size={13} />
+                    {t('player.localFirst')}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
           <button type="button" className="btn btn-primary btn-sm" onClick={openExportDialog} disabled={busy}>
             <Icon name="download" size={15} />
             <span className="story__btn-label">{t('player.export')}</span>
@@ -761,8 +933,6 @@ export function WrappedPlayer() {
           </button>
         </div>
       </header>
-
-      <NoticeStrip notices={logNotices} />
 
       <div className="story__pin">
         <div className={`story__stage story__stage--${orientation}`}>

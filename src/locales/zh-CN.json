@@ -94,6 +94,7 @@
     "invalidDate": "日期格式不对"
   },
   "player": {
+    "moreSettings": "更多设置",
     "export": "导出",
     "insights": "看数据",
     "awards": "收获",

@@ -481,6 +481,8 @@ export interface AwardImage {
   id: string;
   name: string;
   bitmap: ImageBitmap;
+  /** Encoded copy kept for local persistence across refreshes. */
+  blob?: Blob;
   width: number;
   height: number;
   /** undefined / 0 means "all years"; otherwise only shown for that anchor year. */

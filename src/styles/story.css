@@ -483,21 +483,88 @@ select option:hover {
   transition: width 0.2s linear;
 }
 
-/* Notice strip floats under the bar */
-.story .notice-strip {
-  position: fixed;
-  top: calc(var(--story-bar-h) + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 65;
-  width: min(680px, calc(100% - 32px));
-  margin: 0;
+/* Compact settings menu shown when the wide top-bar controls are hidden. */
+.story__more {
+  display: none;
+}
+.story__more-btn {
+  gap: 6px;
+}
+/* Anchored to the fixed bar so the panel can use the full viewport width. */
+.story__more-panel {
+  position: absolute;
+  right: 14px;
+  top: calc(100% + 8px);
+  z-index: 75;
+  width: min(310px, calc(100vw - 20px));
+  max-height: min(72dvh, 520px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18);
+}
+.story__more-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.story__more-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+}
+.story__more-check {
+  margin: -4px 0 0;
+}
+.story__more-hint {
+  display: inline-flex;
+  width: 100%;
+  max-width: none;
+}
+.story__more-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 11px;
+  border-top: 1px solid #eef2f7;
+}
+.story__more-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+/* Status toasts clear the player's bottom cues and open sheets. */
+.toast {
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+}
+.story ~ .toast {
+  bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+body:has(.exp-backdrop) .toast,
+body:has(.modal-backdrop) .toast {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  bottom: auto;
 }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1280px) {
   .story__bar-optional {
     display: none !important;
+  }
+  .story__more {
+    display: block;
   }
 }
 
@@ -508,6 +575,15 @@ select option:hover {
   .story__bar {
     padding: 0 12px;
     gap: 8px;
+  }
+  .story__bar-right {
+    gap: 6px;
+  }
+  .story__bar-left {
+    gap: 6px;
+  }
+  .story__more-panel {
+    right: 10px;
   }
   .story__bar .brand__text {
     display: none;

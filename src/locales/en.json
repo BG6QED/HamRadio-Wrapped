@@ -94,6 +94,7 @@
     "invalidDate": "That date looks off"
   },
   "player": {
+    "moreSettings": "More settings",
     "export": "Export",
     "insights": "View data",
     "awards": "Keepsakes",

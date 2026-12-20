@@ -94,6 +94,7 @@
     "invalidDate": "日付の形式が正しくありません"
   },
   "player": {
+    "moreSettings": "その他の設定",
     "export": "書き出し",
     "insights": "データを見る",
     "awards": "思い出",

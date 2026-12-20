@@ -50,6 +50,42 @@ export async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 /**
+ * Reserves a new tab synchronously inside the click gesture. Safari and mobile
+ * browsers block window.open() once an await has yielded the activation, so the
+ * caller opens the tab first and navigates it after the async image work.
+ */
+export function reserveShareTab(): Window | null {
+  try {
+    const win = window.open('about:blank', '_blank');
+    if (win) {
+      try {
+        win.opener = null;
+      } catch {
+        // ignore
+      }
+    }
+    return win;
+  } catch {
+    return null;
+  }
+}
+
+/** Navigates a tab reserved by reserveShareTab() to the HamMoe composer. */
+export function openReservedComposer(win: Window, text: string): boolean {
+  try {
+    win.location.href = buildHamMoeShareUrl(text);
+    return true;
+  } catch {
+    try {
+      win.close();
+    } catch {
+      // ignore
+    }
+    return false;
+  }
+}
+
+/**
  * Opens the Web Intent compose page in a new tab. If the popup is blocked,
  * copies the text so the user can paste it manually and returns false.
  */

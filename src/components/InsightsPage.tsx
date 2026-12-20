@@ -17,6 +17,7 @@ import {
   slugCall,
 } from '../lib/format';
 import { localizeCountry } from '../lib/countries';
+import { gridToLatLon } from '../lib/geo';
 import { downloadBlob } from '../lib/download';
 import { heatLevel, renderHeatmapPng } from '../lib/heatmapPng';
 import { computeHonors } from '../lib/honors';
@@ -86,6 +87,15 @@ export function InsightsPage() {
       return d >= w.startDate && d <= w.endDate;
     });
   }, [allQsos, hasLog, year, tzOpts]);
+
+  const homePoint = useMemo(() => {
+    for (const q of yearQsos) {
+      if (q.myLat != null && q.myLon != null) return { lat: q.myLat, lon: q.myLon };
+      const grid = gridToLatLon(q.myGridsquare);
+      if (grid) return grid;
+    }
+    return undefined;
+  }, [yearQsos]);
 
   const bandOptions = useMemo(() => {
     const m = new Map<string, number>();
@@ -177,7 +187,16 @@ export function InsightsPage() {
 
   const filteredHonors = useMemo(() => computeHonors(filtered), [filtered]);
 
-  const weekdays = useMemo(() => t('insights.weekdays').split(','), [t]);
+  // Prefer the locale's labels, but fall back to Intl if a translation is
+  // missing a separator so the weekday columns never shift or collapse.
+  const weekdays = useMemo(() => {
+    const parts = t('insights.weekdays')
+      .split(',')
+      .map((part) => part.trim());
+    if (parts.length === 7 && parts.every(Boolean)) return parts;
+    const fmt = new Intl.DateTimeFormat(lang, { weekday: 'narrow', timeZone: 'UTC' });
+    return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(Date.UTC(2024, 0, 1 + i))));
+  }, [t, lang]);
 
   const resetFilters = () => {
     setBand('all');
@@ -234,7 +253,9 @@ export function InsightsPage() {
     }
   };
 
-  const activeWindowLabel = data?.window ? periodLabel(data.window, lang) : '';
+  // The label follows the year actually being summarised, not the player's
+  // current window (which may be a custom range from another year).
+  const activeWindowLabel = periodLabel(makeYearWindow(year), lang);
 
   // ---- Derived presentation helpers ----
   const peakMonth = derived.months.reduce((best, v, i, arr) => (v > arr[best] ? i : best), 0);
@@ -476,12 +497,22 @@ export function InsightsPage() {
                                   style={{ gridColumn: c.week + 1, gridRow: c.weekday + 1 }}
                                   aria-label={`${formatDate(c.date, lang, 'long')} · ${t('insights.dayQsoCount', { count: c.count })}`}
                                   aria-pressed={isSel}
-                                  onClick={() => setSelectedDate(c.date)}
-                                  onMouseEnter={(e) => setHover({ date: c.date, count: c.count, x: e.clientX, y: e.clientY })}
-                                  onMouseMove={(e) =>
-                                    setHover((h) => (h ? { ...h, x: e.clientX, y: e.clientY } : h))
-                                  }
-                                  onMouseLeave={() => setHover(null)}
+                                  onClick={() => {
+                                    setSelectedDate(c.date);
+                                    setHover(null);
+                                  }}
+                                  onPointerEnter={(e) => {
+                                    if (e.pointerType !== 'mouse') return;
+                                    setHover({ date: c.date, count: c.count, x: e.clientX, y: e.clientY });
+                                  }}
+                                  onPointerMove={(e) => {
+                                    if (e.pointerType !== 'mouse') return;
+                                    setHover((h) => (h ? { ...h, x: e.clientX, y: e.clientY } : h));
+                                  }}
+                                  onPointerLeave={(e) => {
+                                    if (e.pointerType === 'mouse') setHover(null);
+                                  }}
+                                  onPointerCancel={() => setHover(null)}
                                 />
                               );
                             })}
@@ -643,7 +674,7 @@ export function InsightsPage() {
                   year={year}
                   tzOpts={tzOpts}
                   honors={filteredHonors}
-                  home={data?.mapMyPoint}
+                  home={homePoint}
                 />
 
                 {/* ---------- Confirmations & awards ---------- */}

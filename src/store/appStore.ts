@@ -15,6 +15,14 @@ import { makeCustomWindow, makeYearWindow } from '../lib/stats';
 import { acceptLogAsync, computeWindowAsync } from '../lib/workerClient';
 import { clearWavelogSession } from '../lib/wavelog';
 import { clearLotwSession } from '../lib/lotw';
+import { restoreAward } from '../lib/awards';
+import {
+  forgetAward,
+  loadPersistedAwards,
+  loadSession,
+  persistAward,
+  saveSession,
+} from '../lib/persistence';
 
 export type Route = 'home' | 'wrapped' | 'insights';
 export type NoticeType = 'info' | 'success' | 'error';
@@ -102,8 +110,36 @@ function hashForRoute(route: Route): string {
 }
 
 const initialTz: TzMode = 'utc';
-const initialOrientation: Orientation =
-  typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches ? 'landscape' : 'portrait';
+
+/** Follow the screen's aspect ratio, not a fixed width threshold. */
+function readViewportOrientation(): Orientation {
+  if (typeof window === 'undefined') return 'portrait';
+  try {
+    if (typeof window.matchMedia === 'function') {
+      return window.matchMedia('(orientation: landscape)').matches ? 'landscape' : 'portrait';
+    }
+  } catch {
+    // fall through to dimensions
+  }
+  return window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+}
+
+const initialOrientation: Orientation = readViewportOrientation();
+
+/** Snapshot everything needed to rebuild the current wrapped view locally. */
+function persistCurrentSession(state: AppState): void {
+  if (!state.allQsos.length || !state.wrappedWindow || !state.data) return;
+  void saveSession({
+    allQsos: state.allQsos,
+    source: state.source,
+    logName: state.logName,
+    selectedYear: state.selectedYear,
+    wrappedWindow: state.wrappedWindow,
+    displayTz: state.displayTz,
+    localYearBucket: state.localYearBucket,
+    logNotices: state.logNotices,
+  });
+}
 
 export const useAppStore = create<AppState>((set, get) => {
   // Log/statistics work runs in a Web Worker. `currentLogId` points at the
@@ -111,6 +147,7 @@ export const useAppStore = create<AppState>((set, get) => {
   let logSeq = 0;
   let currentLogId = 0;
   let computeSeq = 0;
+  let bootPromise: Promise<void> | null = null;
 
   return {
     booted: false,
@@ -140,7 +177,69 @@ export const useAppStore = create<AppState>((set, get) => {
 
     bootstrap: async () => {
       if (get().booted) return;
-      set({ booted: true, bootError: null });
+      if (bootPromise) return bootPromise;
+      bootPromise = (async () => {
+        try {
+          const [saved, persistedAwards] = await Promise.all([loadSession(), loadPersistedAwards()]);
+          if (persistedAwards.length) {
+            const restoredAwards: AwardImage[] = [];
+            for (const record of persistedAwards) {
+              try {
+                restoredAwards.push(await restoreAward(record));
+              } catch {
+                // Skip a single unreadable image; the rest still restore.
+              }
+            }
+            if (restoredAwards.length) {
+              set((state) => ({ awards: restoredAwards, awardsVersion: state.awardsVersion + 1 }));
+            }
+          }
+          if (saved?.wrappedWindow && saved.allQsos.length) {
+            const opts = {
+              tzMode: saved.displayTz === 'local' ? ('local' as const) : ('utc' as const),
+              localYearBucket: Boolean(saved.localYearBucket),
+            };
+            const logId = ++logSeq;
+            const accepted = await acceptLogAsync(logId, saved.allQsos, saved.selectedYear ?? undefined, opts);
+            if (accepted) {
+              currentLogId = logId;
+              let data = accepted.data;
+              let restoredWindow = accepted.window;
+              let restoredYear = accepted.selectedYear;
+              const target = saved.wrappedWindow;
+              const sameWindow =
+                target.kind === accepted.window.kind &&
+                target.startDate === accepted.window.startDate &&
+                target.endDate === accepted.window.endDate;
+              if (!sameWindow) {
+                const recomputed = await computeWindowAsync(logId, target, opts);
+                if (recomputed) {
+                  data = recomputed;
+                  restoredWindow = target;
+                  restoredYear = saved.selectedYear ?? accepted.selectedYear;
+                }
+              }
+              set({
+                allQsos: saved.allQsos,
+                source: saved.source || 'file',
+                logName: saved.logName || '',
+                years: accepted.years,
+                selectedYear: restoredYear,
+                wrappedWindow: restoredWindow,
+                data,
+                logNotices: Array.isArray(saved.logNotices) ? saved.logNotices : [],
+                displayTz: opts.tzMode,
+                localYearBucket: opts.localYearBucket,
+                pendingSceneId: null,
+              });
+            }
+          }
+        } catch {
+          // Corrupt or unavailable snapshot: start clean instead of failing boot.
+        }
+        set({ booted: true, bootError: null });
+      })();
+      return bootPromise;
     },
 
     setRoute: (route) => set({ route }),
@@ -178,6 +277,7 @@ export const useAppStore = create<AppState>((set, get) => {
         return;
       }
       set({ data });
+      persistCurrentSession(get());
     },
 
     setLocalYearBucket: async (value) => {
@@ -197,6 +297,7 @@ export const useAppStore = create<AppState>((set, get) => {
         return;
       }
       set({ data });
+      persistCurrentSession(get());
     },
 
     setOrientation: (value) => set({ orientation: value }),
@@ -220,6 +321,7 @@ export const useAppStore = create<AppState>((set, get) => {
         logNotices: opts.notices || [],
         pendingSceneId: null,
       });
+      persistCurrentSession(get());
       return result.selectedYear;
     },
 
@@ -238,6 +340,7 @@ export const useAppStore = create<AppState>((set, get) => {
         return false;
       }
       set({ selectedYear: year, wrappedWindow, data, pendingSceneId: null });
+      persistCurrentSession(get());
       return true;
     },
 
@@ -265,6 +368,7 @@ export const useAppStore = create<AppState>((set, get) => {
         return false;
       }
       set({ wrappedWindow, data, pendingSceneId: null });
+      persistCurrentSession(get());
       s.notify('success', 'inputs.windowApplied');
       return true;
     },
@@ -280,6 +384,7 @@ export const useAppStore = create<AppState>((set, get) => {
         awards: [...state.awards, ...items],
         awardsVersion: state.awardsVersion + 1,
       }));
+      items.forEach((item) => persistAward(item));
     },
 
     removeAward: (id) => {
@@ -287,6 +392,7 @@ export const useAppStore = create<AppState>((set, get) => {
         awards: state.awards.filter((a) => a.id !== id),
         awardsVersion: state.awardsVersion + 1,
       }));
+      forgetAward(id);
     },
 
     updateAward: (id, patch) => {
@@ -307,6 +413,8 @@ export const useAppStore = create<AppState>((set, get) => {
         }),
         awardsVersion: state.awardsVersion + 1,
       }));
+      const updated = get().awards.find((a) => a.id === id);
+      if (updated) persistAward(updated);
     },
 
     openAwardsDialog: (mode) => set({ awardsDialogOpen: true, awardsDialogMode: mode }),
@@ -327,6 +435,27 @@ export const useAppStore = create<AppState>((set, get) => {
     clearNotice: () => set({ notice: null }),
   };
 });
+
+/** Follow screen rotation / window aspect changes automatically. */
+if (typeof window !== 'undefined') {
+  if (typeof window.matchMedia === 'function') {
+    try {
+      const landscapeQuery = window.matchMedia('(orientation: landscape)');
+      const syncOrientation = () => useAppStore.setState({ orientation: readViewportOrientation() });
+      if (typeof landscapeQuery.addEventListener === 'function') {
+        landscapeQuery.addEventListener('change', syncOrientation);
+      } else if (typeof landscapeQuery.addListener === 'function') {
+        // Safari < 14 fallback.
+        landscapeQuery.addListener(syncOrientation);
+      }
+    } catch {
+      // matchMedia unsupported: the manual toggle still works.
+    }
+  }
+  window.addEventListener('orientationchange', () => {
+    window.setTimeout(() => useAppStore.setState({ orientation: readViewportOrientation() }), 80);
+  });
+}
 
 /** Clears in-session credentials when the tab is closed. */
 if (typeof window !== 'undefined') {
