@@ -724,6 +724,8 @@
       "active": "Active days",
       "activeSub": "{{total}} contacts across the year",
       "farthest": "Farthest contact",
+      "topBand": "Top band",
+      "topBandSub": "{{count}} QSOs · {{pct}}% of the year",
       "reach": "Reach",
       "reachSub": "{{dxcc}} DXCC entities covered",
       "unitTimes": "QSOs",

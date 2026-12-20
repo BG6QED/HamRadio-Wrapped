@@ -68,6 +68,12 @@ export function freqMHzToBand(freq?: number): string | undefined {
   return undefined;
 }
 
+/** Splits a band label into numeric value and unit, e.g. "70cm" → { value: "70", unit: "cm" }. */
+export function splitBandLabel(name: string): { value: string; unit: string } {
+  const m = name.trim().match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z]+)$/);
+  return m ? { value: m[1], unit: m[2] } : { value: name.trim(), unit: '' };
+}
+
 /** Display sorting: lower frequencies first, then unknown names at the end. */
 export function bandSortValue(name: string): number {
   const m = name.match(/^(\d+(?:\.\d+)?)(m|cm|mm)$/);

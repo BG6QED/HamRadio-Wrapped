@@ -13,6 +13,7 @@ import {
   strokeRoundRect,
 } from '../draw';
 import { tr } from '../../lib/i18n';
+import { splitBandLabel } from '../../lib/band';
 import { distanceParts, formatDate, formatInt } from '../../lib/format';
 
 interface Tile {
@@ -62,6 +63,20 @@ function buildTiles(env: SceneEnv): Tile[] {
       value: formatInt(lang, d.value),
       unit: d.unit,
       sub: `${data.farthest.call} · ${formatDate(data.farthest.qsoDate, lang, 'monthDay')}`,
+      color: '#F97316',
+    });
+  } else if (data.bestBand) {
+    // Logs without grid/location data cannot produce a farthest contact;
+    // fall back to the band that carried the most QSOs so the grid stays full.
+    const parts = splitBandLabel(data.bestBand.name);
+    tiles.push({
+      label: tr(lang, 'scenes.records.topBand'),
+      value: parts.value,
+      unit: parts.unit,
+      sub: tr(lang, 'scenes.records.topBandSub', {
+        count: formatInt(lang, data.bestBand.count),
+        pct: Math.round((data.bandMode?.topBandShare ?? 0) * 100),
+      }),
       color: '#F97316',
     });
   }

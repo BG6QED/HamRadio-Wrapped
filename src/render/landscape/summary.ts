@@ -72,11 +72,15 @@ export function drawSummaryDashboard(env: SceneEnv): void {
   /* Masthead                                                          */
   /* ---------------------------------------------------------------- */
   const hIn = ease(0, 0.12);
+  // The headline already shows the callsign; only bring in @stationCall when
+  // the headline displays a different OPERATOR name, so the call is not lost.
+  const callLine = data.stationCall && callsign !== data.stationCall ? `@${data.stationCall} · ` : '';
+  const subhead = `${callLine}${yearText} ${tr(lang, 'scenes.outro.reportLabel')}`;
   ctx.save();
   ctx.globalAlpha *= clamp01(hIn);
   if (tall) {
     drawText(ctx, callsign, M, 28, { size: 68, family: FONT.sans, weight: 800, color: ink, tracking: -1.6 });
-    drawText(ctx, `@${callsign} · ${yearText} ${tr(lang, 'scenes.outro.reportLabel')}`, M, 102, {
+    drawText(ctx, subhead, M, 102, {
       size: 24,
       family: FONT.mono,
       weight: 700,
@@ -86,7 +90,7 @@ export function drawSummaryDashboard(env: SceneEnv): void {
   } else {
     drawText(ctx, callsign, M, 16, { size: 48, family: FONT.sans, weight: 800, color: ink, tracking: -1.1 });
     const cw = ctx.measureText(callsign).width;
-    drawText(ctx, `@${callsign} · ${yearText} ${tr(lang, 'scenes.outro.reportLabel')}`, M + cw + 22, 40, {
+    drawText(ctx, subhead, M + cw + 22, 40, {
       size: 18,
       family: FONT.mono,
       weight: 700,

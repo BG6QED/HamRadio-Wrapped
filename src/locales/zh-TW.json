@@ -724,6 +724,8 @@
       "active": "活躍天數",
       "activeSub": "全年共 {{total}} 次通聯",
       "farthest": "最遠通聯",
+      "topBand": "主用波段",
+      "topBandSub": "全年 {{count}} 次 · 佔 {{pct}}%",
       "reach": "通聯廣度",
       "reachSub": "覆蓋 {{dxcc}} 個 DXCC 地區",
       "unitTimes": "次",

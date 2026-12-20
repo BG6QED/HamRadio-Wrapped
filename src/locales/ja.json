@@ -724,6 +724,8 @@
       "active": "アクティブ日数",
       "activeSub": "年間で計 {{total}} 回の交信",
       "farthest": "最遠交信",
+      "topBand": "メインバンド",
+      "topBandSub": "年間 {{count}} 回 · {{pct}}% を占める",
       "reach": "交信の広がり",
       "reachSub": "{{dxcc}} の DXCC エンティティをカバー",
       "unitTimes": "回",
