@@ -337,12 +337,12 @@ export function WrappedPlayer() {
     }
   };
 
-  const runAllCards = async () => {
+  const runAllCards = async (orient: Orientation) => {
     if (exportingRef.current) {
       notify('info', 'player.exportBusy');
       return;
     }
-    const base = makeDialogBase(orientation);
+    const base = makeDialogBase(orient);
     if (!base) return;
     setExportOpen(false);
     exportingRef.current = true;
@@ -889,16 +889,16 @@ export function WrappedPlayer() {
                     type="button"
                     className="exp-action"
                     onClick={() =>
-                      void runPng(live.index, live.progress, `current-${scenes[live.index].id}`, orientation)
+                      void runPng(live.index, live.progress, `current-${scenes[live.index].id}`, exportOrientation)
                     }
                   >
                     <span className="exp-action__icon"><Icon name="image" size={19} /></span>
                     <span className="exp-action__text">
                       <strong>{t('player.saveCurrentCard')}</strong>
-                      <small>{t('player.saveCurrentPngDesc', { size: orientation === 'portrait' ? '1080 × 1920' : '1920 × 1080' })}</small>
+                      <small>{t('player.saveCurrentPngDesc', { size: exportOrientation === 'portrait' ? '1080 × 1920' : '1920 × 1080' })}</small>
                     </span>
                   </button>
-                  <button type="button" className="exp-action" onClick={() => void runAllCards()}>
+                  <button type="button" className="exp-action" onClick={() => void runAllCards(exportOrientation)}>
                     <span className="exp-action__icon"><Icon name="image" size={19} /></span>
                     <span className="exp-action__text">
                       <strong>{t('player.saveAllCards')}</strong>
@@ -909,12 +909,12 @@ export function WrappedPlayer() {
                     <button
                       type="button"
                       className="exp-action"
-                      onClick={() => void runPng(outroIndex, 0.96, 'summary-card', orientation)}
+                      onClick={() => void runPng(outroIndex, 0.96, 'summary-card', exportOrientation)}
                     >
                       <span className="exp-action__icon"><Icon name="sparkle" size={19} /></span>
                       <span className="exp-action__text">
                         <strong>{t('player.saveSummaryCard')}</strong>
-                        <small>{t('player.saveSummaryPngDesc', { size: orientation === 'portrait' ? '1080 × 1920' : '1920 × 1080' })}</small>
+                        <small>{t('player.saveSummaryPngDesc', { size: exportOrientation === 'portrait' ? '1080 × 1920' : '1920 × 1080' })}</small>
                       </span>
                     </button>
                   )}

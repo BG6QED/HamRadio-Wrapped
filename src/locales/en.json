@@ -550,7 +550,8 @@
       "count": "{{count}} photos, kept with the year.",
       "polaroidFallback": "A year to remember",
       "bodyCustom": "Some of this stretch doesn't fit in a log. Keep a few photos with it.",
-      "countCustom": "{{count}} photos, kept with this stretch."
+      "countCustom": "{{count}} photos, kept with this stretch.",
+      "titleCustom": "This stretch,\nyou kept these too."
     },
     "outro": {
       "label": "Share Card",
@@ -611,7 +612,8 @@
       "top": "Most entered: {{name}} — {{count}} QSOs.",
       "range": "{{start}} — {{end}}",
       "times": "{{count}}×",
-      "unitCustom": "contests\nentered in this stretch"
+      "unitCustom": "contests\nentered in this stretch",
+      "titleCustom": "This stretch,\nyou took the contest stage."
     },
     "honors": {
       "label": "Confirmations & awards",
