@@ -801,6 +801,31 @@
       "note": "把电台搬到下一个网格，就是下一次出发。",
       "pill": "{{calls}} 个呼号 · {{grids}} 个网格 · {{parks}} 个公园 · 占全年 {{pct}}%",
       "pillParks": "{{parks}} 个公园"
+    },
+    "propModes": {
+      "label": "传播方式全家福",
+      "title": "电波抵达的方式，\n不止一种。",
+      "body": "{{qso}} 次通联记录了传播方式，占全年的 {{pct}}%。每一种传播，都是电波走过的不同路径。",
+      "heroLabel": "传播方式",
+      "heroSub": "记录在 {{qso}} 次通联里 · 占全年 {{pct}}%",
+      "pillCoverage": "覆盖 {{pct}}% · {{qso}} / {{total}} 次通联",
+      "note": "只统计日志里带有 PROP_MODE 的通联。",
+      "otherToken": "其他",
+      "other": "其他传播方式",
+      "modeNames": {
+        "EME": "月面反射",
+        "MS": "流星余迹散射",
+        "AS": "飞机散射",
+        "AUR": "极光反射",
+        "SAT": "卫星",
+        "ES": "突发 E 层",
+        "TR": "对流层散射",
+        "TEP": "跨赤道传播",
+        "AUE": "极光 E 层",
+        "FAI": "场向不规则体",
+        "RS": "雨散射",
+        "unknown": "其他方式"
+      }
     }
   }
 }

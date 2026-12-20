@@ -19,6 +19,7 @@ export type SceneId =
   | 'taste'
   | 'career'
   | 'onTheRoad'
+  | 'propModes'
   | 'rarePropEme'
   | 'rarePropMs'
   | 'rarePropAs'

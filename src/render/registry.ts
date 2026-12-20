@@ -29,6 +29,7 @@ import {
   drawTaste,
   drawCareer,
   drawOnTheRoad,
+  drawPropModes,
 } from './scenes2';
 import { drawOutroDashboard } from './landscape';
 import type { SceneEnv } from './core';
@@ -119,6 +120,16 @@ const SPECS: SceneSpec[] = [
       draw: (env) => drawRareProp(env, kind),
     }),
   ),
+  {
+    id: 'propModes',
+    baseDuration: 4.0,
+    shouldShow: (d) => {
+      if (d.propModeQsoCount <= 0) return false;
+      const nonRare = d.propModes.some((m) => !['EME', 'MS', 'AS', 'AUR'].includes(m.mode));
+      return nonRare || d.propModeQsoCount / Math.max(1, d.totalQso) >= 0.05;
+    },
+    draw: drawPropModes,
+  },
   { id: 'satellites', baseDuration: 3.6, shouldShow: (d) => d.satellites.length > 0, draw: drawSatellites },
   { id: 'contests', baseDuration: 3.4, shouldShow: (d) => d.contests.length > 0, draw: drawContests },
   { id: 'honors', baseDuration: 3.8, shouldShow: (d) => d.honors.hasData, draw: drawHonors },

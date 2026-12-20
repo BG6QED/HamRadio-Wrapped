@@ -801,6 +801,31 @@
       "note": "Moving the radio to the next grid is the next departure.",
       "pill": "{{calls}} calls · {{grids}} grids · {{parks}} parks · {{pct}}% of the year",
       "pillParks": "{{parks}} parks"
+    },
+    "propModes": {
+      "label": "Propagation Family Portrait",
+      "title": "More than one way\nto ride the air.",
+      "body": "{{qso}} contacts logged a propagation mode — {{pct}}% of the year. Each one is a different path through the air.",
+      "heroLabel": "Propagation modes",
+      "heroSub": "recorded in {{qso}} contacts · {{pct}}% of the year",
+      "pillCoverage": "{{pct}}% covered · {{qso}} of {{total}} contacts",
+      "note": "Only contacts with a PROP_MODE field are counted.",
+      "otherToken": "OTHER",
+      "other": "Other modes",
+      "modeNames": {
+        "EME": "Moonbounce",
+        "MS": "Meteor scatter",
+        "AS": "Aircraft scatter",
+        "AUR": "Aurora",
+        "SAT": "Satellite",
+        "ES": "Sporadic E",
+        "TR": "Tropospheric scatter",
+        "TEP": "Trans-equatorial",
+        "AUE": "Auroral-E",
+        "FAI": "Field-aligned irregularity",
+        "RS": "Rain scatter",
+        "unknown": "Other path"
+      }
     }
   }
 }

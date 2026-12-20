@@ -162,6 +162,12 @@ export interface CareerStats {
   lastDelta?: number;
 }
 
+/** One ADIF PROP_MODE token and how many contacts used it. */
+export interface PropModeStat {
+  mode: string;
+  count: number;
+}
+
 export interface FarthestContact {
   call: string;
   country?: string;
@@ -421,6 +427,10 @@ export interface WrappedData {
   bandMode: BandModeMatrix;
   /** All-time yearly history from every QSO in the uploaded log(s). */
   career: CareerStats;
+  /** ADIF PROP_MODE token breakdown (all tokens, most used first). */
+  propModes: PropModeStat[];
+  /** Contacts with at least one PROP_MODE token. */
+  propModeQsoCount: number;
   /** Farthest contact per band (only bands with at least one distance). */
   farthestByBand: Array<{
     band: string;

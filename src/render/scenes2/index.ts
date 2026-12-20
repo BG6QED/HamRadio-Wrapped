@@ -16,3 +16,4 @@ export { drawWorldMap } from './worldMap';
 export { drawTaste } from './taste';
 export { drawCareer } from './career';
 export { drawOnTheRoad } from './onTheRoad';
+export { drawPropModes } from './propModes';

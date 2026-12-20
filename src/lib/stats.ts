@@ -658,6 +658,21 @@ export function computeWrapped(
     }))
     .sort((a, b) => RARE_ORDER[a.kind] - RARE_ORDER[b.kind] || b.count - a.count);
 
+  // All PROP_MODE tokens (coverage across the window), used by the propagation overview card.
+  const propMap = new Map<string, number>();
+  let propModeQsoCount = 0;
+  for (const info of infos) {
+    if (!info.q.propMode) continue;
+    const tokens = info.q.propMode.toUpperCase().match(/[A-Z]+/g) || [];
+    const uniq = [...new Set(tokens)];
+    if (!uniq.length) continue;
+    propModeQsoCount++;
+    for (const token of uniq) propMap.set(token, (propMap.get(token) || 0) + 1);
+  }
+  const propModes = [...propMap.entries()]
+    .map(([mode, count]) => ({ mode, count }))
+    .sort((a, b) => b.count - a.count || a.mode.localeCompare(b.mode));
+
   // Active days & streaks
   const activeDates = [...dayCounts.keys()].sort();
   let longestStreak = 1;
@@ -876,6 +891,8 @@ export function computeWrapped(
     mapMyPoint: globalMyPoint,
     bandMode,
     career,
+    propModes,
+    propModeQsoCount,
     farthestByBand: [...farthestByBandMap.values()].sort((a, b) => b.distanceKm - a.distanceKm),
     newFriendHighlight,
     newFriendPoints,
