@@ -15,3 +15,13 @@ Thumbs.db
 # Local screenshots / temporary scripts
 shots*/
 .tmp-*
+
+# Local test fixtures, logs and export artifacts
+tests/
+*.adi
+cards-*/
+*.zip
+*.mp4
+*.miora
+wrangler.site.toml
+reddit-post-*.md

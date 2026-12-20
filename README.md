@@ -115,18 +115,12 @@ src/
   data/         satellites.json（本地卫星名称归一化表）、dxcc.json（DXCC 实体与呼号前缀映射）、
                 rarePrefixes.json（DXCC 稀有度排行，实体编号 → 排名与前缀）
 worker/         LoTW 无状态 CORS 代理（Cloudflare Worker，src/index.js + wrangler.toml）
-tests/fixtures/ 手工验证用测试日志（不随构建产物发布）
 public/         favicon.svg
 ```
 
 ## 测试与验证
 
-仓库不包含自动化测试运行器，但提供了覆盖主要分支的手工测试日志，可在首页「上传文件」中直接导入验证：
-
-- `tests/fixtures/2026/`：15 份 2026 年度日志（全场景综合、少而珍贵、老友同日/同月焦点、无距离、未知前缀/无国家、未知竞赛、确认与奖项全覆盖、多呼号多网格多竞赛卫星网格、稀有前缀等），具体触发点见 [`tests/fixtures/2026/README.md`](tests/fixtures/2026/README.md)。
-- 根目录 `tests/fixtures/` 还提供字段缺失 ADIF、低通联量 ADIF、ADX、中文表头 CSV、CQ WW 与未知竞赛 Cabrillo、空文件等边界样本。
-
-这些日志只用于开发验证，应用内没有任何内置演示数据。
+仓库不包含自动化测试或示例日志；应用内没有任何内置演示数据，可在首页导入自己的 ADIF / ADX / Cabrillo / CSV 文件查看效果。
 
 ## 隐私与网络
 
