@@ -139,14 +139,11 @@ export function drawAircraftScene(
   ctx.stroke();
   ctx.restore();
 
-  // Beams: station -> aircraft -> station, drawn under the airframe.
+  // Straight radio legs: station -> aircraft -> station, drawn under the airframe.
   const up = easeInOutCubic(seg01(p, 0.14, 0.42));
   const down = easeInOutCubic(seg01(p, 0.46, 0.74));
-  const upC: Pt = [(leftBeacon[0] + B[0]) / 2 - w * 0.05, Math.min(leftBeacon[1], B[1]) - h * 0.06];
-  const downC: Pt = [(B[0] + rightBeacon[0]) / 2 + w * 0.05, Math.min(rightBeacon[1], B[1]) - h * 0.04];
-  drawBeam(ctx, leftBeacon, upC, B, up, '#FDE047', { scale: S, underlay: true });
-  drawBeam(ctx, B, downC, rightBeacon, down, '#FFFFFF', { scale: S, underlay: true });
-  drawBounceRings(ctx, B[0], B[1], Math.max(up, down), '#FB7185', p, S);
+  drawBeam(ctx, leftBeacon, B, up, '#FDE047', { scale: S, underlay: true });
+  drawBeam(ctx, B, rightBeacon, down, '#FFFFFF', { scale: S, underlay: true });
 
   // ---- Airliner (top view, banking along the corridor) ----
   ctx.save();
@@ -267,6 +264,9 @@ export function drawAircraftScene(
   ctx.fillStyle = 'rgba(125,211,252,0.5)';
   ctx.fill();
   ctx.restore();
+
+  // Reflection flare sits on top of the airframe so the bounce reads clearly.
+  drawBounceRings(ctx, B[0], B[1], Math.max(up, down), '#FB7185', p, S);
 
   // Labels.
   sceneCaption(ctx, 'AS · AIRCRAFT SCATTER', X(0.05), Y(0.055), S, '#F0F9FF');

@@ -12,6 +12,7 @@ import {
   FONT,
   WORLD,
   clamp01,
+  easeInOutCubic,
   easeOutCubic,
   easeOutQuint,
   hexToRgba,
@@ -54,6 +55,7 @@ import {
 } from '../lib/format';
 import { localizeCountry } from '../lib/countries';
 import { clamp, geoMidpoint } from '../lib/geo';
+import { drawDaySpiral } from './wave';
 
 const M = 84;
 
@@ -387,144 +389,206 @@ export function drawOldFriends(env: SceneEnv): void {
     lineHeight: isZh ? 52 : 44,
   });
 
-  // Timeline panel
-  const panelTop = 900;
+  // Echo field: every friend gets a row of twelve months. Any month you
+  // met in answers with concentric ripples, sized by how often you met.
   const rows = Math.min(5, data.oldFriends.length);
-  const x1 = 306;
-  const x2 = W - M - 78;
+  const panelX = M - 12;
+  const panelW = W - (M - 12) * 2;
+  const panelY = 884;
+  const rowH = 58;
+  const innerL = panelX + 34;
+  const innerR = panelX + panelW - 34;
+  const chartX1 = 306;
+  const chartX2 = innerR - 70;
+  const colW = (chartX2 - chartX1) / 12;
+  const axisTop = panelY + 80;
+  const panelH = 80 + rows * rowH + 24;
+  const panelIn = easeOutCubic(seg(p, 0.12, 0.32));
+
+  ctx.save();
+  ctx.globalAlpha *= panelIn;
+  ctx.shadowColor = 'rgba(15,23,42,0.10)';
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 14;
+  fillRoundRect(ctx, panelX, panelY, panelW, panelH, 24, 'rgba(255,255,255,0.78)');
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha *= panelIn;
+  strokeRoundRect(ctx, panelX, panelY, panelW, panelH, 24, 'rgba(255,255,255,0.9)', 1.6);
+  strokeRoundRect(ctx, panelX + 1, panelY + 1, panelW - 2, panelH - 2, 23, 'rgba(15,23,42,0.06)', 1);
+  ctx.restore();
+
   const startMs = data.window.startMs;
   const span = Math.max(1, data.window.endMs - startMs - 1);
-  const xFor = (iso: string) => x1 + clamp01((isoToMs(iso) - startMs) / span) * (x2 - x1);
+  const colOf = (iso: string) => Math.max(0, Math.min(11, Math.floor(((isoToMs(iso) - startMs) / span) * 12)));
 
-  drawHairline(ctx, M, panelTop - 24, W - M, panelTop - 24, C.line, 1.2, 0.7);
-  spacedText(ctx, tr(lang, 'scenes.oldFriends.timeline').toUpperCase(), M, panelTop - 8, {
-    size: 18,
-    tracking: 3,
-    color: C.muted,
-    alpha: 0.82,
-  });
-
-  // Month grid
+  // Header + month axis. Columns light up as the echo sweep passes them.
+  const sweep = easeInOutCubic(seg(p, 0.2, 0.64));
+  const sweepCols = sweep * 12;
   ctx.save();
+  ctx.globalAlpha *= panelIn;
+  spacedText(ctx, tr(lang, 'scenes.oldFriends.timeline').toUpperCase(), innerL, panelY + 26, {
+    size: 17,
+    tracking: 2.8,
+    color: C.muted,
+    alpha: 0.9,
+  });
   if (data.window.kind === 'year' && data.window.year) {
     for (let m = 0; m < 12; m++) {
-      const tickMs = Date.UTC(data.window.year, m, 1);
-      const tx = x1 + ((tickMs - startMs) / (data.window.endMs - startMs)) * (x2 - x1);
-      ctx.strokeStyle = 'rgba(15,23,42,0.055)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(tx, panelTop + 24);
-      ctx.lineTo(tx, panelTop + 30 + rows * 68);
-      ctx.stroke();
-      drawText(ctx, lang !== 'en' ? `${m + 1}月` : formatMonthShort(lang, m), tx + 2, panelTop + 30 + rows * 68 + 8, {
-        size: isZh ? 16 : 14,
+      const mx = chartX1 + (m + 0.5) * colW;
+      const passed = easeOutCubic(clamp01((sweepCols - m) / 1.3));
+      drawText(ctx, lang !== 'en' ? `${m + 1}月` : formatMonthShort(lang, m), mx, axisTop - 22, {
+        size: 15,
         family: FONT.mono,
-        weight: 500,
-        color: C.muted,
-        alpha: 0.7,
+        weight: 600,
+        color: passed > 0.5 ? C.cream : C.muted,
+        alpha: 0.45 + 0.5 * passed,
+        align: 'center',
       });
     }
   } else {
-    for (let i = 0; i < 5; i++) {
-      const tickMs = startMs + span * (i / 4);
-      const tx = x1 + (x2 - x1) * (i / 4);
-      ctx.strokeStyle = 'rgba(15,23,42,0.055)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(tx, panelTop + 24);
-      ctx.lineTo(tx, panelTop + 30 + rows * 68);
-      ctx.stroke();
-      drawText(ctx, formatDate(new Date(tickMs).toISOString().slice(0, 10), lang, 'compact'), tx + 2, panelTop + 30 + rows * 68 + 8, {
+    for (const m of [0, 3, 6, 9, 11]) {
+      const mx = chartX1 + (m + 0.5) * colW;
+      const tickMs = startMs + (span * (m + 0.5)) / 12;
+      const passed = easeOutCubic(clamp01((sweepCols - m) / 1.3));
+      drawText(ctx, formatDate(new Date(tickMs).toISOString().slice(0, 10), lang, 'compact'), mx, axisTop - 22, {
         size: 14,
         family: FONT.mono,
-        weight: 500,
-        color: C.muted,
-        alpha: 0.7,
+        weight: 600,
+        color: passed > 0.5 ? C.cream : C.muted,
+        alpha: 0.45 + 0.5 * passed,
+        align: 'center',
       });
     }
   }
   ctx.restore();
 
-  // Rows
-  const rowTop = panelTop + 50;
+  // Rows of echoes
   for (let r = 0; r < rows; r++) {
     const call = data.oldFriends[r];
     const profile = data.relation.contacts.get(call);
     if (!profile) continue;
-    const y = rowTop + r * 68;
+    const rowTop = axisTop + r * rowH;
+    const cy = rowTop + rowH / 2 + 2;
     const isTop = r === 0;
-    const rowIn = easeOutCubic(seg(p, 0.24 + r * 0.045, 0.42 + r * 0.045));
-    const lineIn = easeOutCubic(seg(p, 0.3 + r * 0.045, 0.56 + r * 0.045));
-    const alpha = (isTop ? 1 : 0.72) * rowIn;
+    const rowIn = easeOutCubic(seg(p, 0.16 + r * 0.025, 0.32 + r * 0.025));
+    if (rowIn <= 0) continue;
+    const accent = isTop ? C.amber : C.honey;
 
-    drawText(ctx, call, M, y, {
-      size: isTop ? 29 : 22,
+    // Soft band behind the hero row.
+    if (isTop) {
+      ctx.save();
+      ctx.globalAlpha *= rowIn;
+      fillRoundRect(ctx, innerL - 12, rowTop + 4, innerR - innerL + 24, rowH - 8, 14, 'rgba(37,99,235,0.05)');
+      ctx.restore();
+    }
+
+    // Labels
+    ctx.save();
+    ctx.globalAlpha *= rowIn;
+    const slide = (1 - rowIn) * 12;
+    drawText(ctx, call, innerL - slide, cy + (isTop ? -2 : 7), {
+      size: isTop ? 27 : 21,
       family: FONT.mono,
       weight: 700,
       color: isTop ? C.amber : C.cream,
-      alpha,
+      alpha: isTop ? 1 : 0.82,
     });
     const c = countryOf(profile.country, env);
     if (c && isTop) {
-      drawText(ctx, c, M, y + 36, { size: 19, family: FONT.serif, weight: 500, color: C.cream, alpha: 0.55 * rowIn });
+      drawText(ctx, c, innerL, cy + 22, {
+        size: 16,
+        family: FONT.serif,
+        weight: 500,
+        color: C.muted,
+        alpha: 0.9,
+      });
     }
-    drawText(ctx, tr(lang, 'scenes.oldFriends.times', { count: profile.totalCount }), W - M, y + 2, {
-      size: isTop ? 24 : 20,
+    drawText(ctx, tr(lang, 'scenes.oldFriends.times', { count: profile.totalCount }), innerR, cy + (isTop ? 8 : 7), {
+      size: isTop ? 23 : 19,
       family: FONT.mono,
-      weight: 600,
-      color: isTop ? C.amber : C.cream,
-      alpha: alpha * 0.9,
+      weight: isTop ? 700 : 600,
+      color: isTop ? C.amber : C.muted,
+      alpha: isTop ? 1 : 0.88,
       align: 'right',
     });
-
-    // baseline
-    drawHairline(ctx, x1, y + 18, x2, y + 18, 'rgba(15,23,42,0.10)', 1, 1);
-    const a = xFor(profile.firstDate);
-    const b = xFor(profile.lastDate);
-    const end = lerp(a, b, lineIn);
-    ctx.save();
-    ctx.strokeStyle = hexToRgba(isTop ? C.amber : C.honey, isTop ? 0.95 : 0.5 * rowIn);
-    ctx.lineWidth = isTop ? 3.4 : 2;
-    ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(37,99,235,0.5)';
-    ctx.shadowBlur = isTop ? 16 : 6;
-    ctx.beginPath();
-    ctx.moveTo(a, y + 18);
-    ctx.lineTo(Math.max(a, end), y + 18);
-    ctx.stroke();
     ctx.restore();
 
-    // Contact nodes per date
-    const entries = Object.entries(profile.dateCounts).sort((x, y2) => x[0].localeCompare(y2[0]));
-    let seen = 0;
-    entries.forEach(([date, cnt], idx) => {
-      const nodeIn = seg(p, 0.36 + r * 0.04 + idx * 0.022, 0.56 + r * 0.04 + idx * 0.022);
-      if (nodeIn <= 0) return;
-      const nx = xFor(date);
-      const e = easeOutCubic(nodeIn);
-      const radius = (isTop ? 7.2 : 5.2) * e + Math.min(5, cnt) * (isTop ? 0.7 : 0.4);
-      if (isTop) {
-        drawGlowDot(ctx, nx, y + 18, radius, C.amber, 0.9 * e);
-        if (idx === entries.length - 1) {
-          const pulse = (p * 3 + 0.2) % 1;
-          ctx.save();
-          ctx.globalAlpha = (1 - pulse) * 0.6;
-          ctx.beginPath();
-          ctx.arc(nx, y + 18, radius + 4 + pulse * 16, 0, Math.PI * 2);
-          ctx.strokeStyle = C.amber;
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-          ctx.restore();
-        }
-      } else {
+    // Monthly echoes
+    const perCol = new Array<number>(12).fill(0);
+    for (const [date, cnt] of Object.entries(profile.dateCounts)) perCol[colOf(date)] += cnt;
+    for (let m = 0; m < 12; m++) {
+      const mx = chartX1 + (m + 0.5) * colW;
+      const cnt = perCol[m];
+      ctx.save();
+      ctx.globalAlpha *= rowIn;
+      if (cnt <= 0) {
         ctx.beginPath();
-        ctx.arc(nx, y + 18, radius, 0, Math.PI * 2);
-        ctx.fillStyle = hexToRgba(C.honey, 0.9 * e * rowIn);
+        ctx.arc(mx, cy, 1.7, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(100,116,139,0.28)';
         ctx.fill();
+        ctx.restore();
+        continue;
       }
-      seen++;
-    });
-    void seen;
+      const appear = easeOutCubic(clamp01((sweepCols - m) / 1.3));
+      if (appear <= 0.01) {
+        ctx.restore();
+        continue;
+      }
+      const R = (4.6 + Math.min(5, cnt) * 2.55) * (0.35 + 0.65 * appear);
+      ctx.globalAlpha *= appear;
+
+      // Soft halo
+      const haloR = R + (isTop ? 9 : 6);
+      const hg = ctx.createRadialGradient(mx, cy, 0, mx, cy, haloR);
+      hg.addColorStop(0, hexToRgba(accent, isTop ? 0.16 : 0.1));
+      hg.addColorStop(1, hexToRgba(accent, 0));
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(mx, cy, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer echo ring
+      ctx.beginPath();
+      ctx.arc(mx, cy, R, 0, Math.PI * 2);
+      ctx.strokeStyle = hexToRgba(accent, isTop ? 0.95 : 0.82);
+      ctx.lineWidth = isTop ? 2.5 : 2.1;
+      if (isTop) {
+        ctx.shadowColor = hexToRgba(accent, 0.5);
+        ctx.shadowBlur = 8;
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Inner echo ring
+      ctx.beginPath();
+      ctx.arc(mx, cy, R * 0.56, 0, Math.PI * 2);
+      ctx.strokeStyle = hexToRgba(accent, 0.36);
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // Core bead
+      ctx.beginPath();
+      ctx.arc(mx, cy, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(mx, cy, 3.1, 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+
+      // Quiet sonar ping on the hero row once the sweep has settled.
+      if (isTop && sweep >= 0.998) {
+        const ph = (p * 1.3 + m * 0.17) % 1;
+        ctx.globalAlpha = rowIn * (1 - ph) * 0.34;
+        ctx.beginPath();
+        ctx.arc(mx, cy, R + ph * 9, 0, Math.PI * 2);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   // Focus callout (anchored low so sparse years don't leave the poster half empty).
@@ -805,123 +869,174 @@ export function drawReunion(env: SceneEnv): void {
     lineHeight: isZh ? 56 : 42,
   });
 
-  // Disconnected → reconnected timeline
-  const lineY = 1118;
-  const leftX = 128;
-  const rightX = W - 128;
-  const gapW = 220;
-  const midX = W / 2;
-  const leftEnd = midX - gapW / 2;
-  const rightStart = midX + gapW / 2;
+  // The wait as an orbit: one bead per day, wound inward from the last
+  // contact to the reunion. Time is counted here, not ruled with a line.
+  const cx = W / 2;
+  const cy = 1068;
+  const orbR = 188;
+  const seamIn = easeOutCubic(seg(p, 0.14, 0.34));
 
-  // Dates & labels
-  drawCallLabel(env, reunion.call, reunion.country, midX, 790, { size: 40, align: 'center', subSize: 24 });
-  const seamIn = easeOutCubic(seg(p, 0.18, 0.4));
-  drawText(ctx, tr(lang, 'scenes.reunion.previous'), leftEnd, lineY - 122, {
-    size: isZh ? 28 : 24,
-    family: FONT.serif,
-    weight: 500,
-    color: C.cream,
-    alpha: 0.62 * seamIn,
-    align: 'right',
-  });
-  drawText(ctx, formatDate(reunion.previousDate, lang, 'monthDay'), leftEnd, lineY - 84, {
-    size: 32,
+  drawCallLabel(env, reunion.call, reunion.country, cx, 792, { size: 40, align: 'center', subSize: 24 });
+
+  // Centre seal — what the orbit is counting.
+  ctx.save();
+  ctx.globalAlpha *= seamIn;
+  ctx.setLineDash([3, 9]);
+  ctx.strokeStyle = 'rgba(15,23,42,0.16)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(15,23,42,0.06)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+  ctx.stroke();
+  const waiting = tr(lang, 'scenes.reunion.waiting');
+  spacedText(ctx, env.isZh ? waiting : waiting.toUpperCase(), cx, cy - 9, {
+    size: 19,
+    tracking: 5,
+    color: C.muted,
+    alpha: 0.85,
+    align: 'center',
     family: FONT.mono,
     weight: 600,
-    color: C.cream,
-    alpha: 0.9 * seamIn,
+  });
+  ctx.restore();
+
+  const dayFlow = easeInOutCubic(seg(p, 0.2, 0.64));
+  const spiral = drawDaySpiral(ctx, {
+    cx,
+    cy,
+    rOuter: orbR,
+    rInner: 72,
+    turns: 2.5,
+    days: reunion.gapDays,
+    progress: dayFlow,
+    color: C.amber,
+    dot: 1,
+    alpha: seamIn,
+  });
+
+  // Previous contact — the bead where the wait began.
+  const arrive = easeOutCubic(seg(p, 0.62, 0.76));
+  const nodeIn = (i: number) => easeOutCubic(seg(p, 0.16 + i * 0.08, 0.3 + i * 0.08));
+  const startStrength = nodeIn(0);
+  if (startStrength > 0.01) {
+    const [sx, sy] = spiral.start;
+    ctx.save();
+    ctx.globalAlpha *= startStrength;
+    ctx.shadowColor = 'rgba(15,23,42,0.16)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.97)';
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha *= startStrength;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(15,23,42,0.16)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(sx, sy, 6.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#64748B';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Reunion — the last bead of the orbit, lit with returning ripples.
+  const endStrength = nodeIn(1) * (0.5 + 0.5 * arrive);
+  if (endStrength > 0.01) {
+    const [ex, ey] = spiral.end;
+    if (arrive > 0) {
+      const gg = ctx.createRadialGradient(ex, ey, 0, ex, ey, 58);
+      gg.addColorStop(0, `rgba(37,99,235,${(0.18 * arrive).toFixed(3)})`);
+      gg.addColorStop(1, 'rgba(37,99,235,0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 58, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.globalAlpha *= endStrength;
+    ctx.shadowColor = 'rgba(15,23,42,0.16)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 4;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 14, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.98)';
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha *= endStrength;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 14, 0, Math.PI * 2);
+    ctx.strokeStyle = hexToRgba(C.amber, 0.38);
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    const ng = ctx.createRadialGradient(ex - 2.5, ey - 3, 0, ex, ey, 8.5);
+    ng.addColorStop(0, '#7DA9FF');
+    ng.addColorStop(1, C.amber);
+    ctx.beginPath();
+    ctx.arc(ex, ey, 8.2, 0, Math.PI * 2);
+    ctx.fillStyle = ng;
+    ctx.fill();
+    ctx.restore();
+    if (arrive > 0) {
+      const rt = (seg(p, 0.64, 1) * 2.4) % 1;
+      for (let k = 0; k < 2; k++) {
+        const ph = (rt + k * 0.5) % 1;
+        ctx.save();
+        ctx.globalAlpha *= (1 - ph) * 0.42 * arrive;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 18 + ph * 34, 0, Math.PI * 2);
+        ctx.strokeStyle = C.amber;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  // Date callouts, sitting outside the orbit on either side.
+  const labelY = cy - 12;
+  const dateY = cy + 24;
+  const edgeL = cx - orbR - 28;
+  const edgeR = cx + orbR + 28;
+  drawText(ctx, tr(lang, 'scenes.reunion.previous'), edgeL, labelY, {
+    size: isZh ? 22 : 19,
+    family: FONT.mono,
+    weight: 500,
+    color: C.muted,
+    alpha: 0.95 * seamIn,
     align: 'right',
   });
-  drawText(ctx, tr(lang, 'scenes.reunion.now'), rightStart, lineY - 122, {
-    size: isZh ? 28 : 24,
-    family: FONT.serif,
+  drawText(ctx, formatDate(reunion.previousDate, lang, 'monthDay'), edgeL, dateY, {
+    size: 30,
+    family: FONT.mono,
+    weight: 700,
+    color: C.cream,
+    alpha: seamIn,
+    align: 'right',
+  });
+  drawText(ctx, tr(lang, 'scenes.reunion.now'), edgeR, labelY, {
+    size: isZh ? 22 : 19,
+    family: FONT.mono,
     weight: 500,
     color: C.amber,
-    alpha: 0.8 * seamIn,
-    align: 'left',
+    alpha: 0.95 * seamIn,
   });
-  drawText(ctx, formatDate(reunion.date, lang, 'monthDay'), rightStart, lineY - 84, {
-    size: 32,
+  drawText(ctx, formatDate(reunion.date, lang, 'monthDay'), edgeR, dateY, {
+    size: 30,
     family: FONT.mono,
-    weight: 600,
+    weight: 700,
     color: C.amber,
     alpha: seamIn,
-    align: 'left',
   });
-
-  // Baseline pieces, fading into the gap
-  const lg = ctx.createLinearGradient(leftX, 0, leftEnd, 0);
-  lg.addColorStop(0, hexToRgba(C.cream, 0.06));
-  lg.addColorStop(0.6, hexToRgba(C.cream, 0.5));
-  lg.addColorStop(1, hexToRgba(C.cream, 0.05));
-  ctx.save();
-  ctx.strokeStyle = lg;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(leftX, lineY);
-  ctx.lineTo(leftEnd, lineY);
-  ctx.stroke();
-  const rg = ctx.createLinearGradient(rightStart, 0, rightX, 0);
-  rg.addColorStop(0, hexToRgba(C.amber, 0.06));
-  rg.addColorStop(0.4, hexToRgba(C.amber, 0.85));
-  rg.addColorStop(1, hexToRgba(C.amber, 0.25));
-  ctx.strokeStyle = rg;
-  ctx.beginPath();
-  ctx.moveTo(rightStart, lineY);
-  ctx.lineTo(rightX, lineY);
-  ctx.stroke();
-  ctx.restore();
-
-  // Dotted gap
-  ctx.save();
-  ctx.setLineDash([3, 12]);
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(15,23,42,0.24)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(leftEnd + 16, lineY);
-  ctx.lineTo(rightStart - 16, lineY);
-  ctx.stroke();
-  ctx.restore();
-
-  // Nodes
-  const leftDot = leftEnd;
-  const rightDot = rightStart;
-  drawGlowDot(ctx, leftDot, lineY, 9, C.cream, 0.8 * seamIn);
-  // Bridge arc
-  const arcIn = easeOutCubic(seg(p, 0.32, 0.62));
-  const ctrlX = midX;
-  const ctrlY = lineY - 218;
-  ctx.save();
-  ctx.strokeStyle = hexToRgba(C.amber, 0.92);
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  ctx.shadowColor = 'rgba(37,99,235,0.55)';
-  ctx.shadowBlur = 20;
-  ctx.beginPath();
-  const steps = 48;
-  const endStep = Math.max(1, Math.round(steps * arcIn));
-  for (let i = 0; i <= endStep; i++) {
-    const t = (i / steps) * arcIn;
-    const x = (1 - t) * (1 - t) * leftDot + 2 * (1 - t) * t * ctrlX + t * t * rightDot;
-    const y = (1 - t) * (1 - t) * lineY + 2 * (1 - t) * t * ctrlY + t * t * lineY;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-  ctx.restore();
-
-  if (arcIn > 0.96) {
-    const pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 10);
-    drawGlow(ctx, rightDot, lineY, 74 + pulse * 16, C.amber, 0.26);
-    drawGlowDot(ctx, rightDot, lineY, 12, C.amber, 1);
-  } else if (arcIn > 0.02) {
-    const t = arcIn;
-    const x = (1 - t) * (1 - t) * leftDot + 2 * (1 - t) * t * ctrlX + t * t * rightDot;
-    const y = (1 - t) * (1 - t) * lineY + 2 * (1 - t) * t * ctrlY + t * t * lineY;
-    drawGlowDot(ctx, x, y, 7, C.amber, 0.95);
-  }
 
   // Narrative
   const be = easeOutCubic(seg(p, 0.46, 0.62));

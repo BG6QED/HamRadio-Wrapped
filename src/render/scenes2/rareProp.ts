@@ -1,10 +1,11 @@
 import { M, TAU, countUp, drawEyebrow } from './shared';
 import { geoOrthographic } from 'd3-geo';
-import { C, FONT, type SceneEnv, easeInOutCubic, easeOutCubic, hexToRgba, mulberry32, seg } from '../core';
-import { amberGradient, drawBackdrop, drawChrome, drawGlow, drawGlowDot, drawHeading, drawHeroNumber, drawParagraph, drawPill, drawText, fitSize, setFont, spacedText } from '../draw';
+import { C, FONT, type SceneEnv, clamp01, easeInOutCubic, easeOutCubic, seg } from '../core';
+import { amberGradient, drawBackdrop, drawChrome, drawHeading, drawHeroNumber, drawParagraph, drawPill, drawText, fitSize, setFont, spacedText } from '../draw';
 import { drawGlobeBase } from '../scenes1';
 import { type RarePropKind } from '../../types';
-import { RARE_PALETTE, RARE_ROUTE, drawRareScene, rareContactLabel, rareHeroGradient } from '../rareArt';
+import { RARE_PALETTE, RARE_ROUTE, drawMoonSphere, drawRareScene, rareContactLabel, rareHeroGradient } from '../rareArt';
+import { drawWavefronts } from '../wave';
 import { tr } from '../../lib/i18n';
 import { distanceParts, formatDistance, formatInt } from '../../lib/format';
 
@@ -115,42 +116,33 @@ export function drawRareProp(env: SceneEnv, kind: RarePropKind = 'EME'): void {
   });
 
   if (isEme) {
-    // Earth → Moon → Earth diagram (kept for the Earth–Moon–Earth card).
+    // Earth → Moon → Earth: straight radio legs between two stations on Earth.
     const earthC: [number, number] = [232, 1128];
     const nodeR = 126;
-    const targetC: [number, number] = [812, 850];
-    const targetR = 78;
-    const anchorR = targetR;
-    const a0: [number, number] = [earthC[0] + nodeR * Math.cos((-56 * Math.PI) / 180), earthC[1] + nodeR * Math.sin((-56 * Math.PI) / 180)];
-    const a1: [number, number] = [targetC[0] + anchorR * Math.cos((152 * Math.PI) / 180), targetC[1] + anchorR * Math.sin((152 * Math.PI) / 180)];
-    const aC: [number, number] = [528, 610];
-    const b0: [number, number] = [targetC[0] + anchorR * Math.cos((108 * Math.PI) / 180), targetC[1] + anchorR * Math.sin((108 * Math.PI) / 180)];
-    const b1: [number, number] = [earthC[0] + nodeR * Math.cos((-22 * Math.PI) / 180), earthC[1] + nodeR * Math.sin((-22 * Math.PI) / 180)];
-    const bC: [number, number] = [556, 1244];
+    const moonC: [number, number] = [812, 850];
+    const moonR = 78;
+    const ptA: [number, number] = [
+      earthC[0] + nodeR * Math.cos((-70 * Math.PI) / 180),
+      earthC[1] + nodeR * Math.sin((-70 * Math.PI) / 180),
+    ];
+    const ptB: [number, number] = [
+      earthC[0] + nodeR * Math.cos((40 * Math.PI) / 180),
+      earthC[1] + nodeR * Math.sin((40 * Math.PI) / 180),
+    ];
+    // One specular reflection point on the lunar limb, facing both stations.
+    const midPt: [number, number] = [(ptA[0] + ptB[0]) / 2, (ptA[1] + ptB[1]) / 2];
+    const midLen = Math.hypot(midPt[0] - moonC[0], midPt[1] - moonC[1]) || 1;
+    const hitP: [number, number] = [
+      moonC[0] + ((midPt[0] - moonC[0]) / midLen) * (moonR + 3),
+      moonC[1] + ((midPt[1] - moonC[1]) / midLen) * (moonR + 3),
+    ];
 
-    // orbit guide
+    const up = easeInOutCubic(seg(p, 0.16, 0.44));
+    const down = easeInOutCubic(seg(p, 0.48, 0.74));
+
+    // Earth + Moon first so both straight legs land cleanly on their rims.
     ctx.save();
-    ctx.setLineDash([3, 12]);
-    ctx.strokeStyle = 'rgba(15,23,42,0.15)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(110, 1218);
-    ctx.quadraticCurveTo(520, 520, 990, 800);
-    ctx.stroke();
-    ctx.restore();
-
-    const up = easeInOutCubic(seg(p, 0.18, 0.44));
-    const down = easeInOutCubic(seg(p, 0.46, 0.72));
-    const upTip = drawQuadArc(ctx, a0, aC, a1, up, hexToRgba('#2563EB', 0.95), 4);
-    const downTip = drawQuadArc(ctx, b0, bC, b1, down, hexToRgba('#0EA5E9', 0.92), 4);
-    if (up > 0 && up < 1 && upTip) drawGlowDot(ctx, upTip[0], upTip[1], 6, C.amber, 1);
-    if (down > 0 && down < 1 && downTip) drawGlowDot(ctx, downTip[0], downTip[1], 6, C.cyan, 1);
-    if (up >= 1) drawGlowDot(ctx, a1[0], a1[1], 4.5, C.amber, 0.9);
-    if (down >= 1) drawGlowDot(ctx, b1[0], b1[1], 4.5, C.cyan, 0.9);
-
-    ctx.save();
-    ctx.globalAlpha = easeOutCubic(seg(p, 0.08, 0.3));
-    // Earth (orthographic globe)
+    ctx.globalAlpha *= easeOutCubic(seg(p, 0.08, 0.3));
     const eProj = geoOrthographic().rotate([-108, -22]).translate(earthC).scale(nodeR).clipAngle(90);
     drawGlobeBase(env, eProj, earthC[0], earthC[1], nodeR, p);
     drawPill(ctx, 'EARTH', earthC[0] - 52, earthC[1] + nodeR + 22, {
@@ -162,47 +154,12 @@ export function drawRareProp(env: SceneEnv, kind: RarePropKind = 'EME'): void {
       color: C.cyan,
       tracking: 2.4,
     });
-    // Moon
-    ctx.save();
-    const me = easeOutCubic(seg(p, 0.1, 0.32));
-    ctx.globalAlpha = me;
-    drawGlow(ctx, targetC[0], targetC[1], 180, '#1E293B', 0.2);
-    const mg = ctx.createRadialGradient(targetC[0] - 28, targetC[1] - 30, 6, targetC[0], targetC[1], targetR * 1.05);
-    mg.addColorStop(0, '#0F172A');
-    mg.addColorStop(0.45, '#64748B');
-    mg.addColorStop(0.82, '#96918A');
-    mg.addColorStop(1, '#5F6069');
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(targetC[0], targetC[1], targetR, 0, TAU);
-    ctx.fillStyle = mg;
-    ctx.fill();
-    ctx.clip();
-    const rnd = mulberry32(77);
-    for (let i = 0; i < 11; i++) {
-      const a = rnd() * TAU;
-      const rr = Math.sqrt(rnd()) * targetR * 0.82;
-      const cr = 4 + rnd() * 13;
-      const cx = targetC[0] + Math.cos(a) * rr;
-      const cy = targetC[1] + Math.sin(a) * rr;
-      ctx.beginPath();
-      ctx.arc(cx, cy, cr, 0, TAU);
-      ctx.fillStyle = `rgba(70,72,84,${0.1 + rnd() * 0.14})`;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(cx - cr * 0.24, cy - cr * 0.26, cr * 0.68, 0, TAU);
-      ctx.fillStyle = 'rgba(255,249,232,0.10)';
-      ctx.fill();
-    }
     ctx.restore();
+
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(targetC[0], targetC[1], targetR, 0, TAU);
-    ctx.strokeStyle = 'rgba(255,248,232,0.42)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.restore();
-    drawPill(ctx, 'MOON', targetC[0] - 44, targetC[1] + targetR + 24, {
+    ctx.globalAlpha *= easeOutCubic(seg(p, 0.1, 0.32));
+    drawMoonSphere(ctx, moonC[0], moonC[1], moonR, { ring: 'rgba(15,23,42,0.10)' });
+    drawPill(ctx, 'MOON', moonC[0] - 44, moonC[1] + moonR + 24, {
       size: 17,
       height: 36,
       paddingX: 14,
@@ -212,7 +169,78 @@ export function drawRareProp(env: SceneEnv, kind: RarePropKind = 'EME'): void {
       tracking: 2.4,
     });
     ctx.restore();
-    ctx.restore();
+
+    // Wavefronts meet at the single lunar reflection point:
+    // your station → Moon, Moon → their station.
+    const flow = p * 2.2;
+    drawWavefronts(ctx, ptA, hitP, up, {
+      color: '#2563EB',
+      gap: 24,
+      spread: 0.082,
+      width: 3.0,
+      alpha: 0.95,
+      floor: 0.24,
+      glow: 12,
+      flow,
+      wash: 1.5,
+      tip: true,
+    });
+    drawWavefronts(ctx, hitP, ptB, down, {
+      color: '#0EA5E9',
+      gap: 24,
+      spread: 0.082,
+      width: 3.0,
+      alpha: 0.95,
+      floor: 0.24,
+      glow: 12,
+      flow,
+      wash: 1.5,
+      tip: true,
+    });
+
+    // Reflection flash on the lunar limb.
+    const flash = seg(p, 0.42, 0.58);
+    if (flash > 0 && flash < 1) {
+      ctx.save();
+      for (let k = 0; k < 2; k++) {
+        const ph = clamp01(flash - k * 0.16);
+        if (ph <= 0 || ph >= 1) continue;
+        ctx.globalAlpha = (1 - ph) * 0.55;
+        ctx.beginPath();
+        ctx.arc(hitP[0], hitP[1], 8 + ph * 30, 0, TAU);
+        ctx.strokeStyle = '#60A5FA';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Station markers on Earth: A = you, B = the other operator.
+    const stationDot = (pt: [number, number], color: string, letter: string, badgeDx: number) => {
+      ctx.save();
+      ctx.globalAlpha *= easeOutCubic(seg(p, 0.16, 0.34));
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 9, 0, TAU);
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 5.2, 0, TAU);
+      ctx.fillStyle = color;
+      ctx.fill();
+      const bx = pt[0] + badgeDx;
+      const by = pt[1] + (badgeDx < 0 ? -6 : 6);
+      ctx.beginPath();
+      ctx.arc(bx, by, 11, 0, TAU);
+      ctx.fillStyle = 'rgba(255,255,255,0.94)';
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      drawText(ctx, letter, bx, by - 8, { size: 13, family: FONT.mono, weight: 700, color, align: 'center' });
+      ctx.restore();
+    };
+    stationDot(ptA, '#2563EB', 'A', -26);
+    stationDot(ptB, '#0EA5E9', 'B', 28);
 
     // Route labels
     const le = easeOutCubic(seg(p, 0.3, 0.5));

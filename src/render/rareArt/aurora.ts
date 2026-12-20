@@ -160,10 +160,8 @@ export function drawAuroraScene(
   const P: Pt = [X(0.5), Y(0.53)];
   const up = easeInOutCubic(seg01(p, 0.14, 0.42));
   const down = easeInOutCubic(seg01(p, 0.46, 0.74));
-  const upC: Pt = [X(0.27), Y(0.54)];
-  const downC: Pt = [X(0.73), Y(0.54)];
-  drawBeam(ctx, leftBeacon, upC, P, up, '#5EEAD4', { scale: S });
-  drawBeam(ctx, P, downC, rightBeacon, down, '#FDE68A', { scale: S });
+  drawBeam(ctx, leftBeacon, P, up, '#5EEAD4', { scale: S });
+  drawBeam(ctx, P, rightBeacon, down, '#FDE68A', { scale: S });
   drawBounceRings(ctx, P[0], P[1], Math.max(up, down), '#6EE7B7', p, S);
 
   // Labels.

@@ -422,6 +422,7 @@
       "body": "{{date}}，你和 {{call}} 再次相遇。距離上一次通聯，已經過去了 {{days}} 天。",
       "note": "不必天天聯絡，但電波會記得每一次回來。",
       "unit": "天的等待\n換來一次重逢",
+      "waiting": "等待",
       "previous": "上一次",
       "now": "這一次",
       "daysUnit": "天"
@@ -513,7 +514,7 @@
     },
     "rareProp": {
       "label": "稀有傳播",
-      "title": "訊號去過月球，\n又回到你身邊。",
+      "title": "訊號去了一趟月球，\n落回地球另一端。",
       "titleMs": "借一道流星餘跡，\n電波找到了去路。",
       "titleAs": "電波借了一架飛機，\n拐了個彎抵達。",
       "titleAur": "極光垂下時，\n天空把訊號折了回來。",
@@ -521,8 +522,8 @@
       "kindMs": "流星餘跡散射",
       "kindAs": "飛行器散射",
       "kindAur": "極光傳播",
-      "bodyEme": "你完成了一次 EME 地月通聯——訊號往返月球，走過約 {{distance}}。",
-      "bodyEmeMany": "你完成了 {{count}} 次 EME 地月通聯——每一次，訊號都要往返月球約 {{distance}}。",
+      "bodyEme": "你完成了一次 EME 地月通聯——訊號從你的電臺出發，經月球反射後抵達對方的電臺，全程約 {{distance}}。",
+      "bodyEmeMany": "你完成了 {{count}} 次 EME 地月通聯——每一次，訊號都要從你的電臺出發，經月球反射後抵達對方，全程約 {{distance}}。",
       "bodyMsOne": "你完成了一次流星餘跡散射通聯——電波借流星留下的餘跡反射，找到了對方。",
       "bodyMsMany": "你完成了 {{count}} 次流星餘跡散射通聯——每一次，電波都借流星餘跡反射抵達對方。",
       "bodyAsOne": "你完成了一次飛行器散射通聯——電波借空中的飛機反射，拐了個彎抵達對方。",
@@ -531,7 +532,7 @@
       "bodyAurMany": "你完成了 {{count}} 次極光傳播通聯——每一次，電波都被極光帶折回地面。",
       "count": "這一年，你完成了 {{count}} 次稀有傳播通聯。",
       "countCustom": "這段時間，你完成了 {{count}} 次稀有傳播通聯。",
-      "unit": "公里\n是訊號往返月球的路",
+      "unit": "公里\n是訊號經月球折返的路",
       "unitCount": "次",
       "unitContact": "contact",
       "unitContacts": "contacts",
@@ -541,6 +542,7 @@
       "inbound": "回程 · {{distance}}",
       "bounce": "月面反射",
       "station": "你的電臺",
+      "peerStation": "對方電臺",
       "contactItem": "{{call}} · {{date}}"
     },
     "satellites": {

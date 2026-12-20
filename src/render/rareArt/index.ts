@@ -12,6 +12,7 @@ export {
   RARE_PALETTE,
   rareContactLabel,
   rareHeroGradient,
+  drawMoonSphere,
 } from './shared';
 
 /**

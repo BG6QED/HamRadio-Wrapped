@@ -1165,7 +1165,7 @@ export function WrappedPlayer() {
                 <div className="exp-actions exp-actions--video">
                   <button
                     type="button"
-                    className="exp-action exp-action--primary"
+                    className="exp-action"
                     onClick={() => void runVideo(0, scenes.length - 1, '', exportOrientation)}
                   >
                     <span className="exp-action__icon"><Icon name="film" size={18} /></span>

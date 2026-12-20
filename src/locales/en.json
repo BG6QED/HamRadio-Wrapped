@@ -422,6 +422,7 @@
       "body": "On {{date}}, you met {{call}} again. {{days}} days had passed since your last contact.",
       "note": "No need to talk every day — the airwaves remember every return.",
       "unit": "days of waiting\nfor one reunion",
+      "waiting": "WAITING",
       "previous": "Last time",
       "now": "This time",
       "daysUnit": "d"
@@ -513,7 +514,7 @@
     },
     "rareProp": {
       "label": "Rare Path",
-      "title": "Your signal went to the Moon\nand came back.",
+      "title": "Your signal went to the Moon\nand reached another station.",
       "titleMs": "A meteor's brief trail\nfound your signal a path.",
       "titleAs": "Your signal borrowed a plane\nand turned the corner.",
       "titleAur": "Under the aurora,\nthe sky bent your signal back.",
@@ -521,8 +522,8 @@
       "kindMs": "Meteor scatter",
       "kindAs": "Aircraft scatter",
       "kindAur": "Aurora propagation",
-      "bodyEme": "You completed an EME Earth–Moon–Earth contact — your signal travelled to the Moon and back, about {{distance}}.",
-      "bodyEmeMany": "You completed {{count}} EME Earth–Moon–Earth contacts — each signal travelled to the Moon and back, about {{distance}}.",
+      "bodyEme": "You completed one EME Earth–Moon–Earth contact — your signal left your station, bounced off the Moon and landed at the other station, about {{distance}} in all.",
+      "bodyEmeMany": "You completed {{count}} EME Earth–Moon–Earth contacts — each signal left your station, bounced off the Moon and landed at the other station, about {{distance}} in all.",
       "bodyMsOne": "You completed one meteor-scatter contact — your signal bounced off a meteor's trail to reach the other station.",
       "bodyMsMany": "You completed {{count}} meteor-scatter contacts — each signal bounced off a meteor trail to reach the other station.",
       "bodyAsOne": "You completed one aircraft-scatter contact — your signal bounced off a plane and turned the corner.",
@@ -531,7 +532,7 @@
       "bodyAurMany": "You completed {{count}} aurora contacts — each signal was bent back by the aurora.",
       "count": "This year you completed {{count}} rare-propagation contacts.",
       "countCustom": "In this stretch you completed {{count}} rare-propagation contacts.",
-      "unit": "km\nis the round trip to the Moon",
+      "unit": "km\nis the round trip via the Moon",
       "unitCount": "contacts",
       "unitContact": "contact",
       "unitContacts": "contacts",
@@ -541,6 +542,7 @@
       "inbound": "Inbound · {{distance}}",
       "bounce": "Lunar reflection",
       "station": "Your station",
+      "peerStation": "Their station",
       "contactItem": "{{call}} · {{date}}"
     },
     "satellites": {

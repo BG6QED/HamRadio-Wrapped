@@ -1,12 +1,13 @@
 import { M, TAU, countUp, gradientFor, kicker, panel, themeOf, wideBackdrop, wideBody, wideChrome, wideTitle } from './shared';
 import { geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
 import { C, FONT, type SceneEnv, WORLD, clamp01, easeInOutCubic, easeOutCubic, hexToRgba, mulberry32, seg } from '../core';
-import { drawGlow, drawGlowDot, drawHeroNumber, drawPill, drawText, fitSize, roundRectPath, setFont } from '../draw';
+import { drawGlow, drawHeroNumber, drawPill, drawText, fitSize, roundRectPath, setFont } from '../draw';
 import { tr } from '../../lib/i18n';
 import { distanceParts, formatDistance, formatInt } from '../../lib/format';
 import { gridToLatLon } from '../../lib/geo';
 import { type RarePropKind } from '../../types';
-import { RARE_PALETTE, RARE_PANEL_CAPTION, drawRareScene, rareContactLabel, rareHeroGradient } from '../rareArt';
+import { RARE_PALETTE, RARE_PANEL_CAPTION, drawMoonSphere, drawRareScene, rareContactLabel, rareHeroGradient } from '../rareArt';
+import { drawWavefronts } from '../wave';
 
 /* ------------------------------------------------------------------ */
 /* 08 · Rare propagation                                               */
@@ -215,103 +216,8 @@ export function drawRarePropWide(env: SceneEnv, kind: RarePropKind = 'EME'): voi
     ctx.stroke();
     ctx.restore();
 
-    // Station marker on the globe.
-    const stPt = projE([station.lon, station.lat]) || [ec[0], ec[1]];
-    const stPulse = 5 + 3 * Math.sin(p * Math.PI * 8);
-    drawGlow(ctx, stPt[0], stPt[1], 34, '#F59E0B', 0.5);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(stPt[0], stPt[1], 11 + stPulse, 0, TAU);
-    ctx.strokeStyle = 'rgba(253,230,138,0.6)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(stPt[0], stPt[1], 4.2, 0, TAU);
-    ctx.fillStyle = '#FDE68A';
-    ctx.fill();
-    ctx.restore();
-    drawPill(ctx, tr(lang, 'scenes.rareProp.station'), stPt[0], stPt[1] - 44, {
-      size: 13,
-      height: 28,
-      paddingX: 11,
-      align: 'center',
-      bg: 'rgba(15,23,42,0.72)',
-      border: 'rgba(253,230,138,0.55)',
-      color: '#FDE68A',
-      dotColor: '#F59E0B',
-      family: FONT.sans,
-    });
-
-    // ---- Moon with maria, craters and phase shading ----
-    drawGlow(ctx, mc[0], mc[1], mr * 2.1, '#E2E8F0', 0.24);
-    const mg = ctx.createRadialGradient(mc[0] - mr * 0.42, mc[1] - mr * 0.46, mr * 0.08, mc[0], mc[1], mr * 1.06);
-    mg.addColorStop(0, '#FFFFFF');
-    mg.addColorStop(0.34, '#F1F5F9');
-    mg.addColorStop(0.62, '#CBD5E1');
-    mg.addColorStop(0.86, '#7C8798');
-    mg.addColorStop(1, '#1E293B');
-    ctx.beginPath();
-    ctx.arc(mc[0], mc[1], mr, 0, TAU);
-    ctx.fillStyle = mg;
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(mc[0], mc[1], mr, 0, TAU);
-    ctx.clip();
-    // maria (dark basaltic plains)
-    const maria: Array<[number, number, number, number]> = [
-      [-0.28, -0.22, 0.34, 0.22],
-      [0.14, -0.34, 0.26, 0.16],
-      [-0.06, 0.06, 0.3, 0.2],
-      [0.34, 0.14, 0.2, 0.15],
-      [-0.36, 0.26, 0.18, 0.14],
-    ];
-    maria.forEach(([mx, my, rx, ry]) => {
-      const gg = ctx.createRadialGradient(mc[0] + mx * mr, mc[1] + my * mr, 2, mc[0] + mx * mr, mc[1] + my * mr, Math.max(rx, ry) * mr);
-      gg.addColorStop(0, 'rgba(71,85,105,0.42)');
-      gg.addColorStop(1, 'rgba(71,85,105,0)');
-      ctx.save();
-      ctx.translate(mc[0] + mx * mr, mc[1] + my * mr);
-      ctx.scale(rx, ry);
-      ctx.beginPath();
-      ctx.arc(0, 0, mr, 0, TAU);
-      ctx.fillStyle = gg;
-      ctx.fill();
-      ctx.restore();
-    });
-    // craters with rim light
-    const rndM = mulberry32(9);
-    for (let i = 0; i < 11; i++) {
-      const a = rndM() * TAU;
-      const rr = Math.sqrt(rndM()) * mr * 0.8;
-      const cr = 2.5 + rndM() * 8;
-      const cx = mc[0] + Math.cos(a) * rr;
-      const cy = mc[1] + Math.sin(a) * rr;
-      ctx.beginPath();
-      ctx.arc(cx, cy, cr, 0, TAU);
-      ctx.fillStyle = `rgba(71,85,105,${0.18 + rndM() * 0.18})`;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(cx - cr * 0.18, cy - cr * 0.2, cr * 0.7, Math.PI * 0.9, Math.PI * 1.75);
-      ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-    // phase shadow from lower right
-    const mShadow = ctx.createLinearGradient(mc[0] - mr, mc[1] - mr, mc[0] + mr, mc[1] + mr);
-    mShadow.addColorStop(0.42, 'rgba(2,6,23,0)');
-    mShadow.addColorStop(1, 'rgba(2,6,23,0.62)');
-    ctx.fillStyle = mShadow;
-    ctx.fillRect(mc[0] - mr, mc[1] - mr, mr * 2, mr * 2);
-    ctx.restore();
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(mc[0], mc[1], mr, Math.PI * 0.72, Math.PI * 1.62);
-    ctx.strokeStyle = 'rgba(255,255,255,0.72)';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-    ctx.restore();
+    // ---- Moon: same vector language as the Earth globe (lit from upper left) ----
+    drawMoonSphere(ctx, mc[0], mc[1], mr, { ring: 'rgba(226,232,240,0.32)', glow: '#CBD5E1', glowAlpha: 0.24 });
 
     drawText(ctx, 'EARTH', ec[0], ec[1] + er + 22, {
       size: 14,
@@ -332,103 +238,44 @@ export function drawRarePropWide(env: SceneEnv, kind: RarePropKind = 'EME'): voi
       tracking: 3,
     });
 
-    // ---- Radio path: station → Moon → station ----
-    const mNear: [number, number] = [
-      mc[0] + ((ec[0] - mc[0]) / Math.hypot(ec[0] - mc[0], ec[1] - mc[1])) * (mr + 3),
-      mc[1] + ((ec[1] - mc[1]) / Math.hypot(ec[0] - mc[0], ec[1] - mc[1])) * (mr + 3),
+    // ---- Radio path: your station → Moon → their station (straight legs) ----
+    const stPt: [number, number] = projE([station.lon, station.lat]) || [ec[0], ec[1]];
+    const e2m = Math.atan2(mc[1] - ec[1], mc[0] - ec[0]);
+    const peerPt: [number, number] = [
+      ec[0] + Math.cos(e2m + 0.66) * er * 0.86,
+      ec[1] + Math.sin(e2m + 0.66) * er * 0.86,
     ];
-    const outP0: [number, number] = [stPt[0] + 4, stPt[1] - 4];
-    const outP1: [number, number] = mNear;
-    const outC: [number, number] = [(outP0[0] + outP1[0]) / 2 - 30, Math.min(outP0[1], outP1[1]) - 210];
-    const inP0: [number, number] = [mNear[0] + 10, mNear[1] + 14];
-    const inP1: [number, number] = [stPt[0] + 14, stPt[1] + 12];
-    const inC: [number, number] = [(inP0[0] + inP1[0]) / 2 + 10, Math.max(inP0[1], inP1[1]) + 118];
+    const toMid = (() => {
+      const mx = (stPt[0] + peerPt[0]) / 2 - mc[0];
+      const my = (stPt[1] + peerPt[1]) / 2 - mc[1];
+      return Math.hypot(mx, my) || 1;
+    })();
+    // One specular reflection point on the lunar limb, facing both stations.
+    const hitP: [number, number] = [
+      mc[0] + (((stPt[0] + peerPt[0]) / 2 - mc[0]) / toMid) * (mr + 3),
+      mc[1] + (((stPt[1] + peerPt[1]) / 2 - mc[1]) / toMid) * (mr + 3),
+    ];
 
-    const quadAt = (a: [number, number], c: [number, number], b: [number, number], t: number): [number, number] => {
-      const mt = 1 - t;
-      return [mt * mt * a[0] + 2 * mt * t * c[0] + t * t * b[0], mt * mt * a[1] + 2 * mt * t * c[1] + t * t * b[1]];
-    };
+    const up = easeInOutCubic(seg(p, 0.1, 0.38));
+    const down = easeInOutCubic(seg(p, 0.44, 0.72));
+    const flow = p * 2.4;
+    const leg = (color: string) => ({
+      color,
+      gap: 26,
+      spread: 0.1,
+      width: 3.2,
+      alpha: 0.95,
+      floor: 0.22,
+      glow: 16,
+      flow,
+      wash: 1.6,
+      glint: true,
+      tip: true,
+    });
+    drawWavefronts(ctx, stPt, hitP, up, leg('#38BDF8'));
+    drawWavefronts(ctx, hitP, peerPt, down, leg('#FBBF24'));
 
-    const drawBeam = (
-      a: [number, number],
-      c: [number, number],
-      b: [number, number],
-      prog: number,
-      color: string,
-      dashedGuide: boolean,
-    ): [number, number] => {
-      if (dashedGuide) {
-        ctx.save();
-        ctx.setLineDash([5, 10]);
-        ctx.strokeStyle = 'rgba(203,213,225,0.26)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(a[0], a[1]);
-        ctx.quadraticCurveTo(c[0], c[1], b[0], b[1]);
-        ctx.stroke();
-        ctx.restore();
-      }
-      if (prog <= 0.002) return a;
-      const steps = 54;
-      const maxI = Math.max(1, Math.round(steps * prog));
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 16;
-      ctx.beginPath();
-      for (let i = 0; i <= maxI; i++) {
-        const pt = quadAt(a, c, b, (i / steps) * prog);
-        if (i === 0) ctx.moveTo(pt[0], pt[1]);
-        else ctx.lineTo(pt[0], pt[1]);
-      }
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      // Travelling wavefront arcs behind the packet.
-      for (let k = 1; k <= 4; k++) {
-        const t = prog - k * 0.085;
-        if (t <= 0.02 || t >= 0.99) continue;
-        const pt = quadAt(a, c, b, t);
-        const pt2 = quadAt(a, c, b, Math.min(1, t + 0.015));
-        const ang = Math.atan2(pt2[1] - pt[1], pt2[0] - pt[0]);
-        ctx.save();
-        ctx.translate(pt[0], pt[1]);
-        ctx.rotate(ang);
-        ctx.globalAlpha = 0.55 - k * 0.1;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(-22, 0, 30, -0.72, 0.72);
-        ctx.stroke();
-        ctx.restore();
-      }
-      const tip = quadAt(a, c, b, prog);
-      // Arrowhead at the leading edge.
-      const tipPrev = quadAt(a, c, b, Math.max(0, prog - 0.02));
-      const tipAng = Math.atan2(tip[1] - tipPrev[1], tip[0] - tipPrev[0]);
-      ctx.save();
-      ctx.translate(tip[0], tip[1]);
-      ctx.rotate(tipAng);
-      ctx.beginPath();
-      ctx.moveTo(10, 0);
-      ctx.lineTo(-4, 6);
-      ctx.lineTo(-4, -6);
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.restore();
-      drawGlowDot(ctx, tip[0], tip[1], 5.5, color, 0.95);
-      ctx.restore();
-      return tip;
-    };
-
-    const up = easeInOutCubic(seg(p, 0.08, 0.38));
-    const down = easeInOutCubic(seg(p, 0.42, 0.74));
-    drawBeam(outP0, outC, outP1, up, '#38BDF8', true);
-    drawBeam(inP0, inC, inP1, down, '#FBBF24', true);
-
-    // Reflection flash + ripple rings at the lunar surface.
+    // Reflection flash + ripple rings at the single lunar reflection point.
     const bounce = seg(p, 0.34, 0.48);
     if (bounce > 0) {
       const fade = 1 - Math.max(0, bounce - 0.55) / 0.45;
@@ -437,18 +284,18 @@ export function drawRarePropWide(env: SceneEnv, kind: RarePropKind = 'EME'): voi
       for (let i = 0; i < 3; i++) {
         const rr = 6 + i * 13 + bounce * 26;
         ctx.beginPath();
-        ctx.arc(mNear[0], mNear[1], rr, 0, TAU);
+        ctx.arc(hitP[0], hitP[1], rr, 0, TAU);
         ctx.strokeStyle = hexToRgba('#FDE68A', 0.65 - i * 0.17);
         ctx.lineWidth = 2.2 - i * 0.4;
         ctx.stroke();
       }
-      drawGlow(ctx, mNear[0], mNear[1], 42, '#FDE68A', 0.45 * bounce);
-      drawGlowDot(ctx, mNear[0], mNear[1], 6, '#FEF3C7', 1);
+      drawGlow(ctx, hitP[0], hitP[1], 42, '#FDE68A', 0.45 * bounce);
       ctx.restore();
-      drawPill(ctx, tr(lang, 'scenes.rareProp.bounce'), mNear[0] + 20, mNear[1] + 24, {
+      drawPill(ctx, tr(lang, 'scenes.rareProp.bounce'), mc[0], mc[1] + mr + 32, {
         size: 13,
         height: 28,
         paddingX: 11,
+        align: 'center',
         bg: 'rgba(15,23,42,0.72)',
         border: 'rgba(253,230,138,0.55)',
         color: '#FDE68A',
@@ -458,10 +305,47 @@ export function drawRarePropWide(env: SceneEnv, kind: RarePropKind = 'EME'): voi
       });
     }
 
+    // Station markers: A = you (on the globe), B = the other operator.
+    const drawStation = (
+      pt: [number, number],
+      color: string,
+      textColor: string,
+      labelKey: string,
+      pillX: number,
+      pillY: number,
+    ) => {
+      const pulse = 5 + 3 * Math.sin(p * Math.PI * 8);
+      drawGlow(ctx, pt[0], pt[1], 34, color, 0.5);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 11 + pulse, 0, TAU);
+      ctx.strokeStyle = hexToRgba(color, 0.6);
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 4.6, 0, TAU);
+      ctx.fillStyle = textColor;
+      ctx.fill();
+      ctx.restore();
+      drawPill(ctx, tr(lang, labelKey), pillX, pillY, {
+        size: 13,
+        height: 28,
+        paddingX: 11,
+        align: 'center',
+        bg: 'rgba(8,15,38,0.8)',
+        border: hexToRgba(color, 0.6),
+        color: textColor,
+        dotColor: color,
+        family: FONT.sans,
+      });
+    };
+    drawStation(stPt, '#F59E0B', '#FDE68A', 'scenes.rareProp.station', stPt[0] - 44, stPt[1] + 44);
+    drawStation(peerPt, '#0EA5E9', '#BAE6FD', 'scenes.rareProp.peerStation', peerPt[0], peerPt[1] + 42);
+
     // Path labels.
     const oneWay = formatDistance(384_400, lang);
-    const upLbl = quadAt(outP0, outC, outP1, 0.46);
-    drawPill(ctx, tr(lang, 'scenes.rareProp.outbound', { distance: oneWay }), upLbl[0], upLbl[1] - 44, {
+    const upMid: [number, number] = [(stPt[0] + hitP[0]) / 2, (stPt[1] + hitP[1]) / 2];
+    drawPill(ctx, tr(lang, 'scenes.rareProp.outbound', { distance: oneWay }), upMid[0] - 14, upMid[1] - 64, {
       size: 13,
       height: 28,
       paddingX: 12,
@@ -473,8 +357,8 @@ export function drawRarePropWide(env: SceneEnv, kind: RarePropKind = 'EME'): voi
       family: FONT.sans,
       alpha: clamp01(up * 1.5),
     });
-    const dnLbl = quadAt(inP0, inC, inP1, 0.46);
-    drawPill(ctx, tr(lang, 'scenes.rareProp.inbound', { distance: oneWay }), dnLbl[0], dnLbl[1] + 14, {
+    const dnMid: [number, number] = [(hitP[0] + peerPt[0]) / 2, (hitP[1] + peerPt[1]) / 2];
+    drawPill(ctx, tr(lang, 'scenes.rareProp.inbound', { distance: oneWay }), dnMid[0] - 14, dnMid[1] + 46, {
       size: 13,
       height: 28,
       paddingX: 12,
@@ -498,6 +382,7 @@ export function drawRarePropWide(env: SceneEnv, kind: RarePropKind = 'EME'): voi
       align: 'center',
     });
   } else {
+
     // Each non-EME propagation kind gets its own bespoke full-panel scene.
     const ax = px + 28;
     const ay = py + 72;

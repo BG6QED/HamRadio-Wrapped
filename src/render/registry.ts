@@ -72,7 +72,7 @@ const SPECS: SceneSpec[] = [
   },
   {
     id: 'oldFriends',
-    baseDuration: 3.6,
+    baseDuration: 4.2,
     shouldShow: (d) => d.oldFriends.length > 0 && Boolean(d.topFriend),
     draw: drawOldFriends,
   },
@@ -90,7 +90,7 @@ const SPECS: SceneSpec[] = [
   },
   {
     id: 'reunion',
-    baseDuration: 3.2,
+    baseDuration: 3.6,
     shouldShow: (d) => d.reunions.length > 0,
     draw: drawReunion,
   },

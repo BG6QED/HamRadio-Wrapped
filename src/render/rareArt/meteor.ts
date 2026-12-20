@@ -200,10 +200,8 @@ export function drawMeteorScene(
   const P = quadAt(MA, MC, MB, 0.52);
   const up = easeInOutCubic(seg01(p, 0.16, 0.42));
   const down = easeInOutCubic(seg01(p, 0.46, 0.72));
-  const upC: Pt = [(leftBeacon[0] + P[0]) / 2 - w * 0.06, Math.min(leftBeacon[1], P[1]) - h * 0.1];
-  const downC: Pt = [(P[0] + rightBeacon[0]) / 2 + w * 0.06, Math.min(rightBeacon[1], P[1]) - h * 0.08];
-  drawBeam(ctx, leftBeacon, upC, P, up, '#38BDF8', { scale: S });
-  drawBeam(ctx, P, downC, rightBeacon, down, '#FDE68A', { scale: S });
+  drawBeam(ctx, leftBeacon, P, up, '#38BDF8', { scale: S });
+  drawBeam(ctx, P, rightBeacon, down, '#FDE68A', { scale: S });
   drawBounceRings(ctx, P[0], P[1], Math.max(up, down), '#FBBF24', p, S);
 
   // Labels.

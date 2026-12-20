@@ -4,6 +4,7 @@ import { formatDate } from '../../lib/format';
 import { localizeCountry } from '../../lib/countries';
 import { FONT, clamp01, mulberry32 } from '../core';
 import { drawGlow, drawGlowDot, drawText } from '../draw';
+import { drawWavefronts } from '../wave';
 
 export const TAU = Math.PI * 2;
 
@@ -125,87 +126,166 @@ export function drawStars(
   }
 }
 
+/**
+ * A radio leg drawn as a cone of wavefronts radiating from `a` toward `b`.
+ */
 export function drawBeam(
   ctx: CanvasRenderingContext2D,
   a: Pt,
-  c: Pt,
   b: Pt,
   progress: number,
   color: string,
-  opts: { scale?: number; guide?: boolean; underlay?: boolean } = {},
+  opts: { scale?: number; underlay?: boolean; flow?: number; gap?: number; spread?: number } = {},
 ): void {
   const S = opts.scale ?? 1;
-  if (opts.guide !== false) {
-    ctx.save();
-    ctx.setLineDash([5 * S, 9 * S]);
-    ctx.strokeStyle = 'rgba(226,232,240,0.26)';
-    ctx.lineWidth = Math.max(1, 1.4 * S);
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.quadraticCurveTo(c[0], c[1], b[0], b[1]);
-    ctx.stroke();
-    ctx.restore();
-  }
-  if (progress <= 0.002) return;
-  const steps = 44;
-  const maxI = Math.max(1, Math.round(steps * progress));
+  drawWavefronts(ctx, a, b, progress, {
+    color,
+    gap: opts.gap ?? 18 * S,
+    spread: opts.spread ?? 0.13,
+    width: Math.max(1.8, 2.6 * S),
+    alpha: 0.95,
+    floor: 0.22,
+    glow: 11 * S,
+    flow: opts.flow ?? 0,
+    wash: 1,
+    underlay: opts.underlay,
+    glint: !opts.underlay,
+    tip: true,
+  });
+}
+
+/**
+ * Vector Moon that matches the Earth globe's lighting: lit from the upper
+ * left, soft terminator toward the lower right, rim light on the lit edge.
+ * Maria and craters are drawn in local space so they never smear.
+ */
+export function drawMoonSphere(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  R: number,
+  opts: { seed?: number; ring?: string; glow?: string; glowAlpha?: number } = {},
+): void {
+  const ring = opts.ring ?? 'rgba(15,23,42,0.12)';
+  const seed = opts.seed ?? 77;
+
+  drawGlow(ctx, cx, cy, R * 1.75, opts.glow ?? '#CBD5E1', opts.glowAlpha ?? 0.35);
+
+  // Sphere body with a soft cast shadow.
   ctx.save();
-  ctx.lineCap = 'round';
-  if (opts.underlay) {
-    ctx.strokeStyle = 'rgba(8,15,38,0.32)';
-    ctx.lineWidth = Math.max(3.4, 7 * S);
-    ctx.beginPath();
-    for (let i = 0; i <= maxI; i++) {
-      const pt = quadAt(a, c, b, (i / steps) * progress);
-      if (i === 0) ctx.moveTo(pt[0], pt[1]);
-      else ctx.lineTo(pt[0], pt[1]);
-    }
-    ctx.stroke();
-  }
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(2.2, 3.6 * S);
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 14 * S;
+  ctx.shadowColor = 'rgba(15,23,42,0.22)';
+  ctx.shadowBlur = R * 0.45;
+  ctx.shadowOffsetY = R * 0.14;
   ctx.beginPath();
-  for (let i = 0; i <= maxI; i++) {
-    const pt = quadAt(a, c, b, (i / steps) * progress);
-    if (i === 0) ctx.moveTo(pt[0], pt[1]);
-    else ctx.lineTo(pt[0], pt[1]);
-  }
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  // Small wavefront arcs trailing the packet.
-  for (let k = 1; k <= 2; k++) {
-    const t = progress - k * 0.06;
-    if (t <= 0.03) continue;
-    const pt = quadAt(a, c, b, t);
-    const pt2 = quadAt(a, c, b, Math.min(1, t + 0.015));
-    const ang = Math.atan2(pt2[1] - pt[1], pt2[0] - pt[0]);
-    ctx.save();
-    ctx.translate(pt[0], pt[1]);
-    ctx.rotate(ang);
-    ctx.globalAlpha = 0.55 - k * 0.17;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(1.4, 2 * S);
-    ctx.beginPath();
-    ctx.arc(-10 * S, 0, 16 * S, -0.72, 0.72);
-    ctx.stroke();
-    ctx.restore();
-  }
-  const tip = quadAt(a, c, b, progress);
-  const prev = quadAt(a, c, b, Math.max(0, progress - 0.02));
-  const ang = Math.atan2(tip[1] - prev[1], tip[0] - prev[0]);
-  ctx.translate(tip[0], tip[1]);
-  ctx.rotate(ang);
-  ctx.beginPath();
-  ctx.moveTo(10 * S, 0);
-  ctx.lineTo(-4 * S, 6 * S);
-  ctx.lineTo(-4 * S, -6 * S);
-  ctx.closePath();
-  ctx.fillStyle = color;
+  ctx.arc(cx, cy, R, 0, TAU);
+  const base = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.42, R * 0.05, cx, cy, R * 1.06);
+  base.addColorStop(0, '#FFFFFF');
+  base.addColorStop(0.3, '#F5F7FB');
+  base.addColorStop(0.58, '#DDE4EF');
+  base.addColorStop(0.82, '#B6C2D4');
+  base.addColorStop(1, '#808DA4');
+  ctx.fillStyle = base;
   ctx.fill();
   ctx.restore();
-  drawGlowDot(ctx, tip[0], tip[1], Math.max(4.5, 5.5 * S), color, 0.95);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  ctx.clip();
+
+  // Maria — broad soft basaltic plains.
+  const maria: Array<[number, number, number, number, number]> = [
+    [-0.3, -0.26, 0.42, 0.3, 0.3],
+    [0.1, -0.34, 0.28, 0.2, 0.24],
+    [-0.02, 0.02, 0.36, 0.26, 0.26],
+    [0.36, 0.1, 0.22, 0.2, 0.22],
+    [-0.34, 0.22, 0.24, 0.2, 0.22],
+    [0.16, 0.36, 0.24, 0.15, 0.18],
+  ];
+  maria.forEach(([mx, my, rx, ry, alpha], i) => {
+    ctx.save();
+    ctx.translate(cx + mx * R, cy + my * R);
+    ctx.rotate((i - 2) * 0.35);
+    ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    g.addColorStop(0, `rgba(100,116,139,${alpha})`);
+    g.addColorStop(0.55, `rgba(100,116,139,${alpha * 0.72})`);
+    g.addColorStop(1, 'rgba(100,116,139,0)');
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, TAU);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Fine tonal specks.
+  const rnd = mulberry32(seed);
+  for (let i = 0; i < 26; i++) {
+    const a = rnd() * TAU;
+    const rr = Math.sqrt(rnd()) * R * 0.86;
+    const px = cx + Math.cos(a) * rr;
+    const py = cy + Math.sin(a) * rr;
+    const cr = R * (0.014 + rnd() * 0.03);
+    ctx.beginPath();
+    ctx.arc(px, py, cr, 0, TAU);
+    ctx.fillStyle = `rgba(100,116,139,${0.07 + rnd() * 0.08})`;
+    ctx.fill();
+  }
+  // Rimmed craters: faint floor + sunlit upper-left arc.
+  for (let i = 0; i < 9; i++) {
+    const a = rnd() * TAU;
+    const rr = Math.sqrt(rnd()) * R * 0.74;
+    const px = cx + Math.cos(a) * rr;
+    const py = cy + Math.sin(a) * rr;
+    const cr = R * (0.04 + rnd() * 0.055);
+    const cg = ctx.createRadialGradient(px - cr * 0.2, py - cr * 0.2, cr * 0.1, px, py, cr);
+    cg.addColorStop(0, 'rgba(100,116,139,0.2)');
+    cg.addColorStop(0.7, 'rgba(100,116,139,0.12)');
+    cg.addColorStop(1, 'rgba(100,116,139,0)');
+    ctx.beginPath();
+    ctx.arc(px, py, cr, 0, TAU);
+    ctx.fillStyle = cg;
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px, py, cr, Math.PI * 0.86, Math.PI * 1.72);
+    ctx.strokeStyle = `rgba(255,255,255,${0.28 + rnd() * 0.22})`;
+    ctx.lineWidth = Math.max(1, R * 0.016);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Terminator shade toward the lower right, matching the Earth's lighting.
+  const shade = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  shade.addColorStop(0, 'rgba(15,23,42,0)');
+  shade.addColorStop(0.42, 'rgba(15,23,42,0)');
+  shade.addColorStop(0.8, 'rgba(15,23,42,0.28)');
+  shade.addColorStop(1, 'rgba(15,23,42,0.55)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  ctx.restore();
+
+  // Rim light and hairline outline.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, Math.PI * 0.78, Math.PI * 1.68);
+  ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+  ctx.lineWidth = Math.max(1.8, R * 0.035);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 1, Math.PI * 0.08, Math.PI * 0.52);
+  ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+  ctx.lineWidth = Math.max(1, R * 0.02);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  ctx.strokeStyle = ring;
+  ctx.lineWidth = Math.max(1, R * 0.018);
+  ctx.stroke();
+  ctx.restore();
 }
 
 export function drawBounceRings(

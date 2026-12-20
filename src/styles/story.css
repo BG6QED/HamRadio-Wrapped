@@ -544,32 +544,6 @@ select option:hover {
   color: #2563eb;
   transform: translateX(2px);
 }
-.exp-action--primary {
-  border-color: #0f172a;
-  background: #0f172a;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
-}
-.exp-action--primary .exp-action__icon {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-}
-.exp-action--primary .exp-action__text strong {
-  color: #ffffff;
-}
-.exp-action--primary .exp-action__text small {
-  color: rgba(226, 232, 240, 0.82);
-}
-.exp-action--primary .exp-action__go {
-  color: rgba(255, 255, 255, 0.72);
-}
-.exp-action--primary:hover {
-  border-color: #1e293b;
-  background: #1e293b;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
-}
-.exp-action--primary:hover .exp-action__go {
-  color: #ffffff;
-}
 .exp-actions--image .exp-action--tile {
   flex-direction: column;
   align-items: flex-start;
