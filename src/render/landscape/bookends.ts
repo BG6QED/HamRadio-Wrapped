@@ -76,10 +76,12 @@ export function drawBookendsWide(env: SceneEnv): void {
     ctx.save();
     ctx.globalAlpha *= badgeE;
     const cx = (leftX + rightX) / 2;
+    const badgeSize = isZh ? 34 : 28;
     fillRoundRect(ctx, cx - 96, lineY - 42, 192, 84, 42, 'rgba(255,255,255,0.94)');
     strokeRoundRect(ctx, cx - 96, lineY - 42, 192, 84, 42, hexToRgba(theme.accent, 0.3), 1.3);
-    drawText(ctx, tr(lang, 'scenes.bookends.daysValue', { days: spanDays }), cx, lineY + 12, {
-      size: isZh ? 34 : 28,
+    // drawText uses a top baseline: centre it inside the 84px-tall badge.
+    drawText(ctx, tr(lang, 'scenes.bookends.daysValue', { days: spanDays }), cx, lineY - badgeSize / 2, {
+      size: badgeSize,
       family: isZh ? FONT.serif : FONT.sans,
       weight: 800,
       color: theme.accent,
