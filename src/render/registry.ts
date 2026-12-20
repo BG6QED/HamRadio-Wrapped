@@ -14,8 +14,6 @@ import {
   drawRareProp,
   drawSatellites,
   drawHeatmapScene,
-  drawStreak,
-  drawResonance,
   drawMoment,
   drawAwards,
   drawStation,
@@ -41,6 +39,20 @@ interface SceneSpec {
   draw: (env: SceneEnv) => void;
 }
 
+/**
+ * Story order. Every metric has exactly one scene that owns it as its main
+ * subject; recaps (outro) and cross-references (sub-lines) are allowed to
+ * mention it again. EME / MS / AS / AUR each keep their own card.
+ *
+ *   1. Open        intro → station → bookends
+ *   2. Where       farthest → nearest → worldMap
+ *   3. Who         oldFriends → steadyFriends → newFriends → reunion
+ *   4. When        peakHour → heatmap (active days + calendar + monthly + streak)
+ *   5. Propagation taste → propModes → rareProp ×4 → satellites → contests
+ *   6. Field       onTheRoad → honors → rarePrefixes
+ *   7. Records     records → career (career already charts year over year)
+ *   8. Close       moment → awards → outro
+ */
 const SPECS: SceneSpec[] = [
   { id: 'intro', baseDuration: 3.2, shouldShow: () => true, draw: drawIntro },
   {
@@ -50,6 +62,14 @@ const SPECS: SceneSpec[] = [
     draw: drawStation,
   },
   { id: 'bookends', baseDuration: 3.4, shouldShow: (d) => d.firstQso.id !== d.lastQso.id, draw: drawBookends },
+  { id: 'farthest', baseDuration: 3.6, shouldShow: (d) => Boolean(d.farthest), draw: drawFarthest },
+  { id: 'nearest', baseDuration: 3.4, shouldShow: (d) => d.totalQso > 1 && Boolean(d.nearest), draw: drawNearest },
+  {
+    id: 'worldMap',
+    baseDuration: 4.2,
+    shouldShow: (d) => d.mapPoints.length > 0 && Boolean(d.mapMyPoint),
+    draw: drawWorldMap,
+  },
   {
     id: 'oldFriends',
     baseDuration: 3.6,
@@ -63,25 +83,25 @@ const SPECS: SceneSpec[] = [
     draw: drawSteadyFriends,
   },
   {
-    id: 'reunion',
-    baseDuration: 3.2,
-    shouldShow: (d) => d.reunions.length > 0,
-    draw: drawReunion,
-  },
-  {
     id: 'newFriends',
     baseDuration: 3.6,
     shouldShow: (d) => d.newFriends.length > 0 && Boolean(d.newFriendHighlight),
     draw: drawNewFriends,
   },
-  { id: 'peakHour', baseDuration: 3.2, shouldShow: (d) => d.totalQso > 0, draw: drawPeakHour },
-  { id: 'farthest', baseDuration: 3.6, shouldShow: (d) => Boolean(d.farthest), draw: drawFarthest },
-  { id: 'nearest', baseDuration: 3.4, shouldShow: (d) => d.totalQso > 1 && Boolean(d.nearest), draw: drawNearest },
   {
-    id: 'worldMap',
-    baseDuration: 4.2,
-    shouldShow: (d) => d.mapPoints.length > 0 && Boolean(d.mapMyPoint),
-    draw: drawWorldMap,
+    id: 'reunion',
+    baseDuration: 3.2,
+    shouldShow: (d) => d.reunions.length > 0,
+    draw: drawReunion,
+  },
+  { id: 'peakHour', baseDuration: 3.2, shouldShow: (d) => d.totalQso > 0, draw: drawPeakHour },
+  {
+    // Merged "showing up" card: active days, calendar heatmap, monthly rhythm
+    // and the longest streak all live here (former `streak` scene absorbed).
+    id: 'heatmap',
+    baseDuration: 4.4,
+    shouldShow: () => true,
+    draw: drawHeatmapScene,
   },
   {
     id: 'taste',
@@ -90,20 +110,14 @@ const SPECS: SceneSpec[] = [
     draw: drawTaste,
   },
   {
-    id: 'onTheRoad',
-    baseDuration: 3.8,
+    id: 'propModes',
+    baseDuration: 4.0,
     shouldShow: (d) => {
-      const a = d.honors.activations;
-      return (
-        a.activationCount > 0 ||
-        a.portableQsoCount > 0 ||
-        a.activationGrids.length > 0 ||
-        a.portableCalls.length > 0 ||
-        a.activatedParks.length > 0 ||
-        a.workedParks.length > 0
-      );
+      if (d.propModeQsoCount <= 0) return false;
+      const nonRare = d.propModes.some((m) => !['EME', 'MS', 'AS', 'AUR'].includes(m.mode));
+      return nonRare || d.propModeQsoCount / Math.max(1, d.totalQso) >= 0.05;
     },
-    draw: drawOnTheRoad,
+    draw: drawPropModes,
   },
   ...(
     [
@@ -120,34 +134,32 @@ const SPECS: SceneSpec[] = [
       draw: (env) => drawRareProp(env, kind),
     }),
   ),
-  {
-    id: 'propModes',
-    baseDuration: 4.0,
-    shouldShow: (d) => {
-      if (d.propModeQsoCount <= 0) return false;
-      const nonRare = d.propModes.some((m) => !['EME', 'MS', 'AS', 'AUR'].includes(m.mode));
-      return nonRare || d.propModeQsoCount / Math.max(1, d.totalQso) >= 0.05;
-    },
-    draw: drawPropModes,
-  },
   { id: 'satellites', baseDuration: 3.6, shouldShow: (d) => d.satellites.length > 0, draw: drawSatellites },
   { id: 'contests', baseDuration: 3.4, shouldShow: (d) => d.contests.length > 0, draw: drawContests },
+  {
+    id: 'onTheRoad',
+    baseDuration: 3.8,
+    shouldShow: (d) => {
+      const a = d.honors.activations;
+      return (
+        a.activationCount > 0 ||
+        a.portableQsoCount > 0 ||
+        a.activationGrids.length > 0 ||
+        a.portableCalls.length > 0 ||
+        a.activatedParks.length > 0 ||
+        a.workedParks.length > 0
+      );
+    },
+    draw: drawOnTheRoad,
+  },
   { id: 'honors', baseDuration: 3.8, shouldShow: (d) => d.honors.hasData, draw: drawHonors },
   { id: 'rarePrefixes', baseDuration: 3.6, shouldShow: (d) => d.rarePrefixes.length > 0, draw: drawRarePrefixes },
-  { id: 'heatmap', baseDuration: 3.2, shouldShow: () => true, draw: drawHeatmapScene },
-  { id: 'streak', baseDuration: 3.2, shouldShow: () => true, draw: drawStreak },
-  { id: 'records', baseDuration: 3.4, shouldShow: () => true, draw: drawRecords },
+  { id: 'records', baseDuration: 3.8, shouldShow: () => true, draw: drawRecords },
   {
     id: 'career',
     baseDuration: 4.4,
     shouldShow: (d) => d.career.spanYears > 1,
     draw: drawCareer,
-  },
-  {
-    id: 'resonance',
-    baseDuration: 3.2,
-    shouldShow: (d) => Boolean(d.yearOverYear && d.yearOverYear.delta > 0),
-    draw: drawResonance,
   },
   { id: 'moment', baseDuration: 3.2, shouldShow: (d) => Boolean(d.specialMoment), draw: drawMoment },
   {

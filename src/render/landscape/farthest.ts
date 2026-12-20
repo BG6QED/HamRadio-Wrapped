@@ -212,7 +212,7 @@ export function drawFarthestWide(env: SceneEnv): void {
         align: 'right',
       });
       const cn = localizeCountry(b.country, lang);
-      drawText(ctx, clipText(ctx, `${b.call}${cn ? ` · ${cn}` : ''} · ${formatDate(b.qsoDate, lang, 'monthDay')}`, bw - 70), bx + 72, y + 8, {
+      drawText(ctx, clipText(ctx, `${b.call}${cn ? ` · ${cn}` : ''} · ${formatDate(b.qsoDate, lang, 'monthDay')}`, bw), bx, y + 68, {
         size: 14,
         family: FONT.sans,
         weight: 500,

@@ -15,7 +15,6 @@ export function drawHonors(env: SceneEnv): void {
   const c = h.confirmations;
   const bp = h.bandPoints;
   const zones = h.zones;
-  const act = h.activations;
   drawBackdrop(env, { seed: 161, beaconX: W * 0.82, beaconY: H * 0.16, warmAlpha: 0.14, coolAlpha: 0.05, rings: false, grid: false });
   if (env.backdropOnly) return;
   drawEyebrow(env);
@@ -72,11 +71,13 @@ export function drawHonors(env: SceneEnv): void {
     maxLines: 2,
   });
 
-  // ---- Three summary tiles: band-mode points, zones, portable/expedition ----
+  // ---- Two summary tiles: band-mode points, CQ/ITU zones ----
+  // Portable / POTA activations have their own `onTheRoad` card, so the
+  // former third tile (activations) is no longer repeated here.
   const stripY = 798;
-  const stripH = 148;
+  const stripH = 138;
   const tileGap = 12;
-  const tileW = (W - M * 2 - tileGap * 2) / 3;
+  const tileW = (W - M * 2 - tileGap) / 2;
 
   const drawTile = (i: number, title: string, drawInner: (x: number, y: number, w: number, h: number, alpha: number) => void) => {
     const a = easeOutCubic(seg(p, 0.18 + i * 0.04, 0.34 + i * 0.04));
@@ -120,27 +121,6 @@ export function drawHonors(env: SceneEnv): void {
     drawText(ctx, l2, x + 20, y + 106, { size: s2, family: FONT.sans, weight: 700, color: C.cream });
   });
 
-  drawTile(2, tr(lang, 'scenes.honors.activationsTitle'), (x, y, w) => {
-    const hasAct = act.activationCount > 0;
-    const value = hasAct ? `${formatInt(lang, act.activationCount)} ${tr(lang, 'scenes.honors.activationsUnit')}` : '—';
-    const size = Math.min(28, fitSize(ctx, value, w - 40, 28, FONT.sans, 800, 18));
-    drawText(ctx, value, x + 20, y + 70, { size, family: FONT.sans, weight: 800, color: C.cream });
-    const sub = hasAct
-      ? `${formatInt(lang, act.activationGrids.length)} ${tr(lang, 'scenes.honors.activationGrids')}`
-      : act.workedParks.length || act.activatedParks.length
-        ? tr(lang, 'scenes.honors.parksSub', {
-            worked: formatInt(lang, act.workedParks.length),
-            activated: formatInt(lang, act.activatedParks.length),
-          })
-        : '—';
-    drawText(ctx, sub, x + 20, y + 112, {
-      size: 16,
-      family: FONT.sans,
-      weight: 500,
-      color: C.muted,
-    });
-  });
-
   // ---- Award progress grid (fills the lower half; 1–6 cards) ----
   const rows = awardRowsOf(h.awards);
   const areaX = M;
@@ -156,8 +136,8 @@ export function drawHonors(env: SceneEnv): void {
   const totalH = rowCount * cardH + gap * (rowCount - 1);
   const startY = areaY + Math.max(0, (areaH - totalH) / 2);
 
-  drawHairline(ctx, M, 966, W - M, 966, C.line, 1.2, 0.7);
-  spacedText(ctx, isZh ? tr(lang, 'scenes.honors.awardsTitle') : tr(lang, 'scenes.honors.awardsTitle').toUpperCase(), M, 930, {
+  drawHairline(ctx, M, 982, W - M, 982, C.line, 1.2, 0.7);
+  spacedText(ctx, isZh ? tr(lang, 'scenes.honors.awardsTitle') : tr(lang, 'scenes.honors.awardsTitle').toUpperCase(), M, 956, {
     size: 18,
     tracking: 3,
     color: C.muted,

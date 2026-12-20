@@ -1,6 +1,6 @@
 import { M, TAU, gradientFor, kicker, panel, pill, themeOf, wideBackdrop, wideBody, wideChrome, wideTitle } from './shared';
 import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba, seg } from '../core';
-import { drawHeroNumber, drawPill, drawText, measureTracked } from '../draw';
+import { drawHeroNumber, drawPill, drawText, measureTracked, setFont } from '../draw';
 import { tr } from '../../lib/i18n';
 import { formatDate, formatInt } from '../../lib/format';
 import { localizeCountry } from '../../lib/countries';
@@ -112,13 +112,27 @@ export function drawMomentWide(env: SceneEnv): void {
     weight: 700,
   });
   void bw;
-  drawText(ctx, `${m.call}${country ? ` · ${country}` : ''}`, cx, py + ph - 54, {
-    size: 20,
-    family: FONT.sans,
-    weight: 500,
-    color: C.muted,
-    align: 'center',
+  const callTxt = m.call;
+  const tailTxt = country ? ` · ${country}` : '';
+  setFont(ctx, 700, 23, FONT.mono);
+  const callW = ctx.measureText(callTxt).width;
+  setFont(ctx, 500, 20, FONT.sans);
+  const tailW = ctx.measureText(tailTxt).width;
+  const lineStart = cx - (callW + tailW) / 2;
+  drawText(ctx, callTxt, lineStart, py + ph - 54, {
+    size: 23,
+    family: FONT.mono,
+    weight: 700,
+    color: theme.accent,
   });
+  if (tailTxt) {
+    drawText(ctx, tailTxt, lineStart + callW, py + ph - 54, {
+      size: 20,
+      family: FONT.sans,
+      weight: 500,
+      color: C.muted,
+    });
+  }
   ctx.restore();
   ctx.restore();
 }

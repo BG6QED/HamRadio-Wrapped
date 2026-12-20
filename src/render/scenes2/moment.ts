@@ -1,6 +1,6 @@
-import { M, TAU, countUp, countryOf, drawEyebrow } from './shared';
-import { C, FONT, type SceneEnv, clamp01, easeOutCubic, easeOutQuint, hexToRgba, mulberry32, seg } from '../core';
-import { amberGradient, creamGradient, drawBackdrop, drawChrome, drawGlow, drawHeading, drawHeroNumber, drawParagraph, drawSignalMark, drawText, fitSize } from '../draw';
+import { M, countUp, countryOf, drawEyebrow } from './shared';
+import { C, FONT, type SceneEnv, clamp01, easeOutCubic, easeOutQuint, hexToRgba, seg } from '../core';
+import { amberGradient, creamGradient, drawBackdrop, drawChrome, drawGlow, drawHeading, drawHeroNumber, drawParagraph, drawText, fitSize, spacedText } from '../draw';
 import { tr } from '../../lib/i18n';
 import { formatDate, formatInt } from '../../lib/format';
 
@@ -53,94 +53,102 @@ export function drawMoment(env: SceneEnv): void {
     align: 'right',
   });
 
-  // Signal burst
-  const cx = W / 2;
-  const cy = 1066;
-  const bloom = easeOutCubic(seg(p, 0.18, 0.62));
-  drawGlow(ctx, cx, cy, 420, C.amber, 0.2 * bloom);
-  ctx.save();
-  ctx.globalAlpha = 0.55 * bloom;
-  ctx.setLineDash([3, 12]);
-  ctx.strokeStyle = 'rgba(15,23,42,0.28)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 330, 0, TAU);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(cx, cy, 228, 0, TAU);
-  ctx.stroke();
-  ctx.restore();
-
-  const rnd = mulberry32(300 + m.qsoCount);
-  // rays
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * TAU + rnd() * 0.08;
-    const r0 = 134 + rnd() * 26;
-    const len = (58 + rnd() * 154) * bloom;
-    const r1 = r0 + len;
-    const alpha = (0.12 + rnd() * 0.26) * bloom;
-    ctx.save();
-    ctx.strokeStyle = hexToRgba(i % 5 === 0 ? C.cyan : C.amber, alpha);
-    ctx.lineWidth = i % 4 === 0 ? 2.6 : 1.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-    ctx.stroke();
-    ctx.restore();
-  }
-  // particles (bounded so the visual stays elegant, not cluttered)
-  const particleCount = Math.min(84, Math.max(18, m.qsoCount));
-  for (let i = 0; i < particleCount; i++) {
-    const a = rnd() * TAU;
-    const rr = (148 + Math.pow(rnd(), 0.7) * 172) * (0.72 + 0.28 * bloom);
-    const px = cx + Math.cos(a) * rr;
-    const py = cy + Math.sin(a) * rr * 0.9;
-    const tw = 0.55 + 0.45 * Math.sin(p * Math.PI * 10 + i * 1.7);
-    const size = 1.6 + rnd() * 3.2;
-    const e = easeOutCubic(seg(p, 0.2 + (i / particleCount) * 0.22, 0.4 + (i / particleCount) * 0.22));
-    ctx.beginPath();
-    ctx.arc(px, py, size * e, 0, TAU);
-    ctx.fillStyle = i % 4 === 0 ? hexToRgba(C.cyan, 0.72 * tw * e) : hexToRgba('#60A5FA', 0.86 * tw * e);
-    ctx.fill();
-  }
-
-  // Center medallion with the first call of that day
-  const me = easeOutCubic(seg(p, 0.24, 0.46));
-  ctx.save();
-  ctx.globalAlpha = me;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 112, 0, TAU);
-  const med = ctx.createRadialGradient(cx, cy - 30, 12, cx, cy, 116);
-  med.addColorStop(0, 'rgba(255,255,255,0.96)');
-  med.addColorStop(1, 'rgba(226,232,240,0.96)');
-  ctx.fillStyle = med;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(37,99,235,0.55)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-
+  // Contact spotlight: the station you worked that day sits on a live
+  // waveform — the trace of the QSO that lit up the frequency.
   const country = countryOf(m.country, env);
-  const callSize = fitSize(ctx, m.call, 180, 36, FONT.mono, 700, 22);
-  drawText(ctx, m.call, cx, cy - 34, {
-    size: callSize,
+  const ge = easeOutCubic(seg(p, 0.18, 0.44));
+  const contactLabel = tr(lang, 'scenes.moment.contactLabel');
+  spacedText(ctx, isZh ? contactLabel : contactLabel.toUpperCase(), M, 916, {
+    size: 20,
+    tracking: 2.6,
+    color: C.muted,
+    alpha: 0.78 * ge,
+    family: FONT.mono,
+    weight: 600,
+  });
+
+  const callSize = fitSize(ctx, m.call, W - M * 2, 118, FONT.mono, 700, 56);
+  ctx.save();
+  ctx.translate(0, (1 - ge) * 22);
+  ctx.globalAlpha *= clamp01(ge);
+  drawHeroNumber(ctx, m.call, M - 4, 944, callSize, {
+    fill: amberGradient(ctx, 944, 944 + callSize),
     family: FONT.mono,
     weight: 700,
-    color: C.amber,
-    alpha: me,
-    align: 'center',
+    tracking: -callSize * 0.02,
   });
-  drawText(ctx, country || '', cx, cy + 10, {
-    size: 24,
-    family: FONT.serif,
-    weight: 500,
-    color: C.cream,
-    alpha: 0.72 * me,
-    align: 'center',
+  ctx.restore();
+  if (country) {
+    drawText(ctx, country, M + 2, 1108, {
+      size: isZh ? 34 : 30,
+      family: isZh ? FONT.serif : FONT.sans,
+      weight: 600,
+      color: C.cream,
+      alpha: 0.72 * ge,
+    });
+  }
+
+  // Animated waveform + oscilloscope graticule
+  const waveIn = easeOutCubic(seg(p, 0.26, 0.7));
+  const wx0 = M;
+  const ww = W - M * 2;
+  const wy = 1218;
+  ctx.save();
+  ctx.globalAlpha = 0.55 * ge;
+  ctx.strokeStyle = 'rgba(15,23,42,0.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(wx0, wy);
+  ctx.lineTo(wx0 + ww, wy);
+  for (let i = 0; i <= 8; i++) {
+    const gx = wx0 + (ww * i) / 8;
+    const tick = i % 4 === 0 ? 8 : 4;
+    ctx.moveTo(gx, wy - tick);
+    ctx.lineTo(gx, wy + tick);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  const waves = [
+    { amp: 34, cycles: 5.5, phase: 0.2, width: 2.8, from: C.amber, to: C.cyan, alpha: 0.92, dir: 1 },
+    { amp: 18, cycles: 9, phase: 1.9, width: 1.6, from: C.cyan, to: C.amber, alpha: 0.42, dir: -1 },
+  ];
+  waves.forEach((w, wi) => {
+    const grad = ctx.createLinearGradient(wx0, 0, wx0 + ww, 0);
+    grad.addColorStop(0, hexToRgba(w.from, 0.08));
+    grad.addColorStop(0.2, hexToRgba(w.from, w.alpha));
+    grad.addColorStop(0.8, hexToRgba(w.to, w.alpha));
+    grad.addColorStop(1, hexToRgba(w.to, 0.08));
+    ctx.save();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = w.width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    const steps = 200;
+    const limit = Math.floor(steps * waveIn);
+    let headX = wx0;
+    let headY = wy;
+    for (let i = 0; i <= limit; i++) {
+      const t = i / steps;
+      const env = Math.pow(Math.sin(Math.PI * t), 0.65) * waveIn;
+      const y = wy + Math.sin(t * Math.PI * 2 * w.cycles + w.phase + p * 7 * w.dir) * w.amp * env;
+      const x = wx0 + t * ww;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+      headX = x;
+      headY = y;
+    }
+    ctx.stroke();
+    if (wi === 0 && waveIn > 0.02 && waveIn < 0.995) {
+      drawGlow(ctx, headX, headY, 32, C.cyan, 0.4);
+      ctx.beginPath();
+      ctx.arc(headX, headY, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = C.amber;
+      ctx.fill();
+    }
+    ctx.restore();
   });
-  // small signal glyph
-  drawSignalMark(ctx, cx, cy + 58, 24, C.cream, 0.5 * me);
 
   // Narrative
   const be = easeOutCubic(seg(p, 0.42, 0.58));

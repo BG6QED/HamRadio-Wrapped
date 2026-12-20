@@ -17,7 +17,6 @@ export function drawHonorsWide(env: SceneEnv): void {
   const c = h.confirmations;
   const bp = h.bandPoints;
   const zones = h.zones;
-  const act = h.activations;
   const hasConf = c.hasData;
   const heroTarget = hasConf ? c.confirmedDxcc : bp.worked;
   const heroStr = formatInt(lang, heroTarget);
@@ -62,18 +61,7 @@ export function drawHonorsWide(env: SceneEnv): void {
   const cqPart = `${tr(lang, 'scenes.honors.cqZonesLabel')} ${zones.cqZones.length ? `${formatInt(lang, zones.cqZones.length)}/40` : '—'}`;
   const ituPart = `${tr(lang, 'scenes.honors.ituZonesLabel')} ${zones.ituZones.length ? `${formatInt(lang, zones.ituZones.length)}/90` : '—'}`;
   lines.push(`${cqPart}  ·  ${ituPart}`);
-  if (act.activationCount > 0) {
-    lines.push(
-      `${tr(lang, 'scenes.honors.activationsTitle')} ${formatInt(lang, act.activationCount)} ${tr(lang, 'scenes.honors.activationsUnit')}  ·  ${formatInt(lang, act.activationGrids.length)} ${tr(lang, 'scenes.honors.activationGrids')}`,
-    );
-  } else if (act.workedParks.length || act.activatedParks.length) {
-    lines.push(
-      tr(lang, 'scenes.honors.parksSub', {
-        worked: formatInt(lang, act.workedParks.length),
-        activated: formatInt(lang, act.activatedParks.length),
-      }),
-    );
-  }
+  // Portable / POTA activations live on the `onTheRoad` card only.
   if (hasConf) {
     lines.push(
       tr(lang, 'scenes.honors.confirmLine', {

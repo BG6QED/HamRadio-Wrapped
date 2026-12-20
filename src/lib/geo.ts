@@ -57,6 +57,23 @@ export function gridToLatLon(grid?: string | null): GeoPoint | undefined {
   return { lat: lat + latSize / 2, lon: lon + lonSize / 2 };
 }
 
+/** Initial great-circle bearing from `a` to `b`, degrees clockwise from north (0–360). */
+export function bearingDeg(a: GeoPoint, b: GeoPoint): number {
+  const lat1 = a.lat * DEG;
+  const lat2 = b.lat * DEG;
+  const dLon = (b.lon - a.lon) * DEG;
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  return ((Math.atan2(y, x) / DEG) + 360) % 360;
+}
+
+const COMPASS_KEYS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+
+/** 8-point compass key for a bearing (each sector spans 45°, centred on the cardinal). */
+export function compassKey(deg: number): (typeof COMPASS_KEYS)[number] {
+  return COMPASS_KEYS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
 /** Great-circle distance in kilometres. */
 export function haversineKm(a: GeoPoint, b: GeoPoint): number {
   const dLat = (b.lat - a.lat) * DEG;

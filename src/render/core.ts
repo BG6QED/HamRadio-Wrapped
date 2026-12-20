@@ -27,9 +27,7 @@ export type SceneId =
   | 'honors'
   | 'rarePrefixes'
   | 'heatmap'
-  | 'streak'
   | 'records'
-  | 'resonance'
   | 'moment'
   | 'awards'
   | 'outro';

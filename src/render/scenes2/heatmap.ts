@@ -2,7 +2,7 @@ import { M, countUp, drawEyebrow } from './shared';
 import { C, FONT, type SceneEnv, easeOutCubic, hexToRgba, seg } from '../core';
 import { amberGradient, drawBackdrop, drawChrome, drawGlow, drawHairline, drawHeading, drawHeroNumber, drawParagraph, drawPill, drawText, fillRoundRect, setFont, spacedText, strokeRoundRect } from '../draw';
 import { tr } from '../../lib/i18n';
-import { formatDate, formatInt, formatMonthName, formatMonthShort } from '../../lib/format';
+import { formatInt, formatMonthName, formatMonthShort } from '../../lib/format';
 
 /* ------------------------------------------------------------------ */
 /* 9 · Heatmap                                                         */
@@ -57,9 +57,9 @@ export function drawHeatmapScene(env: SceneEnv): void {
     family: isZh ? FONT.serif : FONT.mono,
   });
 
-  // Right: busiest day
+  // Right: longest streak (absorbed from the former `streak` scene).
   const re = easeOutCubic(seg(p, 0.14, 0.32));
-  drawText(ctx, tr(lang, 'scenes.heatmap.peak'), W - M, 610, {
+  drawText(ctx, tr(lang, 'scenes.heatmap.longest'), W - M, 606, {
     size: 20,
     family: isZh ? FONT.serif : FONT.mono,
     weight: 500,
@@ -67,18 +67,10 @@ export function drawHeatmapScene(env: SceneEnv): void {
     alpha: 0.78 * re,
     align: 'right',
   });
-  drawText(ctx, formatDate(data.busiestDay.date, lang, 'long'), W - M, 646, {
-    size: 27,
-    family: isZh ? FONT.serif : FONT.mono,
-    weight: 600,
-    color: C.cream,
-    alpha: 0.92 * re,
-    align: 'right',
-  });
-  drawText(ctx, `+ ${formatInt(lang, data.busiestDay.count)} ${tr(lang, 'common.qso')}`, W - M, 690, {
-    size: 24,
-    family: FONT.mono,
-    weight: 700,
+  drawText(ctx, tr(lang, 'scenes.heatmap.longestValue', { count: formatInt(lang, data.longestStreak) }), W - M, 646, {
+    size: isZh ? 46 : 40,
+    family: isZh ? FONT.serif : FONT.display,
+    weight: 800,
     color: C.amber,
     alpha: re,
     align: 'right',
@@ -143,19 +135,24 @@ export function drawHeatmapScene(env: SceneEnv): void {
     }
   });
 
-  // Legend
+  // Legend — laid out from measured text so longer locales don't collide.
   const legendY = 1118;
-  drawText(ctx, tr(lang, 'scenes.heatmap.legendLess'), W - 356, legendY, {
+  let lx = 62;
+  const lessLabel = tr(lang, 'scenes.heatmap.legendLess');
+  drawText(ctx, lessLabel, lx, legendY, {
     size: 17,
     family: isZh ? FONT.serif : FONT.mono,
     weight: 500,
     color: C.muted,
     alpha: 0.75 * pe,
   });
+  setFont(ctx, 500, 17, isZh ? FONT.serif : FONT.mono);
+  lx += ctx.measureText(lessLabel).width + 12;
   ['rgba(15,23,42,0.08)', '#1D4ED8', '#93C5FD', '#60A5FA', '#60A5FA'].forEach((col, i) => {
-    fillRoundRect(ctx, W - 314 + i * 22, legendY + 1, 15, 15, 3.5, col);
+    fillRoundRect(ctx, lx + i * 21, legendY + 1, 15, 15, 3.5, col);
   });
-  drawText(ctx, tr(lang, 'scenes.heatmap.legendMore'), W - 190, legendY, {
+  lx += 5 * 21 + 10;
+  drawText(ctx, tr(lang, 'scenes.heatmap.legendMore'), lx, legendY, {
     size: 17,
     family: isZh ? FONT.serif : FONT.mono,
     weight: 500,

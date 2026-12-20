@@ -31,7 +31,7 @@ export function drawPeakHourWide(env: SceneEnv): void {
   const titleEnd = wideTitle(env, tr(lang, 'scenes.peakHour.title'), M, 438, 740, { base: isZh ? 62 : 54, max: 70 });
   const bodyEnd = wideBody(
     env,
-    tr(lang, 'scenes.peakHour.body', { period, hour: isZh ? String(h).padStart(2, '0') : String(h) }),
+    tr(lang, `scenes.peakHour.bodies.${periodKey}`, { period, hour: isZh ? String(h).padStart(2, '0') : String(h) }),
     M,
     titleEnd + 22,
     720,

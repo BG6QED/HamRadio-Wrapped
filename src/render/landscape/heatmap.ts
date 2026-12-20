@@ -2,7 +2,7 @@ import { M, countUp, gradientFor, kicker, panel, themeOf, wideBackdrop, wideBody
 import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba, seg } from '../core';
 import { drawHeroNumber, drawText, fillRoundRect, setFont } from '../draw';
 import { tr } from '../../lib/i18n';
-import { formatDate, formatInt, formatMonthShort } from '../../lib/format';
+import { formatInt, formatMonthShort } from '../../lib/format';
 
 /* ------------------------------------------------------------------ */
 /* 10 · Heatmap                                                        */
@@ -55,17 +55,17 @@ export function drawHeatmapWide(env: SceneEnv): void {
   });
   ctx.restore();
 
-  // Peak day card.
-  const pka = easeOutCubic(seg(p, 0.3, 0.46));
-  const peakY = Math.min(858, bodyEnd + 240);
-  panel(ctx, M, peakY, 716, 106, { alpha: pka, radius: 24, fill: 'rgba(255,255,255,0.68)' });
+  // Longest streak card (absorbed from the former `streak` scene).
+  const sta = easeOutCubic(seg(p, 0.3, 0.46));
+  const statY = Math.min(858, bodyEnd + 240);
+  panel(ctx, M, statY, 716, 106, { alpha: sta, radius: 24, fill: 'rgba(255,255,255,0.68)' });
   ctx.save();
-  ctx.globalAlpha *= clamp01(pka);
-  drawText(ctx, tr(lang, 'scenes.heatmap.peak'), M + 28, peakY + 20, { size: 16, family: FONT.sans, weight: 600, color: theme.accent });
-  drawText(ctx, tr(lang, 'scenes.heatmap.peakValue', { date: formatDate(data.busiestDay.date, lang, 'long'), count: formatInt(lang, data.busiestDay.count) }), M + 28, peakY + 50, {
-    size: 24,
+  ctx.globalAlpha *= clamp01(sta);
+  drawText(ctx, tr(lang, 'scenes.heatmap.longest'), M + 28, statY + 18, { size: 16, family: FONT.sans, weight: 600, color: theme.accent });
+  drawText(ctx, tr(lang, 'scenes.heatmap.longestValue', { count: formatInt(lang, data.longestStreak) }), M + 28, statY + 44, {
+    size: 34,
     family: FONT.sans,
-    weight: 700,
+    weight: 800,
     color: C.cream,
   });
   ctx.restore();
@@ -152,21 +152,14 @@ export function drawHeatmapWide(env: SceneEnv): void {
     align: 'right',
   });
 
-  // Summary divider + peak line
+  // Summary divider + longest streak
   const sumY = py + 62;
-  drawText(ctx, tr(lang, 'scenes.heatmap.peak'), px + 48, sumY, { size: 16, family: FONT.sans, weight: 600, color: C.muted });
-  drawText(ctx, `${formatDate(data.busiestDay.date, lang, 'long')} · ${formatInt(lang, data.busiestDay.count)}`, px + 48, sumY + 30, {
+  drawText(ctx, tr(lang, 'scenes.heatmap.longest'), px + 48, sumY, { size: 16, family: FONT.sans, weight: 600, color: C.muted });
+  drawText(ctx, tr(lang, 'scenes.heatmap.longestValue', { count: formatInt(lang, data.longestStreak) }), px + 48, sumY + 26, {
     size: 24,
     family: FONT.sans,
     weight: 700,
     color: C.cream,
-  });
-  drawText(ctx, tr(lang, 'scenes.heatmap.body', { days: formatInt(lang, data.activeDays), count: formatInt(lang, data.totalQso) }), px + pw - 48, sumY + 28, {
-    size: 17,
-    family: FONT.sans,
-    weight: 500,
-    color: C.muted,
-    align: 'right',
   });
   ctx.restore();
 }

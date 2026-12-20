@@ -438,7 +438,16 @@
     "peakHour": {
       "label": "オンエアの時間",
       "title": "あなたと電波だけの\n時間が、きっとある。",
-      "body": "いちばん多く送信キーを押したのは{{period}} {{hour}} 時。その時間の電波は静かだけど、同じように起きている誰かがいる。",
+      "bodies": {
+        "deepNight": "いちばん多く送信キーを押したのは{{period}} {{hour}} 時。街が眠りにつくころ、電波だけがまだ起きている。",
+        "earlyMorning": "いちばん多く送信キーを押したのは{{period}} {{hour}} 時。空がまだ暗いうちから、遠くへ「おはよう」を送っている。",
+        "morning": "いちばん多く送信キーを押したのは{{period}} {{hour}} 時。朝の光が窓に届くころ、電波はもう一足先に出発している。",
+        "forenoon": "いちばん多く送信キーを押したのは{{period}} {{hour}} 時。日差しがやわらかく差すころ、周波数も少しずつにぎわい始める。",
+        "noon": "いちばん多く送信キーを押したのは{{period}} {{hour}} 時。お昼休みのひととき、電波の向こうの誰かと顔を合わせている。",
+        "afternoon": "いちばん多く送信キーを押したのは{{period}} {{hour}} 時。午後のゆるやかな時間に、電波は元気いっぱいに山を越えていく。",
+        "evening": "いちばん多く送信キーを押したのは{{period}} {{hour}} 時。夕暮れが近づくころ、電波が一日のしめくくりを運んでくれる。",
+        "night": "いちばん多く送信キーを押したのは{{period}} {{hour}} 時。一日の用事を終えて、電波の中に自分の居場所を見つける。"
+      },
       "unit": "回の交信\nこの時間に集中",
       "utc": "UTC",
       "local": "現地時刻",
@@ -463,6 +472,30 @@
       "unit": "の先へ\n誰かが聞いていた",
       "origin": "あなたの局",
       "byBand": "バンド別の最遠距離"
+    },
+    "nearest": {
+      "label": "いちばん近いお隣",
+      "title": "いちばん近いお隣は、\nすぐそこにいるかもしれない。",
+      "body": "今年いちばん近かった交信——電波はわずか {{distance}} しか進んでいない。",
+      "you": "あなたはここ",
+      "other": "お隣さん",
+      "distance": "2地点の距離",
+      "direction": "電波の方向",
+      "closest": "いちばん近い局",
+      "contact": "{{call}} · {{date}}",
+      "bandMode": "{{band}} · {{mode}}",
+      "sameGrid": "同じグリッドにいることも",
+      "gridPath": "{{mine}} → {{theirs}}",
+      "dirs": {
+        "N": "北",
+        "NE": "北東",
+        "E": "東",
+        "SE": "南東",
+        "S": "南",
+        "SW": "南西",
+        "W": "西",
+        "NW": "北西"
+      }
     },
     "rarePropEme": {
       "label": "レアな伝搬 · 月面反射"
@@ -527,36 +560,12 @@
       "body": "{{days}} 日にあなたの電波があり、交信は合計 {{count}} 回。",
       "legendLess": "少",
       "legendMore": "多",
-      "insight": "詳しい振り返りを開く",
+      "insight": "データを見る · 詳しい振り返り",
       "unitDays": "日",
       "activeDay": "アクティブ日",
-      "peak": "いちばん賑わった日",
-      "peakValue": "{{date}} · {{count}} 回",
-      "labelCustom": "交信ヒートマップ"
-    },
-    "streak": {
-      "label": "続けた証",
-      "title": "今年も、\nあなたは止まらなかった。",
-      "body": "{{first}} から {{last}} まで、{{days}} 日に電波の足跡を残しました。最長の連続交信は {{streak}} 日続きました。",
-      "bodyNoRun": "{{first}} から {{last}} まで、{{days}} 日に電波の足跡を残しました。静かな日もあったけれど、現れた日はすべて意味がある。",
-      "unit": "日\n電波にあなたの便りがあった",
+      "labelCustom": "交信ヒートマップ",
       "longest": "最長連続",
-      "longestValue": "{{count}} 日",
-      "busiest": "いちばん賑わった日",
-      "busiestValue": "{{date}} · {{count}} 回",
-      "firstLast": "年初から年末まで、現れた日はすべて意味がある。",
-      "titleCustom": "この期間も、\nあなたは止まらなかった。",
-      "firstLastCustom": "この期間に現れた日は、すべて意味がある。",
-      "monthlyAppearances": "月ごとの出現"
-    },
-    "resonance": {
-      "label": "努力のこだま",
-      "title": "去年より、\nもう一歩遠くへ。",
-      "body": "{{prevYear}} 年より {{delta}} 回多く交信しました。それは数字の増加ではなく、もう一歩歩いた道のり。",
-      "unit": "回の出会い\n去年より一歩先へ",
-      "foot": "{{prev}} → {{curr}} 回の交信",
-      "prevLabel": "去年",
-      "currLabel": "今年"
+      "longestValue": "{{count}} 日"
     },
     "moment": {
       "label": "特別な瞬間",
@@ -582,7 +591,8 @@
         "bodyCustom": "{{date}}、{{count}} 回の交信を完了しました。{{call}} とのあの一度は、この期間の中にそっと刻まれた。"
       },
       "timesAt": "回の交信",
-      "countryPart": " · {{country}}"
+      "countryPart": " · {{country}}",
+      "contactLabel": "その日、交信した局"
     },
     "awards": {
       "label": "思い出",
@@ -659,7 +669,7 @@
     },
     "honors": {
       "label": "確認とアワード",
-      "title": "この1年、\n交信だけじゃない。",
+      "title": "交信のあとに、\n確認とアワード。",
       "bodyWithConf": "全 {{total}} 件の交信のうち {{confirmed}} 件が確認済み（LoTW {{lotw}} 件）、確認済み DXCC エンティティは {{confirmedDxcc}} 個。",
       "bodyNoConf": "このログには LoTW / QSL 確認フィールドがないため、確認率は表示されません。以下では交信済みのバンドポイント、ゾーン、アワード進捗だけを集計しています。",
       "unitConfirmedDxcc": "個の DXCC\n確認済み",
@@ -696,7 +706,7 @@
       "modePhone": "音声",
       "modeDigital": "デジタル",
       "recordsTitle": "確認・ポイント・アワード",
-      "titleCustom": "この期間、\n交信だけじゃない。"
+      "titleCustom": "この期間も、\n確認とアワード。"
     },
     "rarePrefixes": {
       "label": "レアなプリフィックス",
@@ -715,14 +725,10 @@
     "records": {
       "label": "年間記録",
       "title": "この1年、\nこんな記録を更新した。",
-      "body": "いちばん忙しかった日から最長の連続オンエアまで、ここにある数字はすべて本物の電波の痕跡です。",
+      "body": "いちばん忙しかった日、メインバンド、交信の広がり、1日あたりの平均。ここにある数字はすべて本物の電波の痕跡です。",
       "busiest": "最も賑わった日",
       "longest": "最長連続",
       "longestSub": "毎日周波数に現れた",
-      "peakHour": "オンエアの時間",
-      "peakHourSub": "この1時間に {{count}} 回の交信",
-      "active": "アクティブ日数",
-      "activeSub": "年間で計 {{total}} 回の交信",
       "farthest": "最遠交信",
       "topBand": "メインバンド",
       "topBandSub": "年間 {{count}} 回 · {{pct}}% を占める",
@@ -731,7 +737,10 @@
       "unitTimes": "回",
       "unitDays": "日",
       "unitCalls": "局",
-      "heroLabel": "{{date}} · 年間で最も賑わった日"
+      "heroLabel": "{{date}} · 年間で最も賑わった日",
+      "dailyAvg": "1日あたりの交信",
+      "dailyAvgUnit": "回 / アクティブ日",
+      "dailyAvgSub": "{{total}} 回 ÷ {{days}} アクティブ日"
     },
     "bookends": {
       "label": "最初のひと声と最後のひと声",
@@ -747,24 +756,12 @@
       "countryPart": " · {{country}}",
       "bandMode": "{{band}} · {{mode}}"
     },
-    "nearest": {
-      "label": "いちばん近い隣人",
-      "title": "いちばん近い隣人は、\nすぐ近くにいるかもしれない。",
-      "body": "今年いちばん近い交信——電波はわずか {{distance}} しか進みませんでした。",
-      "you": "あなたはここ",
-      "distance": "2地点間の距離",
-      "closest": "いちばん近い局",
-      "contact": "{{call}} · {{date}}",
-      "bandMode": "{{band}} · {{mode}}",
-      "sameGrid": "同じグリッドかもしれない"
-    },
     "worldMap": {
       "label": "年間交信マップ",
       "title": "今年、あなたの電波が\n照らした場所。",
       "body": "あなたのグリッドから {{count}} の地域を照らしました。\nどの弧も、本物の交信です。",
       "you": "あなたはここ",
       "regions": "照らした地域",
-      "contacts": "交信回数",
       "farthest": "最遠交信",
       "legend": "{{count}} 地域 · {{arcs}} 本の弧",
       "arcNote": "どの弧も、国境を越えた1回の交信"

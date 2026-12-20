@@ -1369,9 +1369,10 @@ export function drawPeakHour(env: SceneEnv): void {
 
   // Narrative
   const be = easeOutCubic(seg(p, 0.44, 0.6));
-  const period = tr(lang, `scenes.peakHour.periods.${hourPeriodKey(peak)}`);
+  const peakPeriodKey = hourPeriodKey(peak);
+  const period = tr(lang, `scenes.peakHour.periods.${peakPeriodKey}`);
   const hourText = isZh ? String(peak).padStart(2, '0') : String(peak);
-  const body = tr(lang, 'scenes.peakHour.body', { period, hour: hourText });
+  const body = tr(lang, `scenes.peakHour.bodies.${peakPeriodKey}`, { period, hour: hourText });
   const after = drawParagraph(ctx, body, M, 1466, 880, {
     size: isZh ? 36 : 30,
     weight: 500,

@@ -438,7 +438,16 @@
     "peakHour": {
       "label": "The Hour",
       "title": "One hour belongs\nonly to you and the air.",
-      "body": "You pressed transmit most often at {{hour}} in the {{period}}. The air was quiet then — but someone else was awake with you.",
+      "bodies": {
+        "deepNight": "You pressed transmit most often at {{hour}} — {{period}}. The city is asleep, and only the airwaves are still awake with you.",
+        "earlyMorning": "You pressed transmit most often at {{hour}} — {{period}}. Before sunrise, you are already sending good morning to someone far away.",
+        "morning": "You pressed transmit most often at {{hour}} — {{period}}. Dawn has barely reached the window, and your signal is already on its way.",
+        "forenoon": "You pressed transmit most often at {{hour}} — {{period}}. With the sun high, the bands are slowly coming alive.",
+        "noon": "You pressed transmit most often at {{hour}} — {{period}}. While others take a lunch break, you meet the distance on the air.",
+        "afternoon": "You pressed transmit most often at {{hour}} — {{period}}. The afternoon drifts slowly, but your signal is wide awake and climbing hills.",
+        "evening": "You pressed transmit most often at {{hour}} — {{period}}. As daylight fades, the airwaves help you close the day.",
+        "night": "You pressed transmit most often at {{hour}} — {{period}}. The day is done, and you find your own frequency in the night air."
+      },
       "unit": "contacts\nin this one hour",
       "utc": "UTC",
       "local": "Local time",
@@ -463,6 +472,30 @@
       "unit": "away,\nsomeone heard you",
       "origin": "Your station",
       "byBand": "Farthest by band"
+    },
+    "nearest": {
+      "label": "The Nearest Neighbour",
+      "title": "Your nearest neighbour\nmay be closer than you think.",
+      "body": "This is the closest contact of the year — your signal travelled only {{distance}}.",
+      "you": "You are here",
+      "other": "Neighbour",
+      "distance": "Distance",
+      "direction": "Direction",
+      "closest": "Closest station",
+      "contact": "{{call}} · {{date}}",
+      "bandMode": "{{band}} · {{mode}}",
+      "sameGrid": "You are even in the same grid square",
+      "gridPath": "{{mine}} → {{theirs}}",
+      "dirs": {
+        "N": "North",
+        "NE": "Northeast",
+        "E": "East",
+        "SE": "Southeast",
+        "S": "South",
+        "SW": "Southwest",
+        "W": "West",
+        "NW": "Northwest"
+      }
     },
     "rarePropEme": {
       "label": "Rare path · EME"
@@ -527,36 +560,12 @@
       "body": "{{days}} days carried your signal, for {{count}} contacts in total.",
       "legendLess": "Less",
       "legendMore": "More",
-      "insight": "Open the full insights",
+      "insight": "See the data · Full insights",
       "unitDays": "days",
       "activeDay": "Active days",
-      "peak": "Busiest day",
-      "peakValue": "{{date}} · {{count}} QSOs",
-      "labelCustom": "Contact heatmap"
-    },
-    "streak": {
-      "label": "On the Air",
-      "title": "This year,\nyou never stopped.",
-      "body": "From {{first}} to {{last}}, you left footprints on {{days}} days. Your longest daily streak ran for {{streak}} days.",
-      "bodyNoRun": "From {{first}} to {{last}}, you showed up on {{days}} days. Some days were quiet — but every appearance counted.",
-      "unit": "days\nwith your voice on the air",
+      "labelCustom": "Contact heatmap",
       "longest": "Longest streak",
-      "longestValue": "{{count}} days",
-      "busiest": "Busiest day",
-      "busiestValue": "{{date}} · {{count}} QSOs",
-      "firstLast": "Every appearance, from first to last, counted.",
-      "titleCustom": "This stretch,\nyou never stopped.",
-      "firstLastCustom": "Every appearance in these days counted.",
-      "monthlyAppearances": "Appearances by month"
-    },
-    "resonance": {
-      "label": "Echo Back",
-      "title": "A little farther\nthan last year.",
-      "body": "You completed {{delta}} more contacts than in {{prevYear}}. It isn't just a bigger number — it's another stretch of road you walked.",
-      "unit": "extra encounters\nfarther than last year",
-      "foot": "{{prev}} → {{curr}} contacts",
-      "prevLabel": "Last year",
-      "currLabel": "This year"
+      "longestValue": "{{count}} days"
     },
     "moment": {
       "label": "A Moment",
@@ -582,7 +591,8 @@
         "bodyCustom": "On {{date}}, you made {{count}} contacts. The one with {{call}} was quietly kept by this stretch."
       },
       "timesAt": "contacts",
-      "countryPart": " · {{country}}"
+      "countryPart": " · {{country}}",
+      "contactLabel": "THE STATION YOU WORKED"
     },
     "awards": {
       "label": "Keepsakes",
@@ -659,7 +669,7 @@
     },
     "honors": {
       "label": "Confirmations & awards",
-      "title": "This year,\nmore than contacts.",
+      "title": "After the QSO,\nconfirmations & awards.",
       "bodyWithConf": "{{total}} contacts, {{confirmed}} confirmed — {{lotw}} via LoTW, {{confirmedDxcc}} DXCC entities confirmed.",
       "bodyNoConf": "No LoTW / QSL confirmation fields in this log, so confirmation rates stay hidden. The worked band-points, zones and award progress below are still counted.",
       "unitConfirmedDxcc": "DXCC\nconfirmed",
@@ -696,7 +706,7 @@
       "modePhone": "Phone",
       "modeDigital": "Digital",
       "recordsTitle": "Confirmations, points & awards",
-      "titleCustom": "This stretch,\nmore than contacts."
+      "titleCustom": "This stretch,\nconfirmations & awards."
     },
     "rarePrefixes": {
       "label": "Rare Prefixes",
@@ -715,14 +725,10 @@
     "records": {
       "label": "Records",
       "title": "The records\nthis year set.",
-      "body": "From the busiest day to the longest streak, every number here is a real trace on the airwaves.",
+      "body": "The busiest day, your top band, your reach and your daily average — every number here is a real trace on the airwaves.",
       "busiest": "Busiest day",
       "longest": "Longest streak",
       "longestSub": "On the air every single day",
-      "peakHour": "Peak hour",
-      "peakHourSub": "{{count}} contacts in this hour",
-      "active": "Active days",
-      "activeSub": "{{total}} contacts across the year",
       "farthest": "Farthest contact",
       "topBand": "Top band",
       "topBandSub": "{{count}} QSOs · {{pct}}% of the year",
@@ -731,7 +737,10 @@
       "unitTimes": "QSOs",
       "unitDays": "days",
       "unitCalls": "calls",
-      "heroLabel": "{{date}} · busiest day of the year"
+      "heroLabel": "{{date}} · busiest day of the year",
+      "dailyAvg": "Daily average",
+      "dailyAvgUnit": "QSOs / active day",
+      "dailyAvgSub": "{{total}} QSOs ÷ {{days}} active days"
     },
     "bookends": {
       "label": "First & Last",
@@ -747,24 +756,12 @@
       "countryPart": " · {{country}}",
       "bandMode": "{{band}} · {{mode}}"
     },
-    "nearest": {
-      "label": "Nearest Neighbor",
-      "title": "The nearest neighbor\nmight be just around the corner.",
-      "body": "This is your closest contact of the year — the signal travelled just {{distance}}.",
-      "you": "You are here",
-      "distance": "Distance",
-      "closest": "Closest station",
-      "contact": "{{call}} · {{date}}",
-      "bandMode": "{{band}} · {{mode}}",
-      "sameGrid": "Same grid square, even"
-    },
     "worldMap": {
       "label": "Your Year on the Map",
       "title": "This year, your signal\nlit up these places.",
       "body": "Starting from your grid, {{count}} places lit up.\nEvery arc is a real contact.",
       "you": "You are here",
       "regions": "Places lit",
-      "contacts": "Contacts",
       "farthest": "Farthest",
       "legend": "{{count}} places · {{arcs}} arcs",
       "arcNote": "Every arc is one contact across a border"

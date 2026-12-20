@@ -7,20 +7,18 @@ import { drawReunionWide } from './reunion';
 import { drawNewFriendsWide } from './newFriends';
 import { drawPeakHourWide } from './peakHour';
 import { drawFarthestWide } from './farthest';
+import { drawNearestWide } from './nearest';
 import { drawRarePropWide } from './rareProp';
 import { drawSatellitesWide } from './satellites';
 import { drawContestsWide } from './contests';
 import { drawHonorsWide } from './honors';
 import { drawRarePrefixesWide } from './rarePrefixes';
 import { drawHeatmapWide } from './heatmap';
-import { drawStreakWide } from './streak';
-import { drawResonanceWide } from './resonance';
 import { drawMomentWide } from './moment';
 import { drawAwardsWide } from './awards';
 import { drawSummaryDashboard } from './summary';
 import { drawRecordsWide } from './records';
 import { drawBookendsWide } from './bookends';
-import { drawNearestWide } from './nearest';
 import { drawWorldMapWide } from './worldMap';
 import { drawTasteWide } from './taste';
 import { drawCareerWide } from './career';
@@ -58,9 +56,7 @@ const WIDE_DRAWERS: Record<SceneId, (env: SceneEnv) => void> = {
   honors: drawHonorsWide,
   rarePrefixes: drawRarePrefixesWide,
   heatmap: drawHeatmapWide,
-  streak: drawStreakWide,
   records: drawRecordsWide,
-  resonance: drawResonanceWide,
   moment: drawMomentWide,
   awards: drawAwardsWide,
   outro: drawOutroDashboard,

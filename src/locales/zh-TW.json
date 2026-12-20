@@ -438,7 +438,16 @@
     "peakHour": {
       "label": "守候的時刻",
       "title": "總有一個時刻，\n只屬於你和電波。",
-      "body": "你最常在{{period}} {{hour}} 點按下發射鍵。那時的電波很安靜，但總有人和你一樣醒著。",
+      "bodies": {
+        "deepNight": "你最常在深夜 {{hour}} 點按下發射鍵。夜已深，城市睡去，只有電波還替你醒著。",
+        "earlyMorning": "你最常在凌晨 {{hour}} 點按下發射鍵。天還沒亮，你先向遠方道了一聲早安。",
+        "morning": "你最常在清晨 {{hour}} 點按下發射鍵。晨光剛爬上窗台，電波已經先一步出門。",
+        "forenoon": "你最常在上午 {{hour}} 點按下發射鍵。日光正好，頻率上也漸漸熱鬧起來。",
+        "noon": "你最常在正午 {{hour}} 點按下發射鍵。別人在午休，你在電波裡和遠方碰面。",
+        "afternoon": "你最常在下午 {{hour}} 點按下發射鍵。午後慵懶，電波卻精神十足地翻山越嶺。",
+        "evening": "你最常在傍晚 {{hour}} 點按下發射鍵。天色漸暗，電波替你把一天收了個尾。",
+        "night": "你最常在夜晚 {{hour}} 點按下發射鍵。忙完一天，你在電波裡找回自己的頻道。"
+      },
       "unit": "次通聯\n都發生在這個時刻",
       "utc": "UTC",
       "local": "當地時間",
@@ -463,6 +472,30 @@
       "unit": "之外\n有人聽見了你",
       "origin": "你的位置",
       "byBand": "各波段最遠距離"
+    },
+    "nearest": {
+      "label": "最近的鄰居",
+      "title": "最近的鄰居，\n可能就在不遠處。",
+      "body": "這是這一年離你最近的一次通聯——電波只走了 {{distance}}。",
+      "you": "你在這裡",
+      "other": "鄰居",
+      "distance": "兩地相距",
+      "direction": "訊號方向",
+      "closest": "離你最近的電台",
+      "contact": "{{call}} · {{date}}",
+      "bandMode": "{{band}} · {{mode}}",
+      "sameGrid": "甚至就在同一個網格",
+      "gridPath": "{{mine}} → {{theirs}}",
+      "dirs": {
+        "N": "北",
+        "NE": "東北",
+        "E": "東",
+        "SE": "東南",
+        "S": "南",
+        "SW": "西南",
+        "W": "西",
+        "NW": "西北"
+      }
     },
     "rarePropEme": {
       "label": "稀有傳播 · 地月反射"
@@ -527,36 +560,12 @@
       "body": "{{days}} 天有你的電波，共 {{count}} 次通聯。",
       "legendLess": "少",
       "legendMore": "多",
-      "insight": "展開深度覆盤",
+      "insight": "看數據 · 展開深度覆盤",
       "unitDays": "天",
       "activeDay": "活躍日",
-      "peak": "最熱鬧的一天",
-      "peakValue": "{{date}} · {{count}} 次",
-      "labelCustom": "通聯熱力圖"
-    },
-    "streak": {
-      "label": "你的堅持",
-      "title": "這一年，\n你沒有停下。",
-      "body": "從 {{first}} 到 {{last}}，你留下了 {{days}} 天的電波足跡。最長的一次連續通聯，持續了 {{streak}} 天。",
-      "bodyNoRun": "從 {{first}} 到 {{last}}，你在 {{days}} 個日子裡留下了電波足跡。有些日子很安靜，但每一次出現，都算數。",
-      "unit": "天\n電波裡有你的訊息",
+      "labelCustom": "通聯熱力圖",
       "longest": "最長連續",
-      "longestValue": "{{count}} 天",
-      "busiest": "最熱鬧的一天",
-      "busiestValue": "{{date}} · {{count}} 次",
-      "firstLast": "年初到年末的每一次出現，都算數。",
-      "titleCustom": "這段時間，\n你沒有停下。",
-      "firstLastCustom": "這段日子裡的每一次出現，都算數。",
-      "monthlyAppearances": "每個月的出現"
-    },
-    "resonance": {
-      "label": "努力的迴響",
-      "title": "比去年，\n又多走了一段路。",
-      "body": "比 {{prevYear}} 年，你多完成了 {{delta}} 次通聯。這不是數字的增長，是你又多走了一段路。",
-      "unit": "次額外的相遇\n比去年更進一步",
-      "foot": "{{prev}} → {{curr}} 次通聯",
-      "prevLabel": "去年",
-      "currLabel": "今年"
+      "longestValue": "{{count}} 天"
     },
     "moment": {
       "label": "特殊時刻",
@@ -582,7 +591,8 @@
         "bodyCustom": "{{date}}，你完成了 {{count}} 次通聯。和 {{call}} 的那一次，被這段時間悄悄記住。"
       },
       "timesAt": "次通聯",
-      "countryPart": " · {{country}}"
+      "countryPart": " · {{country}}",
+      "contactLabel": "那天和你通聯的電台"
     },
     "awards": {
       "label": "收穫",
@@ -659,7 +669,7 @@
     },
     "honors": {
       "label": "確認與獎項",
-      "title": "這一年，\n不止通聯。",
+      "title": "通聯之後，\n是確認與獎項。",
       "bodyWithConf": "共 {{total}} 條通聯，{{confirmed}} 條拿到確認（LoTW {{lotw}} 條），確認 DXCC 地區 {{confirmedDxcc}} 個。",
       "bodyNoConf": "這份日誌沒有 LoTW / QSL 確認欄位，所以確認率不顯示；下面只統計已通聯的波段積分、分區和獎項進度。",
       "unitConfirmedDxcc": "個 DXCC\n已確認",
@@ -696,7 +706,7 @@
       "modePhone": "話務",
       "modeDigital": "數字",
       "recordsTitle": "確認、積分與獎項",
-      "titleCustom": "這段時間，\n不止通聯。"
+      "titleCustom": "這段時間，\n也有確認與獎項。"
     },
     "rarePrefixes": {
       "label": "稀有前綴",
@@ -715,14 +725,10 @@
     "records": {
       "label": "年度紀錄",
       "title": "這一年，\n刷新了這些紀錄。",
-      "body": "從最忙的一天到最長的一次連續守候，每一格數字，都是真實的電波痕跡。",
+      "body": "最忙的一天、主用波段、通聯廣度與日均通聯，每一格數字，都是真實的電波痕跡。",
       "busiest": "最忙的一天",
       "longest": "最長連續",
       "longestSub": "每天都出現在頻率上",
-      "peakHour": "守候時刻",
-      "peakHourSub": "這一小時通了 {{count}} 次",
-      "active": "活躍天數",
-      "activeSub": "全年共 {{total}} 次通聯",
       "farthest": "最遠通聯",
       "topBand": "主用波段",
       "topBandSub": "全年 {{count}} 次 · 佔 {{pct}}%",
@@ -731,7 +737,10 @@
       "unitTimes": "次",
       "unitDays": "天",
       "unitCalls": "位呼號",
-      "heroLabel": "{{date}} · 全年最熱鬧的一天"
+      "heroLabel": "{{date}} · 全年最熱鬧的一天",
+      "dailyAvg": "日均通聯",
+      "dailyAvgUnit": "次 / 活躍日",
+      "dailyAvgSub": "{{total}} 次 ÷ {{days}} 個活躍日"
     },
     "bookends": {
       "label": "第一聲與最後一聲",
@@ -747,24 +756,12 @@
       "countryPart": " · {{country}}",
       "bandMode": "{{band}} · {{mode}}"
     },
-    "nearest": {
-      "label": "最近的鄰居",
-      "title": "最近的鄰居，\n可能就在不遠處。",
-      "body": "這是這一年離你最近的一次通聯——電波只走了 {{distance}}。",
-      "you": "你在這裡",
-      "distance": "兩地相距",
-      "closest": "離你最近的電臺",
-      "contact": "{{call}} · {{date}}",
-      "bandMode": "{{band}} · {{mode}}",
-      "sameGrid": "甚至就在同一個網格"
-    },
     "worldMap": {
       "label": "年度通聯地圖",
       "title": "今年，你的電波\n點亮了這些地方。",
       "body": "從你的網格出發，點亮了 {{count}} 個地區。\n每一條弧線，都是一次真實的通聯。",
       "you": "你在這裡",
       "regions": "點亮地區",
-      "contacts": "通聯次數",
       "farthest": "最遠通聯",
       "legend": "{{count}} 個地區 · {{arcs}} 條弧線",
       "arcNote": "每一條弧線，都是一次跨越國界的通聯"
