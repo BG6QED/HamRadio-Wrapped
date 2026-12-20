@@ -714,6 +714,17 @@
       "contact": "{{call}} · {{date}}",
       "bandMode": "{{band}} · {{mode}}",
       "sameGrid": "甚至就在同一个网格"
+    },
+    "worldMap": {
+      "label": "年度通联地图",
+      "title": "今年，你的电波\n点亮了这些地方。",
+      "body": "从你的网格出发，点亮了 {{count}} 个地区。\n每一条弧线，都是一次真实的通联。",
+      "you": "你在这里",
+      "regions": "点亮地区",
+      "contacts": "通联次数",
+      "farthest": "最远通联",
+      "legend": "{{count}} 个地区 · {{arcs}} 条弧线",
+      "arcNote": "每一条弧线，都是一次跨越国界的通联"
     }
   }
 }

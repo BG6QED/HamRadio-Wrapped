@@ -21,6 +21,7 @@ import { drawSummaryDashboard } from './summary';
 import { drawRecordsWide } from './records';
 import { drawBookendsWide } from './bookends';
 import { drawNearestWide } from './nearest';
+import { drawWorldMapWide } from './worldMap';
 
 export { WIDE_W, WIDE_H } from './shared';
 
@@ -39,6 +40,7 @@ const WIDE_DRAWERS: Record<SceneId, (env: SceneEnv) => void> = {
   peakHour: drawPeakHourWide,
   farthest: drawFarthestWide,
   nearest: drawNearestWide,
+  worldMap: drawWorldMapWide,
   rarePropEme: (env) => drawRarePropWide(env, 'EME'),
   rarePropMs: (env) => drawRarePropWide(env, 'MS'),
   rarePropAs: (env) => drawRarePropWide(env, 'AS'),

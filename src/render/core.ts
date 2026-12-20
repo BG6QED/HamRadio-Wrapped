@@ -15,6 +15,7 @@ export type SceneId =
   | 'peakHour'
   | 'farthest'
   | 'nearest'
+  | 'worldMap'
   | 'rarePropEme'
   | 'rarePropMs'
   | 'rarePropAs'

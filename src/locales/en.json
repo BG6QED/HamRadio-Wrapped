@@ -714,6 +714,17 @@
       "contact": "{{call}} · {{date}}",
       "bandMode": "{{band}} · {{mode}}",
       "sameGrid": "Same grid square, even"
+    },
+    "worldMap": {
+      "label": "Your Year on the Map",
+      "title": "This year, your signal\nlit up these places.",
+      "body": "Starting from your grid, {{count}} places lit up.\nEvery arc is a real contact.",
+      "you": "You are here",
+      "regions": "Places lit",
+      "contacts": "Contacts",
+      "farthest": "Farthest",
+      "legend": "{{count}} places · {{arcs}} arcs",
+      "arcNote": "Every arc is one contact across a border"
     }
   }
 }

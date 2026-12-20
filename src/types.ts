@@ -95,6 +95,18 @@ export interface GeoPoint {
   lon: number;
 }
 
+/** One worked DXCC entity / country with a representative coordinate on the map card. */
+export interface WorkedMapPoint {
+  country?: string;
+  dxcc?: number;
+  lat: number;
+  lon: number;
+  /** QSOs with this entity in the window. */
+  count: number;
+  /** Distinct callsigns worked in this entity. */
+  uniqueCalls: number;
+}
+
 export interface FarthestContact {
   call: string;
   country?: string;
@@ -346,6 +358,10 @@ export interface WrappedData {
   farthest?: FarthestContact;
   /** Closest contact with a positive distance (same shape as FarthestContact). */
   nearest?: FarthestContact;
+  /** Distinct worked entities with usable coordinates, most worked first. */
+  mapPoints: WorkedMapPoint[];
+  /** Home / operating coordinate that the map arcs start from. */
+  mapMyPoint?: GeoPoint;
   /** Farthest contact per band (only bands with at least one distance). */
   farthestByBand: Array<{
     band: string;

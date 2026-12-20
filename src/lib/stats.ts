@@ -368,6 +368,10 @@ export function computeWrapped(
   const satGridSet = new Set<string>();
   const satDxccSet = new Set<string>();
   const contestMap = new Map<string, WrappedData['contests'][number]>();
+  const mapAgg = new Map<
+    string,
+    { country?: string; dxcc?: number; lat: number; lon: number; count: number; calls: Set<string> }
+  >();
   let contestQsoCount = 0;
 
   for (const q of inWindow) {
@@ -406,6 +410,22 @@ export function computeWrapped(
     if (q.gridsquare) workedGridMap.set(q.gridsquare, (workedGridMap.get(q.gridsquare) || 0) + 1);
     const ek = entityKeyOf(q);
     if (ek) currentEntitySet.add(ek);
+    if (ek && dxPoint) {
+      const agg = mapAgg.get(ek);
+      if (agg) {
+        agg.count++;
+        agg.calls.add(q.call);
+      } else {
+        mapAgg.set(ek, {
+          country: q.country,
+          dxcc: q.dxcc,
+          lat: dxPoint.lat,
+          lon: dxPoint.lon,
+          count: 1,
+          calls: new Set([q.call]),
+        });
+      }
+    }
     if (q.satName?.trim()) {
       if (q.gridsquare) satGridSet.add(q.gridsquare);
       const sk = q.dxcc ? `dxcc:${q.dxcc}` : q.country ? `country:${q.country}` : undefined;
@@ -681,6 +701,16 @@ export function computeWrapped(
     .sort((a, b) => b.count - a.count || a.grid.localeCompare(b.grid));
   const newDxccCount = [...currentEntitySet].filter((k) => !priorEntities.has(k)).length;
   const rarePrefixResult = computeRarePrefixes(inWindow);
+  const mapPoints: WrappedData['mapPoints'] = [...mapAgg.values()]
+    .map((a) => ({
+      country: a.country,
+      dxcc: a.dxcc,
+      lat: a.lat,
+      lon: a.lon,
+      count: a.count,
+      uniqueCalls: a.calls.size,
+    }))
+    .sort((a, b) => b.count - a.count || (a.country || '').localeCompare(b.country || ''));
 
   return {
     operator,
@@ -724,6 +754,8 @@ export function computeWrapped(
     reunions,
     farthest,
     nearest,
+    mapPoints,
+    mapMyPoint: globalMyPoint,
     farthestByBand: [...farthestByBandMap.values()].sort((a, b) => b.distanceKm - a.distanceKm),
     newFriendHighlight,
     newFriendPoints,

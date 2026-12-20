@@ -25,6 +25,7 @@ import {
   drawRecords,
   drawBookends,
   drawNearest,
+  drawWorldMap,
 } from './scenes2';
 import { drawOutroDashboard } from './landscape';
 import type { SceneEnv } from './core';
@@ -72,6 +73,12 @@ const SPECS: SceneSpec[] = [
   { id: 'peakHour', baseDuration: 3.2, shouldShow: (d) => d.totalQso > 0, draw: drawPeakHour },
   { id: 'farthest', baseDuration: 3.6, shouldShow: (d) => Boolean(d.farthest), draw: drawFarthest },
   { id: 'nearest', baseDuration: 3.4, shouldShow: (d) => d.totalQso > 1 && Boolean(d.nearest), draw: drawNearest },
+  {
+    id: 'worldMap',
+    baseDuration: 4.2,
+    shouldShow: (d) => d.mapPoints.length > 0 && Boolean(d.mapMyPoint),
+    draw: drawWorldMap,
+  },
   ...(
     [
       ['rarePropEme', 'EME'],
