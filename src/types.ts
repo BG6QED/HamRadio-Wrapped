@@ -4,7 +4,7 @@
  * into NormalizedQSO; every statistic is derived from it in one pure pass.
  */
 
-export type Lang = 'zh-CN' | 'en';
+export type Lang = 'zh-CN' | 'zh-TW' | 'ja' | 'en';
 export type TzMode = 'utc' | 'local';
 export type Orientation = 'portrait' | 'landscape';
 export type LogSource = 'file' | 'csv' | 'wavelog' | 'lotw';

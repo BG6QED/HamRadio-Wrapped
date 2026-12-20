@@ -416,7 +416,7 @@ export function drawOldFriends(env: SceneEnv): void {
       ctx.moveTo(tx, panelTop + 24);
       ctx.lineTo(tx, panelTop + 30 + rows * 68);
       ctx.stroke();
-      drawText(ctx, isZh ? `${m + 1}月` : formatMonthShort(lang, m), tx + 2, panelTop + 30 + rows * 68 + 8, {
+      drawText(ctx, lang !== 'en' ? `${m + 1}月` : formatMonthShort(lang, m), tx + 2, panelTop + 30 + rows * 68 + 8, {
         size: isZh ? 16 : 14,
         family: FONT.mono,
         weight: 500,

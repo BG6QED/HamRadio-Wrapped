@@ -182,7 +182,7 @@ export function drawFarthestWide(env: SceneEnv): void {
     const bx = px + 560;
     const by = py + 90;
     const bw = pw - 560 - 46;
-    drawText(ctx, isZh ? '各波段最远距离' : 'Farthest by band', bx, by, {
+    drawText(ctx, tr(lang, 'scenes.farthest.byBand'), bx, by, {
       size: 16,
       family: FONT.sans,
       weight: 700,

@@ -271,7 +271,13 @@ export function InsightsPage() {
           </span>
           <div className="lang-toggle lang-toggle--sm" role="group" aria-label={t('nav.lang')}>
             <button type="button" className={lang === 'zh-CN' ? 'is-active' : ''} onClick={() => setLang('zh-CN')}>
-              中文
+              简中
+            </button>
+            <button type="button" className={lang === 'zh-TW' ? 'is-active' : ''} onClick={() => setLang('zh-TW')}>
+              繁中
+            </button>
+            <button type="button" className={lang === 'ja' ? 'is-active' : ''} onClick={() => setLang('ja')}>
+              日本語
             </button>
             <button type="button" className={lang === 'en' ? 'is-active' : ''} onClick={() => setLang('en')}>
               EN

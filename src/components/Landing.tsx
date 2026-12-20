@@ -46,7 +46,7 @@ export function Landing({ onCsv }: Props) {
   const target = defaultYearTarget();
   const anchorYear = data?.window.anchorYear ?? target.year;
   const sourceLabel = t(`inputs.source${source === 'file' ? 'File' : source === 'csv' ? 'Csv' : 'Wavelog'}`);
-  const callsign = data ? data.operator || data.stationCall || (lang === 'zh-CN' ? '电台' : 'Station') : '';
+  const callsign = data ? data.operator || data.stationCall || t('landing.stationFallback') : '';
 
   const assets = useMemo<RenderAssets>(
     () => ({
@@ -83,9 +83,9 @@ export function Landing({ onCsv }: Props) {
   const tiles = data
     ? [
         { key: 'qso', value: formatInt(lang, data.totalQso), label: t('landing.statQso'), color: 'blue' },
-        { key: 'active', value: formatInt(lang, data.activeDays), label: lang === 'zh-CN' ? '活跃天数' : 'Active days', color: 'green' },
-        { key: 'calls', value: formatInt(lang, data.uniqueCalls), label: lang === 'zh-CN' ? '不同呼号' : 'Callsigns', color: 'violet' },
-        { key: 'dxcc', value: formatInt(lang, data.dxccCount), label: lang === 'zh-CN' ? 'DXCC 地区' : 'DXCC entities', color: 'orange' },
+        { key: 'active', value: formatInt(lang, data.activeDays), label: t('landing.activeDays'), color: 'green' },
+        { key: 'calls', value: formatInt(lang, data.uniqueCalls), label: t('landing.uniqueCalls'), color: 'violet' },
+        { key: 'dxcc', value: formatInt(lang, data.dxccCount), label: t('landing.dxccRegions'), color: 'orange' },
         { key: 'grids', value: formatInt(lang, data.workedGridCount), label: t('landing.statGrids'), color: 'sky' },
         { key: 'contests', value: formatInt(lang, data.contests.length), label: t('landing.statContests'), color: 'teal' },
         { key: 'scenes', value: formatInt(lang, scenes.length), label: t('landing.statScenes'), color: 'amber' },
@@ -120,7 +120,9 @@ export function Landing({ onCsv }: Props) {
             {t('common.localOnly')}
           </span>
           <div className="lang-toggle" role="group" aria-label={t('nav.lang')}>
-            <button type="button" className={langNow === 'zh-CN' ? 'is-active' : ''} onClick={() => setLang('zh-CN')} aria-pressed={langNow === 'zh-CN'}>中文</button>
+            <button type="button" className={langNow === 'zh-CN' ? 'is-active' : ''} onClick={() => setLang('zh-CN')} aria-pressed={langNow === 'zh-CN'}>简中</button>
+            <button type="button" className={langNow === 'zh-TW' ? 'is-active' : ''} onClick={() => setLang('zh-TW')} aria-pressed={langNow === 'zh-TW'}>繁中</button>
+            <button type="button" className={langNow === 'ja' ? 'is-active' : ''} onClick={() => setLang('ja')} aria-pressed={langNow === 'ja'}>日本語</button>
             <button type="button" className={langNow === 'en' ? 'is-active' : ''} onClick={() => setLang('en')} aria-pressed={langNow === 'en'}>EN</button>
           </div>
         </div>
@@ -223,7 +225,7 @@ export function Landing({ onCsv }: Props) {
             <div className="report__grid" id="import-section">
               <section className="card controls">
                 <div className="card__head">
-                  <h2>{lang === 'zh-CN' ? '年份与范围' : 'Year & range'}</h2>
+                  <h2>{t('landing.rangeTitle')}</h2>
                 </div>
                 <NoticeStrip notices={logNotices} />
                 <div className="control-block">

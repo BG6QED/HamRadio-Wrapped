@@ -64,7 +64,12 @@
     "statContests": "参加竞赛",
     "variantsCalls": "呼号",
     "variantsGrids": "操作网格",
-    "more": "+{{count}}"
+    "more": "+{{count}}",
+    "stationFallback": "电台",
+    "rangeTitle": "年份与范围",
+    "activeDays": "活跃天数",
+    "uniqueCalls": "不同呼号",
+    "dxccRegions": "DXCC 地区"
   },
   "inputs": {
     "importTitle": "导入日志",
@@ -361,7 +366,8 @@
       "timeline": "相遇的月份",
       "times": "{{count}} 次",
       "bodyCustom": "有 {{count}} 位朋友，这段时间与你相遇了至少 3 次。",
-      "alsoCustom": "还有 {{count}} 位朋友，也在这段时间与你多次相遇。"
+      "alsoCustom": "还有 {{count}} 位朋友，也在这段时间与你多次相遇。",
+      "noteLabel": "今年相遇至少 3 次的朋友"
     },
     "steadyFriends": {
       "label": "四季朋友",
@@ -383,7 +389,8 @@
       "note": "不必天天联系，但电波会记得每一次回来。",
       "unit": "天的等待\n换来一次重逢",
       "previous": "上一次",
-      "now": "这一次"
+      "now": "这一次",
+      "daysUnit": "天"
     },
     "newFriends": {
       "label": "第一次听见",
@@ -422,7 +429,8 @@
       "bodyNoPlace": "{{date}}，你的信号抵达了 {{distance}} 外的 {{call}}。",
       "exchange": "{{band}} · {{mode}} · 一次跨越山海的问候",
       "unit": "之外\n有人听见了你",
-      "origin": "你的位置"
+      "origin": "你的位置",
+      "byBand": "各波段最远距离"
     },
     "rarePropEme": {
       "label": "稀有传播 · 地月反射"
@@ -506,7 +514,8 @@
       "busiestValue": "{{date}} · {{count}} 次",
       "firstLast": "年初到年末的每一次出现，都算数。",
       "titleCustom": "这段时间，\n你没有停下。",
-      "firstLastCustom": "这段日子里的每一次出现，都算数。"
+      "firstLastCustom": "这段日子里的每一次出现，都算数。",
+      "monthlyAppearances": "每个月的出现"
     },
     "resonance": {
       "label": "努力的回响",

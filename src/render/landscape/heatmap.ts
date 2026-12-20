@@ -103,7 +103,7 @@ export function drawHeatmapWide(env: SceneEnv): void {
     lastWeek = wk;
     lastBlock = block;
     const y = gridY + block * (blockH + blockGap) - 34;
-    drawText(ctx, isZh ? `${ml.month + 1}月` : formatMonthShort(lang, ml.month), gridX + wk * pitch, y, {
+    drawText(ctx, lang !== 'en' ? `${ml.month + 1}月` : formatMonthShort(lang, ml.month), gridX + wk * pitch, y, {
       size: 15,
       family: FONT.sans,
       weight: 500,
@@ -111,7 +111,7 @@ export function drawHeatmapWide(env: SceneEnv): void {
     });
   });
   // Weekday markers next to the first block.
-  const wd = isZh ? ['一', '三', '五', '日'] : ['M', 'W', 'F', 'S'];
+  const wd = lang === 'ja' ? ['月', '水', '金', '日'] : isZh ? ['一', '三', '五', '日'] : ['M', 'W', 'F', 'S'];
   wd.forEach((d, i) => {
     drawText(ctx, d, px + 44, gridY + i * 2 * pitch + 3, { size: 12, family: FONT.sans, weight: 500, color: C.dim });
   });

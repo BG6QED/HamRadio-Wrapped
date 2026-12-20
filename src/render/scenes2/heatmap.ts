@@ -112,7 +112,7 @@ export function drawHeatmapScene(env: SceneEnv): void {
     if (i > 0 && ml.week - lastLabelWeek < 3) return;
     lastLabelWeek = ml.week;
     const x = startX + ml.week * pitch;
-    drawText(ctx, isZh ? `${ml.month + 1}月` : formatMonthShort(lang, ml.month), x, 924, {
+    drawText(ctx, lang !== 'en' ? `${ml.month + 1}月` : formatMonthShort(lang, ml.month), x, 924, {
       size: isZh ? 17 : 15,
       family: isZh ? FONT.serif : FONT.mono,
       weight: 500,
@@ -236,7 +236,7 @@ export function drawHeatmapScene(env: SceneEnv): void {
         align: 'center',
       });
     }
-    drawText(ctx, isZh ? `${i + 1}月` : formatMonthShort(lang, i), x + barW / 2, barBaseY + 14, {
+    drawText(ctx, lang !== 'en' ? `${i + 1}月` : formatMonthShort(lang, i), x + barW / 2, barBaseY + 14, {
       size: isZh ? 18 : 15,
       family: isZh ? FONT.serif : FONT.mono,
       weight: isPeak ? 700 : 500,

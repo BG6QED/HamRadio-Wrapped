@@ -104,7 +104,7 @@ export function drawOldFriendsWide(env: SceneEnv): void {
   panel(ctx, px, py, pw, ph, { alpha: pa });
   ctx.save();
   ctx.globalAlpha *= clamp01(pa);
-  drawText(ctx, isZh ? '今年相遇至少 3 次的朋友' : 'Friends met at least 3 times this year', px + 44, py + 40, {
+  drawText(ctx, tr(lang, 'scenes.oldFriends.noteLabel'), px + 44, py + 40, {
     size: 19,
     family: FONT.sans,
     weight: 500,

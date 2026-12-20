@@ -7,6 +7,8 @@
  * local DXCC reference when available.
  */
 import { dxccEntityByName } from './dxcc';
+import zhTwNames from '../data/zh-tw-names.json';
+import jaNames from '../data/country-ja.json';
 
 interface CountryName {
   en: string;
@@ -236,6 +238,12 @@ export function resolveCountry(raw?: string | null): LocalizedCountry | undefine
 export function localizeCountry(raw: string | undefined | null, lang: string): string | undefined {
   const resolved = resolveCountry(raw);
   if (!resolved) return undefined;
+  if (lang === 'ja') {
+    return (jaNames as Record<string, string>)[resolved.en.toUpperCase()] ?? resolved.en;
+  }
+  if (lang === 'zh-TW') {
+    return (zhTwNames as Record<string, string>)[resolved.zh] ?? resolved.zh;
+  }
   return lang.toLowerCase().startsWith('zh') ? resolved.zh : resolved.en;
 }
 

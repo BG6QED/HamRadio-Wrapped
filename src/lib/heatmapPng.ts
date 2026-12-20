@@ -63,7 +63,8 @@ function setFont(ctx: CanvasRenderingContext2D, weight: number, size: number, fa
 /** Draws the standalone shareable heatmap poster (1600×1080 logical @ 2x = 3200×2160). */
 export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
   const { heatmap, year, maxCount, lang, summary, bands, modes, months, filterNote } = input;
-  const zh = lang === 'zh-CN';
+  const zh = lang.startsWith('zh');
+  const cjk = lang !== 'en';
   const SANS = '"Inter Variable", "Noto Sans SC Variable", "Microsoft YaHei", sans-serif';
   const SERIF = '"Inter Variable", "Noto Sans SC Variable", "Microsoft YaHei", sans-serif';
   const MONO = '"JetBrains Mono Variable", monospace';
@@ -142,7 +143,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
   ctx.fillText(tr(lang, 'insights.pngTitle', { year }), M - 2, 186);
 
   ctx.fillStyle = 'rgba(100,116,139,0.95)';
-  setFont(ctx, 400, 21, zh ? SERIF : SANS);
+  setFont(ctx, 400, 21, cjk ? SERIF : SANS);
   const sub = `${tr(lang, 'insights.heatmapHint')}${filterNote ? `  ·  ${filterNote}` : ''}`;
   ctx.fillText(sub, M, 228, W - M * 2);
 
@@ -159,7 +160,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
     setFont(ctx, 700, 46, DISPLAY);
     ctx.fillText(s.value, statX[i], 312);
     ctx.fillStyle = 'rgba(100,116,139,0.95)';
-    setFont(ctx, 400, 18, zh ? SERIF : SANS);
+    setFont(ctx, 400, 18, cjk ? SERIF : SANS);
     ctx.fillText(s.label, statX[i], 342);
   });
 
@@ -194,7 +195,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
     if (x - lastLabelX < 42) continue;
     lastLabelX = x;
     ctx.fillStyle = 'rgba(100,116,139,0.95)';
-    setFont(ctx, 500, 15, zh ? SERIF : MONO);
+    setFont(ctx, 500, 15, cjk ? SERIF : MONO);
     ctx.fillText(zh ? `${ml.month + 1}月` : formatMonthShort(lang, ml.month), x, gridTop - 14);
   }
 
@@ -203,7 +204,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(100,116,139,0.92)';
-  setFont(ctx, 500, 15, zh ? SERIF : MONO);
+  setFont(ctx, 500, 15, cjk ? SERIF : MONO);
   [0, 2, 4].forEach((row) => {
     const label = (weekdays[row] || '').trim();
     ctx.fillText(label, gridLeft - 16, gridTop + row * (cellH + gap) + cellH / 2 + 1);
@@ -233,7 +234,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
 
   // ---- Legend strip below the grid ----
   const legendY = gridBottom + 34;
-  setFont(ctx, 500, 15, zh ? SERIF : MONO);
+  setFont(ctx, 500, 15, cjk ? SERIF : MONO);
   ctx.textBaseline = 'middle';
   const moreLabel = tr(lang, 'insights.legendMore');
   const lessLabel = tr(lang, 'insights.legendLess');
@@ -255,7 +256,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
   // Day-count note right aligned with the grid.
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(100,116,139,0.88)';
-  setFont(ctx, 400, 15, zh ? SERIF : SANS);
+  setFont(ctx, 400, 15, cjk ? SERIF : SANS);
   ctx.fillText(
     `${tr(lang, 'insights.summaryDays')} · ${formatInt(lang, summary.days)}  /  ${heatmap.weekCount} × 7`,
     gridRight,
@@ -278,7 +279,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
 
   const drawTitle = (text: string, x: number): void => {
     ctx.fillStyle = 'rgba(51,65,85,0.9)';
-    setFont(ctx, 500, 16, zh ? SERIF : MONO);
+    setFont(ctx, 500, 16, cjk ? SERIF : MONO);
     ctx.fillText(text, x, panelTop);
   };
 
@@ -311,7 +312,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
   });
   if (!topBands.length) {
     ctx.fillStyle = DIM;
-    setFont(ctx, 400, 18, zh ? SERIF : SANS);
+    setFont(ctx, 400, 18, cjk ? SERIF : SANS);
     ctx.fillText('—', bandsX, panelTop + 44);
   }
 
@@ -344,7 +345,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
   });
   if (!topModes.length) {
     ctx.fillStyle = DIM;
-    setFont(ctx, 400, 18, zh ? SERIF : SANS);
+    setFont(ctx, 400, 18, cjk ? SERIF : SANS);
     ctx.fillText('—', modesX, panelTop + 44);
   }
 
@@ -380,7 +381,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
     if (i % 2 === 0) {
       ctx.fillStyle = 'rgba(100,116,139,0.88)';
       ctx.textAlign = 'center';
-      setFont(ctx, 500, 13, zh ? SERIF : MONO);
+      setFont(ctx, 500, 13, cjk ? SERIF : MONO);
       ctx.fillText(zh ? `${i + 1}月` : formatMonthShort(lang, i), x + bw / 2, baseY + 22);
       ctx.textAlign = 'left';
     }
@@ -395,7 +396,7 @@ export async function renderHeatmapPng(input: HeatmapPngInput): Promise<Blob> {
   setFont(ctx, 500, 16, MONO);
   ctx.fillText(tr(lang, 'insights.pngFooter'), M + 24, H - 46);
   ctx.fillStyle = 'rgba(100,116,139,0.88)';
-  setFont(ctx, 400, 16, zh ? SERIF : SANS);
+  setFont(ctx, 400, 16, cjk ? SERIF : SANS);
   ctx.textAlign = 'right';
   ctx.fillText(`${heatmap.startDate}  —  ${heatmap.endDate}`, W - M, H - 46);
   ctx.textAlign = 'left';

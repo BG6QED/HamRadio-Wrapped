@@ -1,13 +1,17 @@
 import i18n from 'i18next';
 import zhCN from '../locales/zh-CN.json';
+import zhTW from '../locales/zh-TW.json';
+import ja from '../locales/ja.json';
 import en from '../locales/en.json';
 import type { Lang } from '../types';
 
-export const SUPPORTED_LANGS: Lang[] = ['zh-CN', 'en'];
+export const SUPPORTED_LANGS: Lang[] = ['zh-CN', 'zh-TW', 'ja', 'en'];
 
 i18n.init({
   resources: {
     'zh-CN': { translation: zhCN },
+    'zh-TW': { translation: zhTW },
+    ja: { translation: ja },
     en: { translation: en },
   },
   lng: 'zh-CN',
@@ -25,7 +29,13 @@ export function detectLang(): Lang {
     // storage can be disabled in private mode; fall through to navigator
   }
   const nav = typeof navigator !== 'undefined' ? navigator.language : 'zh-CN';
-  return nav.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
+  const lower = nav.toLowerCase();
+  if (lower.startsWith('ja')) return 'ja';
+  if (lower.startsWith('zh')) {
+    if (lower.includes('hant') || lower.includes('tw') || lower.includes('hk') || lower.includes('mo')) return 'zh-TW';
+    return 'zh-CN';
+  }
+  return 'en';
 }
 
 /**
@@ -43,6 +53,20 @@ export function setCopyWindow(kind: 'year' | 'custom' | null | undefined): void 
 }
 
 /** Translate for non-React renderers. */
+export function isZhLang(lang: Lang): boolean {
+  return lang.startsWith('zh');
+}
+
+/** Pick a literal for the active language (for labels not yet in locale files). */
+export function langPick(lang: Lang, cn: string, tw: string, ja: string, enText: string): string {
+  switch (lang) {
+    case 'zh-CN': return cn;
+    case 'zh-TW': return tw;
+    case 'ja': return ja;
+    default: return enText;
+  }
+}
+
 export function tr(lang: Lang, key: string, options: Record<string, unknown> = {}): string {
   if (copyIsCustom) {
     const variantKey = `${key}Custom`;

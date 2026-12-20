@@ -78,7 +78,7 @@ export function drawStreakWide(env: SceneEnv): void {
   ctx.save();
   ctx.globalAlpha *= clamp01(pa);
 
-  drawText(ctx, env.isZh ? '每个月的出现' : 'Appearances by month', px + 46, py + 38, {
+  drawText(ctx, tr(lang, 'scenes.streak.monthlyAppearances'), px + 46, py + 38, {
     size: 20,
     family: FONT.sans,
     weight: 600,

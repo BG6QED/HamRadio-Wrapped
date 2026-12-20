@@ -78,7 +78,7 @@ export function drawStreak(env: SceneEnv): void {
   const maxH = 138;
   const slot = chartW / 12;
   const bw = Math.min(42, slot * 0.5);
-  drawText(ctx, isZh ? '每个月的出现' : 'Appearances by month', panelX + 28, panelY + 34, {
+  drawText(ctx, tr(lang, 'scenes.streak.monthlyAppearances'), panelX + 28, panelY + 34, {
     size: isZh ? 24 : 20,
     family: FONT.sans,
     weight: 600,

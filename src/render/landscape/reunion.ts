@@ -152,7 +152,7 @@ export function drawReunionWide(env: SceneEnv): void {
         weight: 500,
         color: C.muted,
       });
-      drawText(ctx, `${formatInt(lang, item.gapDays)} ${env.isZh ? '天' : 'd'}`, px + pw - 46, y + 2, {
+      drawText(ctx, `${formatInt(lang, item.gapDays)} ${tr(lang, 'scenes.reunion.daysUnit')}`, px + pw - 46, y + 2, {
         size: 24,
         family: FONT.sans,
         weight: 700,

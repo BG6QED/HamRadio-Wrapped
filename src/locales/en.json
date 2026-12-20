@@ -64,7 +64,12 @@
     "statContests": "Contests",
     "variantsCalls": "Callsigns",
     "variantsGrids": "Grids",
-    "more": "+{{count}}"
+    "more": "+{{count}}",
+    "stationFallback": "Station",
+    "rangeTitle": "Year & range",
+    "activeDays": "Active days",
+    "uniqueCalls": "Callsigns",
+    "dxccRegions": "DXCC entities"
   },
   "inputs": {
     "importTitle": "Import a log",
@@ -361,7 +366,8 @@
       "timeline": "Months you met",
       "times": "{{count}}×",
       "bodyCustom": "{{count}} friends met you on the air at least 3 times in this stretch.",
-      "alsoCustom": "And {{count}} more friends kept coming back in this stretch."
+      "alsoCustom": "And {{count}} more friends kept coming back in this stretch.",
+      "noteLabel": "Friends met at least 3 times this year"
     },
     "steadyFriends": {
       "label": "Four Seasons",
@@ -383,7 +389,8 @@
       "note": "No need to talk every day — the airwaves remember every return.",
       "unit": "days of waiting\nfor one reunion",
       "previous": "Last time",
-      "now": "This time"
+      "now": "This time",
+      "daysUnit": "d"
     },
     "newFriends": {
       "label": "First Hello",
@@ -422,7 +429,8 @@
       "bodyNoPlace": "On {{date}}, your signal reached {{call}}, {{distance}} away.",
       "exchange": "{{band}} · {{mode}} · a greeting across mountains and seas",
       "unit": "away,\nsomeone heard you",
-      "origin": "Your station"
+      "origin": "Your station",
+      "byBand": "Farthest by band"
     },
     "rarePropEme": {
       "label": "Rare path · EME"
@@ -506,7 +514,8 @@
       "busiestValue": "{{date}} · {{count}} QSOs",
       "firstLast": "Every appearance, from first to last, counted.",
       "titleCustom": "This stretch,\nyou never stopped.",
-      "firstLastCustom": "Every appearance in these days counted."
+      "firstLastCustom": "Every appearance in these days counted.",
+      "monthlyAppearances": "Appearances by month"
     },
     "resonance": {
       "label": "Echo Back",

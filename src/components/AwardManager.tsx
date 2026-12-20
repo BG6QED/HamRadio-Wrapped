@@ -105,7 +105,7 @@ export function AwardManager() {
       ) : (
         <div className="award-grid">
           {awards.map((award) => {
-            const caption = lang === 'zh-CN' ? award.captionZh || '' : award.captionEn || '';
+            const caption = lang.startsWith('zh') ? award.captionZh || '' : award.captionEn || '';
             const yearValue = award.year === undefined ? '' : String(award.year);
             return (
               <article key={award.id} className="award-item">
@@ -152,7 +152,7 @@ export function AwardManager() {
                     onChange={(e) =>
                       updateAward(
                         award.id,
-                        lang === 'zh-CN'
+                        lang.startsWith('zh')
                           ? { captionZh: e.target.value }
                           : { captionEn: e.target.value },
                       )

@@ -181,7 +181,7 @@ export function makeSceneEnv(
     lang: opts.lang,
     tzMode: opts.tzMode,
     M: opts.margin ?? 84,
-    isZh: opts.lang === 'zh-CN',
+    isZh: opts.lang.startsWith('zh'),
     backdropOnly: opts.backdropOnly === true,
     hideQr: opts.hideQr === true,
   };

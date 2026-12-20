@@ -1,7 +1,7 @@
 import { TAU, barRow, clipText, panel, themeOf, wideBackdrop } from './shared';
 import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba, seg } from '../core';
 import { drawText, fillRoundRect, fitSize, spacedText, strokeRoundRect } from '../draw';
-import { tr } from '../../lib/i18n';
+import { langPick, tr } from '../../lib/i18n';
 import { SITE_HOST } from '../../lib/site';
 import { drawSiteQr } from '../qr';
 import { heatColor } from './heatmap';
@@ -69,21 +69,21 @@ export function drawSummaryDashboard(env: SceneEnv): void {
 
   // ---- 15 headline tiles ----
   const tiles: SummaryTile[] = [
-    { value: formatInt(lang, data.totalQso), label: tr(lang, 'landing.statQso'), glyph: isZh ? '联' : 'Q', color: '#2563EB' },
-    { value: formatInt(lang, data.activeDays), label: tr(lang, 'scenes.heatmap.activeDay'), glyph: isZh ? '日' : 'D', color: '#10B981' },
-    { value: formatInt(lang, data.uniqueCalls), label: tr(lang, 'scenes.outro.statFriends'), glyph: isZh ? '友' : 'F', color: '#8B5CF6' },
+    { value: formatInt(lang, data.totalQso), label: tr(lang, 'landing.statQso'), glyph: langPick(lang, '联', '聯', 'Q', 'Q'), color: '#2563EB' },
+    { value: formatInt(lang, data.activeDays), label: tr(lang, 'scenes.heatmap.activeDay'), glyph: langPick(lang, '日', '日', 'D', 'D'), color: '#10B981' },
+    { value: formatInt(lang, data.uniqueCalls), label: tr(lang, 'scenes.outro.statFriends'), glyph: langPick(lang, '友', '友', 'F', 'F'), color: '#8B5CF6' },
     { value: formatInt(lang, data.dxccCount), label: tr(lang, 'scenes.outro.statDxcc'), glyph: 'DX', color: '#F97316' },
-    { value: formatInt(lang, data.workedGridCount), label: tr(lang, 'scenes.outro.statGrids'), glyph: isZh ? '网' : 'G', color: '#0EA5E9' },
-    { value: formatInt(lang, data.bandCount), label: isZh ? '波段' : 'Bands', glyph: isZh ? '波' : 'B', color: '#0EA5E9' },
-    { value: formatInt(lang, data.modeCount), label: isZh ? '模式' : 'Modes', glyph: isZh ? '模' : 'M', color: '#EC4899' },
-    { value: formatInt(lang, data.contests.length), label: tr(lang, 'scenes.outro.statContests'), glyph: isZh ? '赛' : 'C', color: '#F59E0B' },
-    { value: formatInt(lang, data.satelliteGridCount), label: tr(lang, 'scenes.outro.statSatGrids'), glyph: isZh ? '星' : 'S', color: '#8B5CF6' },
-    { value: data.bestBand ? data.bestBand.name.toUpperCase() : '—', label: tr(lang, 'scenes.outro.topBand'), glyph: isZh ? '段' : '★', color: '#14B8A6' },
-    { value: `${String(data.peakHour).padStart(2, '0')}:00`, label: tr(lang, 'scenes.outro.topHour'), glyph: isZh ? '时' : 'T', color: '#6366F1' },
-    { value: `${formatInt(lang, data.longestStreak)}${isZh ? ' 天' : 'd'}`, label: tr(lang, 'scenes.streak.longest'), glyph: isZh ? '续' : 'S', color: '#EF4444' },
-    { value: data.farthest ? formatDistance(data.farthest.distanceKm, lang) : '—', label: tr(lang, 'scenes.farthest.label'), glyph: isZh ? '远' : 'R', color: '#0EA5E9' },
-    { value: data.topFriend ? data.topFriend.call : '—', label: tr(lang, 'scenes.outro.topFriend'), glyph: isZh ? '遇' : 'H', color: '#D946EF' },
-    { value: formatInt(lang, data.newFriends.length), label: tr(lang, 'scenes.newFriends.label'), glyph: isZh ? '新' : 'N', color: '#F59E0B' },
+    { value: formatInt(lang, data.workedGridCount), label: tr(lang, 'scenes.outro.statGrids'), glyph: langPick(lang, '网', '網', 'G', 'G'), color: '#0EA5E9' },
+    { value: formatInt(lang, data.bandCount), label: langPick(lang, '波段', '波段', 'バンド', tr(lang, 'insights.bandTitle')), glyph: langPick(lang, '波', '波', 'B', 'B'), color: '#0EA5E9' },
+    { value: formatInt(lang, data.modeCount), label: langPick(lang, '模式', '模式', 'モード', tr(lang, 'insights.modeTitle')), glyph: langPick(lang, '模', '模', 'M', 'M'), color: '#EC4899' },
+    { value: formatInt(lang, data.contests.length), label: tr(lang, 'scenes.outro.statContests'), glyph: langPick(lang, '赛', '賽', 'C', 'C'), color: '#F59E0B' },
+    { value: formatInt(lang, data.satelliteGridCount), label: tr(lang, 'scenes.outro.statSatGrids'), glyph: langPick(lang, '星', '星', 'S', 'S'), color: '#8B5CF6' },
+    { value: data.bestBand ? data.bestBand.name.toUpperCase() : '—', label: tr(lang, 'scenes.outro.topBand'), glyph: langPick(lang, '段', '段', '★', '★'), color: '#14B8A6' },
+    { value: `${String(data.peakHour).padStart(2, '0')}:00`, label: tr(lang, 'scenes.outro.topHour'), glyph: langPick(lang, '时', '時', 'T', 'T'), color: '#6366F1' },
+    { value: `${formatInt(lang, data.longestStreak)}${langPick(lang, ' 天', ' 天', '日', 'd')}`, label: tr(lang, 'scenes.streak.longest'), glyph: langPick(lang, '续', '續', 'S', 'S'), color: '#EF4444' },
+    { value: data.farthest ? formatDistance(data.farthest.distanceKm, lang) : '—', label: tr(lang, 'scenes.farthest.label'), glyph: langPick(lang, '远', '遠', 'R', 'R'), color: '#0EA5E9' },
+    { value: data.topFriend ? data.topFriend.call : '—', label: tr(lang, 'scenes.outro.topFriend'), glyph: langPick(lang, '遇', '遇', 'H', 'H'), color: '#D946EF' },
+    { value: formatInt(lang, data.newFriends.length), label: tr(lang, 'scenes.newFriends.label'), glyph: langPick(lang, '新', '新', 'N', 'N'), color: '#F59E0B' },
   ];
 
   const cols = tall ? 3 : 5;
@@ -340,7 +340,7 @@ export function drawSummaryDashboard(env: SceneEnv): void {
     color: C.cream,
     align: 'right',
   });
-  const monthLabels = data.months.map((_, i) => ({ i, text: isZh ? `${i + 1}月` : formatMonthShort(lang, i) }));
+  const monthLabels = data.months.map((_, i) => ({ i, text: lang !== 'en' ? `${i + 1}月` : formatMonthShort(lang, i) }));
   drawLineChart(
     trendBox,
     data.months,
@@ -459,7 +459,7 @@ export function drawSummaryDashboard(env: SceneEnv): void {
     if (block === lastBlock && wk - prev < 3) return;
     lastWk = wk;
     lastBlock = block;
-    drawText(ctx, isZh ? `${ml.month + 1}月` : formatMonthShort(lang, ml.month), hx0 + wk * pitchX, gridTop + block * (blockH + blockGap) - 20, {
+    drawText(ctx, lang !== 'en' ? `${ml.month + 1}月` : formatMonthShort(lang, ml.month), hx0 + wk * pitchX, gridTop + block * (blockH + blockGap) - 20, {
       size: tall ? 16 : 11.5,
       family: FONT.sans,
       weight: 500,
@@ -467,7 +467,7 @@ export function drawSummaryDashboard(env: SceneEnv): void {
     });
   });
   // weekday labels in the left gutter, right-aligned against the grid
-  const wd = isZh ? ['一', '三', '五', '日'] : ['M', 'W', 'F', 'S'];
+  const wd = lang === 'ja' ? ['月', '水', '金', '日'] : isZh ? ['一', '三', '五', '日'] : ['M', 'W', 'F', 'S'];
   wd.forEach((d, i) => {
     drawText(ctx, d, hx0 - 11, gridTop + i * 2 * yPitch + 3, {
       size: tall ? 15.5 : 11.5,

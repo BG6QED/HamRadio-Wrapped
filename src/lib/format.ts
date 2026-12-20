@@ -85,7 +85,7 @@ export function formatClock(seconds: number): string {
   return `${m}:${String(r).padStart(2, '0')}`;
 }
 
-/** Distance in the user's unit: kilometres for zh-CN, miles for en. */
+/** Distance in the user's unit: kilometres for Chinese/Japanese, miles for en. */
 export function distanceParts(km: number, lang: Lang): { value: number; unit: string } {
   if (lang === 'en') {
     return { value: Math.round(km * 0.621371), unit: tr(lang, 'common.miles') };
@@ -139,14 +139,15 @@ export function hourPeriodKey(hour: number): string {
 /** Translates a wrapped window into a natural-language period phrase. */
 export function formatPeriod(window: WrappedWindow, lang: Lang): string {
   if (window.kind === 'year' && window.year) {
-    return lang === 'zh-CN' ? `${window.year} 年` : `In ${window.year}`;
+    return lang === 'en' ? `In ${window.year}` : `${window.year} 年`;
   }
   const a = formatDate(window.startDate, lang, 'monthDay');
   const b = formatDate(new Date(window.endMs - 1).toISOString().slice(0, 10), lang, 'monthDay');
   // endDate is stored inclusive (last covered day) for display.
   const end = formatDate(window.endDate, lang, 'monthDay');
-  if (lang === 'zh-CN') return `${a} 至 ${end || b}`;
-  return `From ${a} to ${end || b}`;
+  if (lang === 'en') return `From ${a} to ${end || b}`;
+  if (lang === 'ja') return `${a} 〜 ${end || b}`;
+  return `${a} 至 ${end || b}`;
 }
 
 export function periodLabel(window: WrappedWindow, lang: Lang): string {
