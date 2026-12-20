@@ -861,6 +861,27 @@
         "RS": "Rain scatter",
         "unknown": "Other path"
       }
+    },
+    "summary": {
+      "kicker": "The year's haul",
+      "confirmedLine": "{{confirmed}} confirmed · {{lotw}} via LoTW",
+      "trustQso": "Contacts",
+      "trustLotw": "LoTW confirmed",
+      "bandsModes": "Bands & modes",
+      "otherModes": "Other",
+      "objects": "Who you worked",
+      "topCountries": "Most worked",
+      "topGrids": "Favourite grids",
+      "highlights": "Highlights",
+      "chipContests": "Contests",
+      "chipSat": "Satellite",
+      "chipRare": "Rare prefixes",
+      "qslCard": "QSL card",
+      "noConfNote": "No confirmation fields in this log",
+      "unitContest": "",
+      "unitSatellite": "",
+      "unitRare": "",
+      "ringLabel": "Confirmed"
     }
   }
 }

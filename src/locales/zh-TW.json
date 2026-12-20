@@ -861,6 +861,27 @@
         "RS": "雨散射",
         "unknown": "其他方式"
       }
+    },
+    "summary": {
+      "kicker": "年度成就",
+      "confirmedLine": "{{confirmed}} 個已確認 · LoTW {{lotw}}",
+      "trustQso": "通聯",
+      "trustLotw": "LoTW 已確認",
+      "bandsModes": "波段與模式",
+      "otherModes": "其他",
+      "objects": "通聯對象",
+      "topCountries": "最常通聯",
+      "topGrids": "最愛網格",
+      "highlights": "年度高光",
+      "chipContests": "競賽",
+      "chipSat": "衛星",
+      "chipRare": "稀有前綴",
+      "qslCard": "QSL 卡片",
+      "noConfNote": "這份日誌沒有確認欄位，確認率不顯示",
+      "unitContest": "場",
+      "unitSatellite": "次",
+      "unitRare": "個",
+      "ringLabel": "確認率"
     }
   }
 }

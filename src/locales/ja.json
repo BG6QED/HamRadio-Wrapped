@@ -861,6 +861,27 @@
         "RS": "レインスキャッター",
         "unknown": "その他の伝搬"
       }
+    },
+    "summary": {
+      "kicker": "この1年の成果",
+      "confirmedLine": "うち {{confirmed}} 個確認済み · LoTW {{lotw}}",
+      "trustQso": "交信",
+      "trustLotw": "LoTW 確認済み",
+      "bandsModes": "バンドとモード",
+      "otherModes": "その他",
+      "objects": "交信の相手",
+      "topCountries": "よく交信",
+      "topGrids": "多いグリッド",
+      "highlights": "年間ハイライト",
+      "chipContests": "コンテスト",
+      "chipSat": "衛星",
+      "chipRare": "レアプレフィックス",
+      "qslCard": "QSL カード",
+      "noConfNote": "ログに確認フィールドがないため確認率は非表示",
+      "unitContest": "回",
+      "unitSatellite": "回",
+      "unitRare": "個",
+      "ringLabel": "確認率"
     }
   }
 }
