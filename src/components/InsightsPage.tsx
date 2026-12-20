@@ -24,6 +24,7 @@ import type { NormalizedQSO } from '../types';
 import { Icon } from './icons';
 import { Select } from './Select';
 import { RecordsPanel } from './RecordsPanel';
+import { InsightsExtra } from './InsightsExtra';
 
 interface HoverTip {
   date: string;
@@ -634,6 +635,16 @@ export function InsightsPage() {
                     </div>
                   </div>
                 </section>
+
+                {/* ---------- Deep-dive analytics ---------- */}
+                <InsightsExtra
+                  qsos={filtered}
+                  allQsos={allQsos}
+                  year={year}
+                  tzOpts={tzOpts}
+                  honors={filteredHonors}
+                  home={data?.mapMyPoint}
+                />
 
                 {/* ---------- Confirmations & awards ---------- */}
                 <RecordsPanel honors={filteredHonors} />

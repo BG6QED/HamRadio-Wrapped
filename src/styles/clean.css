@@ -2729,6 +2729,209 @@ body {
   line-height: 1;
 }
 
+/* ---------- Insights deep-dive panels ---------- */
+.insights-extra {
+  margin-bottom: 12px;
+}
+.insights-extra__row--matrix {
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+}
+.insights-extra__row--time {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.insights-extra__row--places {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.matrix-grid {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+.matrix-head {
+  font-size: 10.5px;
+  color: #64748b;
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.matrix-rowhead {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-family: var(--font-mono);
+}
+.matrix-rowhead strong {
+  font-size: 11.5px;
+  color: #334155;
+}
+.matrix-rowhead span {
+  font-size: 9.5px;
+  color: #94a3b8;
+}
+.matrix-cell {
+  min-height: 34px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bar-row--wide {
+  grid-template-columns: minmax(76px, 1fr) minmax(0, 1.3fr) 52px;
+}
+.bar-row--wide .bar-row__name {
+  font-family: var(--font-sans);
+}
+.record-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.record-item {
+  min-width: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+}
+.record-item.is-top {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+.record-item__label {
+  font-size: 11.5px;
+  color: #64748b;
+}
+.record-item__value {
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record-item__sub {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.road-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+}
+.road-group__label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 6px;
+}
+.road-group__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.career-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 180px;
+  margin-top: 14px;
+}
+.career-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.career-track {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  border-bottom: 1px solid #e2e8f0;
+}
+.career-bar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 64%;
+  max-width: 42px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, #f97316, #fdba74);
+}
+.career-bar.is-decline {
+  background: linear-gradient(180deg, #60a5fa, #bfdbfe);
+}
+.career-dot {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #f59e0b;
+}
+.career-year {
+  font-size: 9.5px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+.career-year.is-current {
+  color: #2563eb;
+  font-weight: 700;
+}
+.career-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: #64748b;
+}
+.career-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.career-legend__bar {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #f97316;
+}
+.career-legend__bar.is-decline {
+  background: #60a5fa;
+}
+.career-legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid #f59e0b;
+}
+@media (max-width: 900px) {
+  .insights-extra__row--matrix,
+  .insights-extra__row--time,
+  .insights-extra__row--places {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .friends-card {
   padding: 20px;
 }
