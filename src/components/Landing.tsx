@@ -76,8 +76,8 @@ export function Landing({ onCsv }: Props) {
       setEndDate(found.end);
     }
   };
-  const onApply = () => {
-    if (applyCustomWindow(startDate, endDate)) navigate('wrapped');
+  const onApply = async () => {
+    if (await applyCustomWindow(startDate, endDate)) navigate('wrapped');
   };
 
   const tiles = data

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useT } from '../hooks/useT';
 import { useAppStore } from '../store/appStore';
-import { ingestLogFiles } from '../lib/ingest';
+import { ingestLogFilesAsync } from '../lib/workerClient';
 import { formatInt } from '../lib/format';
 import { LogParseError } from '../lib/parsers';
 import {
@@ -124,12 +124,12 @@ export function LogInput({ onCsv }: Props) {
     if (!files.length || fileBusy) return;
     setFileBusy(true);
     try {
-      const result = await ingestLogFiles(files);
+      const result = await ingestLogFilesAsync(files);
       if (result.kind === 'csv') {
         onCsv(result.table, result.fileName);
         return;
       }
-      const year = acceptLog(result.qsos, {
+      const year = await acceptLog(result.qsos, {
         source: 'file',
         name: result.fileName,
         notices: result.notices,
@@ -238,7 +238,7 @@ export function LogInput({ onCsv }: Props) {
         wlVersion === 'v1' && wlStationIds.length > 1
           ? ` · ${t('import.stationCount', { count: wlStationIds.length })}`
           : '';
-      const year = acceptLog(qsos, { source: 'wavelog', name: `${host}${stationSuffix}`, notices: [] });
+      const year = await acceptLog(qsos, { source: 'wavelog', name: `${host}${stationSuffix}`, notices: [] });
       if (year === null) {
         setWlError(t('import.errorEmpty'));
         return;
@@ -288,7 +288,7 @@ export function LogInput({ onCsv }: Props) {
         setLotwProgress(count > 0 ? `${formatInt(lang, count)} · ${amount}` : amount);
       });
       saveLotwSession(config);
-      const year = acceptLog(qsos, {
+      const year = await acceptLog(qsos, {
         source: 'lotw',
         name: `LoTW · ${config.login.trim().toUpperCase()}`,
         notices: [],

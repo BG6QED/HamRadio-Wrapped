@@ -47,7 +47,7 @@ export function CsvMapper({ table, fileName, onClose }: Props) {
     });
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (mapping.call === undefined) {
       setError(t('csv.missingCall'));
       return;
@@ -58,7 +58,7 @@ export function CsvMapper({ table, fileName, onClose }: Props) {
     }
     try {
       const parsed = csvToQsos(table, mapping);
-      const year = acceptLog(parsed.qsos, {
+      const year = await acceptLog(parsed.qsos, {
         source: 'csv',
         name: fileName,
         notices: parsed.notices,

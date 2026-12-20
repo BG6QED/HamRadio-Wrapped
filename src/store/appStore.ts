@@ -11,14 +11,8 @@ import type {
   WrappedData,
   WrappedWindow,
 } from '../types';
-import {
-  chooseDefaultYear,
-  computeWrapped,
-  filterQsosInWindow,
-  getLogYears,
-  makeCustomWindow,
-  makeYearWindow,
-} from '../lib/stats';
+import { makeCustomWindow, makeYearWindow } from '../lib/stats';
+import { acceptLogAsync, computeWindowAsync } from '../lib/workerClient';
 import { clearWavelogSession } from '../lib/wavelog';
 import { clearLotwSession } from '../lib/lotw';
 
@@ -75,14 +69,14 @@ interface AppState {
   setRoute: (route: Route) => void;
   navigate: (route: Route) => void;
   setLang: (lang: Lang) => void;
-  setDisplayTz: (mode: TzMode) => void;
-  setLocalYearBucket: (value: boolean) => void;
+  setDisplayTz: (mode: TzMode) => Promise<void>;
+  setLocalYearBucket: (value: boolean) => Promise<void>;
   setOrientation: (value: Orientation) => void;
 
-  acceptLog: (qsos: NormalizedQSO[], opts: AcceptLogOptions) => number | null;
-  selectYear: (year: number) => boolean;
-  applyCustomWindow: (startDate: string, endDate: string) => boolean;
-  backToYear: () => void;
+  acceptLog: (qsos: NormalizedQSO[], opts: AcceptLogOptions) => Promise<number | null>;
+  selectYear: (year: number) => Promise<boolean>;
+  applyCustomWindow: (startDate: string, endDate: string) => Promise<boolean>;
+  backToYear: () => Promise<void>;
 
   addAwards: (items: AwardImage[]) => void;
   removeAward: (id: string) => void;
@@ -112,18 +106,11 @@ const initialOrientation: Orientation =
   typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches ? 'landscape' : 'portrait';
 
 export const useAppStore = create<AppState>((set, get) => {
-  /** Recomputes the current window with optional timezone overrides. */
-  const recompute = (
-    window: WrappedWindow | null,
-    opts?: { tzMode?: TzMode; localYearBucket?: boolean },
-  ): WrappedData | null => {
-    const s = get();
-    if (!window) return null;
-    const tzMode = opts?.tzMode ?? s.displayTz;
-    const localYearBucket = opts?.localYearBucket ?? s.localYearBucket;
-    if (!filterQsosInWindow(s.allQsos, window, { tzMode, localYearBucket }).length) return null;
-    return computeWrapped(s.allQsos, window, { tzMode, localYearBucket });
-  };
+  // Log/statistics work runs in a Web Worker. `currentLogId` points at the
+  // worker's cached copy; `computeSeq` discards out-of-order responses.
+  let logSeq = 0;
+  let currentLogId = 0;
+  let computeSeq = 0;
 
   return {
     booted: false,
@@ -174,61 +161,78 @@ export const useAppStore = create<AppState>((set, get) => {
       set({ lang });
     },
 
-    setDisplayTz: (mode) => {
+    setDisplayTz: async (mode) => {
       const s = get();
       if (mode === s.displayTz) return;
-      const data = recompute(s.wrappedWindow, { tzMode: mode });
+      set({ displayTz: mode });
+      if (!s.wrappedWindow) return;
+      const token = ++computeSeq;
+      const data = await computeWindowAsync(currentLogId, s.wrappedWindow, {
+        tzMode: mode,
+        localYearBucket: s.localYearBucket,
+      });
+      if (token !== computeSeq) return;
       if (!data) {
+        set({ displayTz: s.displayTz });
         s.notify('error', 'inputs.windowEmpty');
         return;
       }
-      set({ displayTz: mode, data });
+      set({ data });
     },
 
-    setLocalYearBucket: (value) => {
+    setLocalYearBucket: async (value) => {
       const s = get();
       if (value === s.localYearBucket) return;
-      const data = recompute(s.wrappedWindow, { localYearBucket: value });
+      set({ localYearBucket: value });
+      if (!s.wrappedWindow) return;
+      const token = ++computeSeq;
+      const data = await computeWindowAsync(currentLogId, s.wrappedWindow, {
+        tzMode: s.displayTz,
+        localYearBucket: value,
+      });
+      if (token !== computeSeq) return;
       if (!data) {
+        set({ localYearBucket: s.localYearBucket });
         s.notify('error', 'inputs.windowEmpty');
         return;
       }
-      set({ localYearBucket: value, data });
+      set({ data });
     },
 
     setOrientation: (value) => set({ orientation: value }),
 
-    acceptLog: (qsos, opts) => {
+    acceptLog: async (qsos, opts) => {
       const s = get();
       const tzOpts = { tzMode: s.displayTz, localYearBucket: s.localYearBucket };
-      const years = getLogYears(qsos, tzOpts);
-      if (!years.length) return null;
-      let preferred = opts.preferredYear;
-      if (preferred !== undefined && !years.includes(preferred)) preferred = undefined;
-      const selectedYear = preferred ?? chooseDefaultYear(years);
-      if (selectedYear === null) return null;
-      const wrappedWindow = makeYearWindow(selectedYear);
-      if (!filterQsosInWindow(qsos, wrappedWindow, tzOpts).length) return null;
-      const data = computeWrapped(qsos, wrappedWindow, tzOpts);
+      const logId = ++logSeq;
+      const result = await acceptLogAsync(logId, qsos, opts.preferredYear, tzOpts);
+      if (!result) return null;
+      currentLogId = logId;
+      computeSeq += 1;
       set({
         allQsos: qsos,
         source: opts.source,
         logName: opts.name,
-        years,
-        selectedYear,
-        wrappedWindow,
-        data,
+        years: result.years,
+        selectedYear: result.selectedYear,
+        wrappedWindow: result.window,
+        data: result.data,
         logNotices: opts.notices || [],
         pendingSceneId: null,
       });
-      return selectedYear;
+      return result.selectedYear;
     },
 
-    selectYear: (year) => {
+    selectYear: async (year) => {
       const s = get();
       if (!s.years.includes(year)) return false;
       const wrappedWindow = makeYearWindow(year);
-      const data = recompute(wrappedWindow);
+      const token = ++computeSeq;
+      const data = await computeWindowAsync(currentLogId, wrappedWindow, {
+        tzMode: s.displayTz,
+        localYearBucket: s.localYearBucket,
+      });
+      if (token !== computeSeq) return false;
       if (!data) {
         s.notify('error', 'inputs.yearEmpty');
         return false;
@@ -237,7 +241,7 @@ export const useAppStore = create<AppState>((set, get) => {
       return true;
     },
 
-    applyCustomWindow: (startDate, endDate) => {
+    applyCustomWindow: async (startDate, endDate) => {
       const s = get();
       const startMs = Date.parse(`${startDate}T00:00:00Z`);
       const endMs = Date.parse(`${endDate}T00:00:00Z`);
@@ -250,7 +254,12 @@ export const useAppStore = create<AppState>((set, get) => {
         return false;
       }
       const wrappedWindow = makeCustomWindow(startDate, endDate);
-      const data = recompute(wrappedWindow);
+      const token = ++computeSeq;
+      const data = await computeWindowAsync(currentLogId, wrappedWindow, {
+        tzMode: s.displayTz,
+        localYearBucket: s.localYearBucket,
+      });
+      if (token !== computeSeq) return false;
       if (!data) {
         s.notify('error', 'inputs.windowEmpty');
         return false;
@@ -260,9 +269,9 @@ export const useAppStore = create<AppState>((set, get) => {
       return true;
     },
 
-    backToYear: () => {
+    backToYear: async () => {
       const s = get();
-      if (s.selectedYear !== null) s.selectYear(s.selectedYear);
+      if (s.selectedYear !== null) await s.selectYear(s.selectedYear);
     },
 
     addAwards: (items) => {
