@@ -9,3 +9,4 @@ export { drawStation } from './station';
 export { drawContests } from './contests';
 export { drawHonors } from './honors';
 export { drawRarePrefixes } from './rarePrefixes';
+export { drawRecords } from './records';

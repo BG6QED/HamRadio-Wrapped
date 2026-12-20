@@ -22,6 +22,7 @@ import {
   drawContests,
   drawHonors,
   drawRarePrefixes,
+  drawRecords,
 } from './scenes2';
 import { drawOutroDashboard } from './landscape';
 import type { SceneEnv } from './core';
@@ -88,6 +89,7 @@ const SPECS: SceneSpec[] = [
   { id: 'rarePrefixes', baseDuration: 3.6, shouldShow: (d) => d.rarePrefixes.length > 0, draw: drawRarePrefixes },
   { id: 'heatmap', baseDuration: 3.2, shouldShow: () => true, draw: drawHeatmapScene },
   { id: 'streak', baseDuration: 3.2, shouldShow: () => true, draw: drawStreak },
+  { id: 'records', baseDuration: 3.4, shouldShow: () => true, draw: drawRecords },
   {
     id: 'resonance',
     baseDuration: 3.2,

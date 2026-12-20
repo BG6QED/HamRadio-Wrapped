@@ -18,6 +18,7 @@ import { drawResonanceWide } from './resonance';
 import { drawMomentWide } from './moment';
 import { drawAwardsWide } from './awards';
 import { drawSummaryDashboard } from './summary';
+import { drawRecordsWide } from './records';
 
 export { WIDE_W, WIDE_H } from './shared';
 
@@ -44,6 +45,7 @@ const WIDE_DRAWERS: Record<SceneId, (env: SceneEnv) => void> = {
   rarePrefixes: drawRarePrefixesWide,
   heatmap: drawHeatmapWide,
   streak: drawStreakWide,
+  records: drawRecordsWide,
   resonance: drawResonanceWide,
   moment: drawMomentWide,
   awards: drawAwardsWide,

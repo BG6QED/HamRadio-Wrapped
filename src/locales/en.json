@@ -670,6 +670,25 @@
       "more": "{{count}} more",
       "qsoCount": "{{count}} rare-prefix contacts",
       "rankLabel": "Rarity #{{rank}}"
+    },
+    "records": {
+      "label": "Records",
+      "title": "The records\nthis year set.",
+      "body": "From the busiest day to the longest streak, every number here is a real trace on the airwaves.",
+      "busiest": "Busiest day",
+      "longest": "Longest streak",
+      "longestSub": "On the air every single day",
+      "peakHour": "Peak hour",
+      "peakHourSub": "{{count}} contacts in this hour",
+      "active": "Active days",
+      "activeSub": "{{total}} contacts across the year",
+      "farthest": "Farthest contact",
+      "reach": "Reach",
+      "reachSub": "{{dxcc}} DXCC entities covered",
+      "unitTimes": "QSOs",
+      "unitDays": "days",
+      "unitCalls": "calls",
+      "heroLabel": "{{date}} · busiest day of the year"
     }
   }
 }

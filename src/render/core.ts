@@ -23,6 +23,7 @@ export type SceneId =
   | 'rarePrefixes'
   | 'heatmap'
   | 'streak'
+  | 'records'
   | 'resonance'
   | 'moment'
   | 'awards'

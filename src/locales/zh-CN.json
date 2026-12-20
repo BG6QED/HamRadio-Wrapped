@@ -670,6 +670,25 @@
       "more": "还有 {{count}} 个",
       "qsoCount": "共 {{count}} 次稀有前缀通联",
       "rankLabel": "稀有度 #{{rank}}"
+    },
+    "records": {
+      "label": "年度纪录",
+      "title": "这一年，\n刷新了这些纪录。",
+      "body": "从最忙的一天到最长的一次连续守候，每一格数字，都是真实的电波痕迹。",
+      "busiest": "最忙的一天",
+      "longest": "最长连续",
+      "longestSub": "每天都出现在频率上",
+      "peakHour": "守候时刻",
+      "peakHourSub": "这一小时通了 {{count}} 次",
+      "active": "活跃天数",
+      "activeSub": "全年共 {{total}} 次通联",
+      "farthest": "最远通联",
+      "reach": "通联广度",
+      "reachSub": "覆盖 {{dxcc}} 个 DXCC 地区",
+      "unitTimes": "次",
+      "unitDays": "天",
+      "unitCalls": "位呼号",
+      "heroLabel": "{{date}} · 全年最热闹的一天"
     }
   }
 }
