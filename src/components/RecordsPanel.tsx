@@ -1,5 +1,6 @@
 import { useT } from '../hooks/useT';
 import { formatInt } from '../lib/format';
+import { awardStep } from '../lib/honors';
 import type { AwardProgress, HonorsStats } from '../types';
 
 interface Props {
@@ -11,6 +12,7 @@ interface AwardRow {
   label: string;
   worked: number;
   target: number;
+  achieved: number;
   sub?: string;
 }
 
@@ -27,18 +29,21 @@ export function RecordsPanel({ honors }: Props) {
 
   const awardRows: AwardRow[] = [];
   const pushAward = (key: string, labelKey: string, p: AwardProgress) => {
+    const step = awardStep(p);
     const band = p.band && p.band !== 'vhf' && p.band !== 'sat' ? `${p.band} · ` : '';
+    const reached = step.achieved > 0 ? `${t('scenes.honors.awardNext', { achieved: formatInt(lang, step.achieved), next: formatInt(lang, step.target) })} · ` : '';
     awardRows.push({
       key,
       label: t(labelKey),
       worked: p.worked,
-      target: p.target,
+      target: step.target,
+      achieved: step.achieved,
       sub: conf
-        ? `${band}${t('scenes.honors.awardConfirmed', {
+        ? `${band}${reached}${t('scenes.honors.awardConfirmed', {
             confirmed: formatInt(lang, p.confirmed),
             lotw: formatInt(lang, p.lotw),
           })}`
-        : undefined,
+        : reached || undefined,
     });
   };
   pushAward('dxcc', 'scenes.honors.awardDxcc', awards.dxcc);
@@ -47,15 +52,18 @@ export function RecordsPanel({ honors }: Props) {
   if (awards.satelliteVucc) pushAward('satVucc', 'scenes.honors.awardSatVucc', awards.satelliteVucc);
   if (awards.iota) pushAward('iota', 'scenes.honors.awardIota', awards.iota);
   if (awards.pota) {
+    const step = awardStep(awards.pota);
+    const reached = step.achieved > 0 ? `${t('scenes.honors.awardNext', { achieved: formatInt(lang, step.achieved), next: formatInt(lang, step.target) })} · ` : '';
     awardRows.push({
       key: 'pota',
       label: t('scenes.honors.awardPota'),
       worked: awards.pota.worked,
-      target: awards.pota.target,
-      sub: t('scenes.honors.awardPotaSub', {
+      target: step.target,
+      achieved: step.achieved,
+      sub: `${reached}${t('scenes.honors.awardPotaSub', {
         worked: formatInt(lang, awards.pota.worked),
         activated: formatInt(lang, awards.pota.activated),
-      }),
+      })}`,
     });
   }
 

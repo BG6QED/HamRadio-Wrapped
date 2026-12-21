@@ -105,6 +105,35 @@ function bestVuccBand(map: Map<string, VuccBucket>): { band: string; bucket: Vuc
   return best;
 }
 
+/** Award levels. Once a level is reached the row advances to the next one. */
+const DXCC_LEVELS = [100, 150, 200, 250, 300, 350, 400];
+const VUCC_LEVELS = [100, 200, 300, 400, 500];
+const IOTA_LEVELS = [100, 200, 500, 1000];
+const POTA_LEVELS = [10, 100, 1000];
+
+/**
+ * The next award level above the worked count, plus the highest level already
+ * reached (0 when none). Falls back to the single `target` for older data.
+ */
+export function awardStep(progress: {
+  worked: number;
+  target: number;
+  milestones?: number[];
+}): { target: number; achieved: number } {
+  const levels = progress.milestones?.length ? [...progress.milestones].sort((a, b) => a - b) : [progress.target];
+  let achieved = 0;
+  let target = levels[0];
+  for (let i = 0; i < levels.length; i++) {
+    if (progress.worked < levels[i]) {
+      target = levels[i];
+      break;
+    }
+    achieved = levels[i];
+    target = levels[i + 1] ?? levels[i];
+  }
+  return { target, achieved };
+}
+
 const VUCC_BAND_ORDER = ['6m', '4m', '2m', '1.25m', '70cm', '33cm', '23cm', '13cm', '9cm', '6cm', '3cm', '1.25cm', '6mm', '4mm', '2.5mm', '2mm', '1mm'];
 const vuccBandRank = (band: string): number => {
   const i = VUCC_BAND_ORDER.indexOf(band);
@@ -359,6 +388,7 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
     worked: workedEntities.size,
     confirmed: confirmedEntities.size,
     lotw: lotwEntities.size,
+    milestones: DXCC_LEVELS,
   };
   const awards: AwardsProgress = { dxcc };
   if (stateFieldSeen) {
@@ -367,6 +397,7 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       worked: workedStates.size,
       confirmed: confirmedStates.size,
       lotw: lotwStates.size,
+      milestones: [50],
     };
   }
   const groundBest = bestVuccBand(groundVucc);
@@ -377,6 +408,7 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       confirmed: groundBest.bucket.confirmed.size,
       lotw: groundBest.bucket.lotw.size,
       band: groundBest.band,
+      milestones: VUCC_LEVELS,
     };
   }
   const satBest = bestVuccBand(satVucc);
@@ -387,6 +419,7 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       confirmed: satBest.bucket.confirmed.size,
       lotw: satBest.bucket.lotw.size,
       band: satBest.band,
+      milestones: VUCC_LEVELS,
     };
   }
   if (iotaSeen) {
@@ -395,6 +428,7 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       worked: workedIota.size,
       confirmed: confirmedIota.size,
       lotw: lotwIota.size,
+      milestones: IOTA_LEVELS,
     };
   }
   if (workedParks.size > 0 || activatedParks.size > 0) {
@@ -402,6 +436,7 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       target: 100,
       worked: workedParks.size,
       activated: activatedParks.size,
+      milestones: POTA_LEVELS,
     };
   }
 
@@ -425,32 +460,40 @@ interface AwardRowView {
   key: 'dxcc' | 'was' | 'vucc' | 'satelliteVucc' | 'iota' | 'pota';
   labelKey: string;
   worked: number;
+  /** Next award level (the row advances past levels already reached). */
   target: number;
+  achieved: number;
   confirmed: number;
   lotw: number;
+  band?: string;
   activated?: number;
 }
 
 /** Stable display order for award-progress rows across web UI and story scenes. */
 export function awardRowsOf(awards: AwardsProgress): AwardRowView[] {
+  const dxccStep = awardStep(awards.dxcc);
   const rows: AwardRowView[] = [
     {
       key: 'dxcc',
       labelKey: 'scenes.honors.awardDxcc',
       worked: awards.dxcc.worked,
-      target: awards.dxcc.target,
+      target: dxccStep.target,
+      achieved: dxccStep.achieved,
       confirmed: awards.dxcc.confirmed,
       lotw: awards.dxcc.lotw,
     },
   ];
   const add = (key: AwardRowView['key'], labelKey: string, progress: AwardProgress) => {
+    const step = awardStep(progress);
     rows.push({
       key,
       labelKey,
       worked: progress.worked,
-      target: progress.target,
+      target: step.target,
+      achieved: step.achieved,
       confirmed: progress.confirmed,
       lotw: progress.lotw,
+      band: progress.band,
     });
   };
   if (awards.was) add('was', 'scenes.honors.awardWas', awards.was);
@@ -458,11 +501,13 @@ export function awardRowsOf(awards: AwardsProgress): AwardRowView[] {
   if (awards.satelliteVucc) add('satelliteVucc', 'scenes.honors.awardSatVucc', awards.satelliteVucc);
   if (awards.iota) add('iota', 'scenes.honors.awardIota', awards.iota);
   if (awards.pota) {
+    const step = awardStep(awards.pota);
     rows.push({
       key: 'pota',
       labelKey: 'scenes.honors.awardPota',
       worked: awards.pota.worked,
-      target: awards.pota.target,
+      target: step.target,
+      achieved: step.achieved,
       confirmed: 0,
       lotw: 0,
       activated: awards.pota.activated,

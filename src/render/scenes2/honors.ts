@@ -196,16 +196,24 @@ export function drawHonors(env: SceneEnv): void {
     fillRoundRect(ctx, x + pad, barY, Math.max(8, (cardW - pad * 2) * frac * barP), barH, 4, i === 0 ? hexToRgba(C.amber, 0.95) : 'rgba(14,165,233,0.86)');
 
     let sub = '';
+    if (row.achieved > 0) {
+      sub = tr(lang, 'scenes.honors.awardNext', {
+        achieved: formatInt(lang, row.achieved),
+        next: formatInt(lang, row.target),
+      });
+    }
     if (row.key === 'pota') {
-      sub = tr(lang, 'scenes.honors.awardPotaSub', {
+      const pota = tr(lang, 'scenes.honors.awardPotaSub', {
         worked: formatInt(lang, row.worked),
         activated: formatInt(lang, row.activated || 0),
       });
+      sub = sub ? `${sub} · ${pota}` : pota;
     } else if (hasConf) {
-      sub = tr(lang, 'scenes.honors.awardConfirmed', {
+      const conf = tr(lang, 'scenes.honors.awardConfirmed', {
         confirmed: formatInt(lang, row.confirmed),
         lotw: formatInt(lang, row.lotw),
       });
+      sub = sub ? `${sub} · ${conf}` : conf;
     }
     if (sub) {
       drawText(ctx, sub, x + pad, barY + 20, {

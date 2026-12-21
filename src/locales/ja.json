@@ -694,6 +694,7 @@
       "awardIota": "IOTA 島",
       "awardPota": "POTA 公園",
       "awardConfirmed": "確認済み {{confirmed}} · LoTW {{lotw}}",
+      "awardNext": "達成 {{achieved}} → {{next}}",
       "awardPotaSub": "交信 {{worked}} · アクティベート {{activated}}",
       "bandPointsTitle": "DXCC バンドポイント",
       "bandPointsLabel": "バンドポイント",

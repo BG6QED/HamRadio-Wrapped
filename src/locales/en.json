@@ -694,6 +694,7 @@
       "awardIota": "IOTA islands",
       "awardPota": "POTA parks",
       "awardConfirmed": "Confirmed {{confirmed}} · LoTW {{lotw}}",
+      "awardNext": "Reached {{achieved}} → {{next}}",
       "awardPotaSub": "Worked {{worked}} · Activated {{activated}}",
       "bandPointsTitle": "DXCC band-points",
       "bandPointsLabel": "band points",

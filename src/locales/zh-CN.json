@@ -694,6 +694,7 @@
       "awardIota": "IOTA 岛屿",
       "awardPota": "POTA 公园",
       "awardConfirmed": "已确认 {{confirmed}} · LoTW {{lotw}}",
+      "awardNext": "已达成 {{achieved}} → {{next}}",
       "awardPotaSub": "通联 {{worked}} · 激活 {{activated}}",
       "bandPointsTitle": "DXCC 波段积分",
       "bandPointsLabel": "波段积分",

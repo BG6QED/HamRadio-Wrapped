@@ -295,12 +295,15 @@ export interface AwardProgress {
   lotw: number;
   /** Best single band for VUCC-style awards (e.g. `6m`). */
   band?: string;
+  /** Real award levels (e.g. DXCC 100/150/200...). The row shows the next level above `worked`. */
+  milestones?: number[];
 }
 
 export interface PotaProgress {
   target: number;
   worked: number;
   activated: number;
+  milestones?: number[];
 }
 
 export interface AwardsProgress {

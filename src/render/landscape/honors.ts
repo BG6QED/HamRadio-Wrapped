@@ -134,17 +134,26 @@ export function drawHonorsWide(env: SceneEnv): void {
     });
     const barY = y + 42;
     barRow(ctx, px + 44, barY, pw - 88, frac * barP, i === 0 ? theme.accent : hexToRgba(theme.accent2, 0.7), 'rgba(15,23,42,0.06)', 8);
-    let sub = '';
+    const band = row.band && row.band !== 'vhf' && row.band !== 'sat' ? `${row.band} · ` : '';
+    let sub = band;
+    if (row.achieved > 0) {
+      sub += tr(lang, 'scenes.honors.awardNext', {
+        achieved: formatInt(lang, row.achieved),
+        next: formatInt(lang, row.target),
+      });
+    }
     if (row.key === 'pota') {
-      sub = tr(lang, 'scenes.honors.awardPotaSub', {
+      const pota = tr(lang, 'scenes.honors.awardPotaSub', {
         worked: formatInt(lang, row.worked),
         activated: formatInt(lang, row.activated || 0),
       });
+      sub += sub ? ` · ${pota}` : pota;
     } else if (hasConf) {
-      sub = tr(lang, 'scenes.honors.awardConfirmed', {
+      const conf = tr(lang, 'scenes.honors.awardConfirmed', {
         confirmed: formatInt(lang, row.confirmed),
         lotw: formatInt(lang, row.lotw),
       });
+      sub += sub ? ` · ${conf}` : conf;
     }
     if (sub) {
       drawText(ctx, sub, px + 44, barY + 16, {
