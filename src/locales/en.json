@@ -696,6 +696,7 @@
       "awardConfirmed": "Confirmed {{confirmed}} · LoTW {{lotw}}",
       "awardNext": "Reached {{achieved}} → {{next}}",
       "awardPotaSub": "Worked {{worked}} · Activated {{activated}}",
+      "awardDisclaimer": "For reference only — subject to ARRL review",
       "bandPointsTitle": "DXCC band-points",
       "bandPointsLabel": "band points",
       "modePointsLabel": "mode points",

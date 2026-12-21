@@ -696,6 +696,7 @@
       "awardConfirmed": "已确认 {{confirmed}} · LoTW {{lotw}}",
       "awardNext": "已达成 {{achieved}} → {{next}}",
       "awardPotaSub": "通联 {{worked}} · 激活 {{activated}}",
+      "awardDisclaimer": "仅作参考，以 ARRL 审核为准",
       "bandPointsTitle": "DXCC 波段积分",
       "bandPointsLabel": "波段积分",
       "modePointsLabel": "模式积分",

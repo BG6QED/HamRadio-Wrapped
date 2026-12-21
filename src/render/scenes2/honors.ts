@@ -145,6 +145,14 @@ export function drawHonors(env: SceneEnv): void {
     family: FONT.mono,
     weight: 600,
   });
+  drawText(ctx, tr(lang, 'scenes.honors.awardDisclaimer'), W - M, 956, {
+    size: 15,
+    family: FONT.sans,
+    weight: 500,
+    color: C.muted,
+    alpha: 0.7,
+    align: 'right',
+  });
 
   rows.forEach((row, i) => {
     const col = i % cols;

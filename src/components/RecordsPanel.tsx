@@ -150,6 +150,7 @@ export function RecordsPanel({ honors }: Props) {
               );
             })}
           </ul>
+          <p className="honor-card__note">{t('scenes.honors.awardDisclaimer')}</p>
         </article>
 
         {bp.worked > 0 && (

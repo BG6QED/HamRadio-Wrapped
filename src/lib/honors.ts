@@ -65,6 +65,12 @@ interface VuccBucket {
   lotw: Set<string>;
 }
 
+function addGridToBucket(bucket: VuccBucket, grid: string, confirmed: boolean, lotw: boolean): void {
+  bucket.worked.add(grid);
+  if (confirmed) bucket.confirmed.add(grid);
+  if (lotw) bucket.lotw.add(grid);
+}
+
 function addVuccGrid(
   map: Map<string, VuccBucket>,
   band: string,
@@ -77,9 +83,7 @@ function addVuccGrid(
     bucket = { worked: new Set(), confirmed: new Set(), lotw: new Set() };
     map.set(band, bucket);
   }
-  bucket.worked.add(grid);
-  if (confirmed) bucket.confirmed.add(grid);
-  if (lotw) bucket.lotw.add(grid);
+  addGridToBucket(bucket, grid, confirmed, lotw);
 }
 
 /**
@@ -107,9 +111,28 @@ function bestVuccBand(map: Map<string, VuccBucket>): { band: string; bucket: Vuc
 
 /** Award levels. Once a level is reached the row advances to the next one. */
 const DXCC_LEVELS = [100, 150, 200, 250, 300, 350, 400];
-const VUCC_LEVELS = [100, 200, 300, 400, 500];
 const IOTA_LEVELS = [100, 200, 500, 1000];
 const POTA_LEVELS = [10, 100, 1000];
+
+/**
+ * ARRL VUCC rule 1(b)/3: the qualifying credit count and endorsement step
+ * depend on the band. 50/144 MHz and Satellite need 100 credits (+25),
+ * 222/432 MHz need 50 (+10), 902/1296 MHz need 25 (+5), 2.3 GHz 10 (+5),
+ * and 3.4 GHz and above 5 (+5).
+ */
+function vuccMilestones(band?: string): number[] {
+  const shf = band && /^(9cm|6cm|3cm|1\.25cm|6mm|4mm|2\.5mm|2mm|1mm)$/.test(band);
+  const base =
+    band === '1.25m' || band === '70cm' ? 50
+      : band === '33cm' || band === '23cm' ? 25
+        : band === '13cm' ? 10
+          : shf ? 5
+            : 100;
+  const step = base === 100 ? 25 : base === 50 ? 10 : 5;
+  const levels: number[] = [];
+  for (let n = base; n <= 1000; n += step) levels.push(n);
+  return levels;
+}
 
 /**
  * The next award level above the worked count, plus the highest level already
@@ -225,7 +248,9 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
   const lotwStates = new Set<string>();
 
   const groundVucc = new Map<string, VuccBucket>();
-  const satVucc = new Map<string, VuccBucket>();
+  // ARRL VUCC rule 4(b): crossband contacts are allowed only for the Satellite
+  // award, so all satellite grids share one bucket instead of per-band buckets.
+  const satVucc: VuccBucket = { worked: new Set(), confirmed: new Set(), lotw: new Set() };
 
   let iotaSeen = false;
   const workedIota = new Set<string>();
@@ -247,6 +272,10 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
     const isEqsl = qsl?.eqslRcvd === true;
     const isCard = qsl?.qslRcvd === true;
     const isConfirmed = isLotw || isEqsl || isCard;
+    // ARRL's e-QSL policy rejects electronic confirmations for DXCC, WAS, VUCC
+    // and WAC; only LoTW and paper cards count. IOTA/POTA have their own rules
+    // and still accept eQSL, so those rows keep the broader `isConfirmed`.
+    const isArrlConfirmed = isLotw || isCard;
 
     if (isConfirmed) confirmedQso++;
     if (isLotw) lotwQso++;
@@ -256,13 +285,13 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
     const entity = entityKeyOf(q);
     if (entity) {
       workedEntities.add(entity);
-      if (isConfirmed) confirmedEntities.add(entity);
+      if (isArrlConfirmed) confirmedEntities.add(entity);
       if (isLotw) lotwEntities.add(entity);
 
       const band = q.band ? normalizeBand(q.band) : undefined;
-      if (band && CHALLENGE_SET.has(band)) addSlot(bandSlots, band, entity, isConfirmed, isLotw);
+      if (band && CHALLENGE_SET.has(band)) addSlot(bandSlots, band, entity, isArrlConfirmed, isLotw);
       const modeGroup = modeGroupOf(q);
-      if (modeGroup) addSlot(modeSlots, modeGroup, entity, isConfirmed, isLotw);
+      if (modeGroup) addSlot(modeSlots, modeGroup, entity, isArrlConfirmed, isLotw);
     }
 
     if (q.cqZone !== undefined && q.cqZone >= 1 && q.cqZone <= 40) cqSet.add(q.cqZone);
@@ -274,7 +303,7 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       if (st === 'DC') st = 'MD';
       if (US_STATES.has(st)) {
         workedStates.add(st);
-        if (isConfirmed) confirmedStates.add(st);
+        if (isArrlConfirmed) confirmedStates.add(st);
         if (isLotw) lotwStates.add(st);
       }
     }
@@ -285,11 +314,12 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
     if (grid4) {
       if (isVhfQso(q)) {
         // Ground VHF+ contacts and satellite contacts are separate VUCC awards.
-        if (satName) addVuccGrid(satVucc, vuccBand ?? 'sat', grid4, isConfirmed, isLotw);
-        else addVuccGrid(groundVucc, vuccBand ?? 'vhf', grid4, isConfirmed, isLotw);
+        // Satellite pools every band (crossband is permitted for Satellite only).
+        if (satName) addGridToBucket(satVucc, grid4, isArrlConfirmed, isLotw);
+        else addVuccGrid(groundVucc, vuccBand ?? 'vhf', grid4, isArrlConfirmed, isLotw);
       } else if (satName && !vuccBand) {
         // A satellite QSO without a band still counts as a satellite contact.
-        addVuccGrid(satVucc, 'sat', grid4, isConfirmed, isLotw);
+        addGridToBucket(satVucc, grid4, isArrlConfirmed, isLotw);
       }
     }
 
@@ -408,18 +438,17 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       confirmed: groundBest.bucket.confirmed.size,
       lotw: groundBest.bucket.lotw.size,
       band: groundBest.band,
-      milestones: VUCC_LEVELS,
+      milestones: vuccMilestones(groundBest.band),
     };
   }
-  const satBest = bestVuccBand(satVucc);
-  if (satBest) {
+  if (satVucc.worked.size > 0) {
     awards.satelliteVucc = {
       target: 100,
-      worked: satBest.bucket.worked.size,
-      confirmed: satBest.bucket.confirmed.size,
-      lotw: satBest.bucket.lotw.size,
-      band: satBest.band,
-      milestones: VUCC_LEVELS,
+      worked: satVucc.worked.size,
+      confirmed: satVucc.confirmed.size,
+      lotw: satVucc.lotw.size,
+      // Satellite is one crossband award; no single band applies.
+      milestones: vuccMilestones(),
     };
   }
   if (iotaSeen) {

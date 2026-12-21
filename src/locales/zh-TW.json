@@ -696,6 +696,7 @@
       "awardConfirmed": "已確認 {{confirmed}} · LoTW {{lotw}}",
       "awardNext": "已達成 {{achieved}} → {{next}}",
       "awardPotaSub": "通聯 {{worked}} · 啟用 {{activated}}",
+      "awardDisclaimer": "僅供參考，以 ARRL 審核為準",
       "bandPointsTitle": "DXCC 波段積分",
       "bandPointsLabel": "波段積分",
       "modePointsLabel": "模式積分",

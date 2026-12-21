@@ -104,6 +104,14 @@ export function drawHonorsWide(env: SceneEnv): void {
     weight: 600,
     color: C.muted,
   });
+  drawText(ctx, tr(lang, 'scenes.honors.awardDisclaimer'), px + pw - 44, py + 42, {
+    size: 15,
+    family: FONT.sans,
+    weight: 500,
+    color: C.muted,
+    alpha: 0.72,
+    align: 'right',
+  });
 
   const rows = awardRowsOf(h.awards);
   const rowTop = py + 98;
