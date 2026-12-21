@@ -293,13 +293,40 @@ async function fetchV1AdifPage(
   };
 }
 
+interface V2Batch {
+  /** 'adif' when the server honoured format=adif; 'objects' for the JSON fallback. */
+  kind: 'adif' | 'objects';
+  adif: string;
+  exported: number;
+  lastId: number;
+  hasMore: boolean;
+  objects: RawJson[] | null;
+}
+
+/**
+ * Fetches one batch from the v2 QSO list.
+ *
+ * The two response formats need different pagination and must never be mixed:
+ *  - ADIF is ordered ascending by id and reports `lastfetchedid`; walk it with
+ *    the `since_id` cursor (no `page`). This is the documented full-sync path.
+ *  - The JSON fallback is ordered newest-first, so a since_id cursor cannot be
+ *    derived from it; walk it with `page` + `meta.has_more` (no `since_id`).
+ *
+ * Combining `since_id` with `page` filters the set first and then pages the
+ * already-filtered set, which silently skips contacts — the cause of logs being
+ * truncated to a single 1000-row page.
+ */
 async function fetchV2AdifPage(
   base: string,
   key: string,
   sinceId: number,
-  page: number,
-): Promise<{ adif: string; exported: number; lastId: number; hasMore: boolean; objects: RawJson[] | null }> {
-  const url = `${base}/api/v2/qso?format=adif&since_id=${sinceId}&per_page=1000&page=${page}`;
+  objectPage: number,
+  objectsMode: boolean,
+): Promise<V2Batch> {
+  const query = objectsMode
+    ? `per_page=1000&page=${objectPage}`
+    : `format=adif&since_id=${sinceId}&per_page=1000`;
+  const url = `${base}/api/v2/qso?${query}`;
   const res = await requestWithFallback(base, url.slice(base.length), {
     method: 'GET',
     headers: { ...authHeaders(key) },
@@ -308,11 +335,12 @@ async function fetchV2AdifPage(
   if (!body) throw new WavelogError('badResponse', res.status);
   const b = body as Record<string, unknown>;
   const data = b.data;
-  const meta = (b.meta && typeof b.meta === 'object' ? (b.meta as Record<string, unknown>) : {}) as Record<string, unknown>;
+  const meta = b.meta && typeof b.meta === 'object' ? (b.meta as Record<string, unknown>) : {};
   const hasMore = Boolean(meta.has_more);
   if (data && typeof data === 'object' && !Array.isArray(data)) {
     const d = data as Record<string, unknown>;
     return {
+      kind: 'adif',
       adif: typeof d.adif === 'string' ? d.adif : typeof d.ADIF === 'string' ? (d.ADIF as string) : '',
       exported: Number(d.exported ?? d.exported_qsos ?? 0) || 0,
       lastId: Number(d.lastfetchedid ?? sinceId) || sinceId,
@@ -321,7 +349,7 @@ async function fetchV2AdifPage(
     };
   }
   const arr = collectQsoArray(data ?? body);
-  return { adif: '', exported: arr?.length || 0, lastId: sinceId, hasMore, objects: arr };
+  return { kind: 'objects', adif: '', exported: arr?.length || 0, lastId: sinceId, hasMore, objects: arr };
 }
 
 /**
@@ -382,37 +410,49 @@ export async function fetchWavelogLog(
         }
         if (res.exported === 0 || res.lastId <= cursor) break;
         cursor = res.lastId;
-        if (res.exported < 1000) break;
       }
     }
     if (!all.length) throw new WavelogError('empty');
     return all;
   }
 
-  // v2 paged ADIF
+  // v2: use exactly one pagination mechanism per response format.
+  // ADIF (documented path): ascending by id, walk the since_id cursor via
+  // lastfetchedid. JSON fallback: newest-first, walk page + meta.has_more.
+  // Never combine since_id with page — that skips rows and truncates the log.
   let cursor = 0;
-  for (let page = 1; page <= 40; page++) {
-    const res = await fetchV2AdifPage(base, key, cursor, page);
-    if (res.adif) {
+  let objectPage = 1;
+  let objectsMode = false;
+  for (let batch = 0; batch < 100; batch++) {
+    const res = await fetchV2AdifPage(base, key, cursor, objectPage, objectsMode);
+    if (res.kind === 'adif' && res.adif) {
       try {
         const parsed = parseAdi(res.adif);
         for (const q of parsed.qsos) {
-          all.push({ ...q, id: `wl2-${page}-${offset++}-${q.id}` });
+          all.push({ ...q, id: `wl2-${batch}-${offset++}-${q.id}` });
         }
       } catch (err) {
         if (!(err instanceof LogParseError)) throw err;
         if (err.code !== 'adiEmpty') throw new WavelogError('badResponse', undefined, err.message.slice(0, 100));
       }
-    } else if (res.objects?.length) {
+    } else if (res.kind === 'objects' && res.objects?.length) {
+      objectsMode = true;
       res.objects.forEach((row, i) => {
-        const q = qsoFromApiObject(row, page * 10000 + i);
-        if (q) all.push({ ...q, id: `wl2obj-${page}-${offset++}` });
+        const q = qsoFromApiObject(row, objectPage * 10000 + i);
+        if (q) all.push({ ...q, id: `wl2obj-${batch}-${offset++}` });
       });
     }
     onProgress?.(all.length);
-    if (!res.hasMore || (res.exported === 0 && !res.objects?.length)) break;
-    if (res.lastId > cursor) cursor = res.lastId;
-    else if (!res.hasMore) break;
+
+    if (res.kind === 'objects') {
+      // JSON fallback: advance by page; stop when the server says no more pages.
+      if (!res.hasMore || res.exported === 0) break;
+      objectPage++;
+    } else {
+      // ADIF: advance by cursor; stop on an empty page or lack of forward progress.
+      if (res.exported === 0 || res.lastId <= cursor) break;
+      cursor = res.lastId;
+    }
   }
   if (!all.length) throw new WavelogError('empty');
   return all;
