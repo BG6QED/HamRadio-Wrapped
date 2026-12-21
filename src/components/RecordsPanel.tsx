@@ -27,16 +27,17 @@ export function RecordsPanel({ honors }: Props) {
 
   const awardRows: AwardRow[] = [];
   const pushAward = (key: string, labelKey: string, p: AwardProgress) => {
+    const band = p.band && p.band !== 'vhf' && p.band !== 'sat' ? `${p.band} · ` : '';
     awardRows.push({
       key,
       label: t(labelKey),
       worked: p.worked,
       target: p.target,
       sub: conf
-        ? t('scenes.honors.awardConfirmed', {
+        ? `${band}${t('scenes.honors.awardConfirmed', {
             confirmed: formatInt(lang, p.confirmed),
             lotw: formatInt(lang, p.lotw),
-          })
+          })}`
         : undefined,
     });
   };

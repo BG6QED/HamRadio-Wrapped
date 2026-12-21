@@ -32,7 +32,7 @@ export function drawOnTheRoadWide(env: SceneEnv): void {
   });
   ctx.restore();
   const labelY = heroY + heroSize + 14;
-  drawText(ctx, tr(lang, s.heroIsParks ? 'scenes.onTheRoad.heroParks' : 'scenes.onTheRoad.heroPortable'), M + 2, labelY, {
+  drawText(ctx, tr(lang, s.heroLabelKey), M + 2, labelY, {
     size: isZh ? 24 : 20,
     family: isZh ? FONT.serif : FONT.sans,
     weight: 600,
@@ -45,11 +45,11 @@ export function drawOnTheRoadWide(env: SceneEnv): void {
     pill(
       ctx,
       s.heroIsParks
-        ? tr(lang, 'scenes.onTheRoad.pillParks', { parks: formatInt(lang, s.parkItems.length) })
+        ? tr(lang, 'scenes.onTheRoad.pillParks', { parks: formatInt(lang, s.parkTotal) })
         : tr(lang, 'scenes.onTheRoad.pill', {
             calls: formatInt(lang, s.calls.length),
             grids: formatInt(lang, s.grids.length),
-            parks: formatInt(lang, s.parkItems.length),
+            parks: formatInt(lang, s.parkTotal),
             pct,
           }),
       M,
@@ -98,16 +98,27 @@ export function drawOnTheRoadWide(env: SceneEnv): void {
 
   const colX = hasCalls ? innerX + 490 : innerX;
   const colW = hasCalls ? innerX + innerW - colX : innerW;
-  const maxRows = hasCalls ? 3 : 4;
-  const parkRows = s.parkItems.length
-    ? wrapChips(ctx, s.parkItems, colW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows })
-    : [];
+  const bothParkGroups = s.activatedParks.length > 0 && s.workedParks.length > 0;
+  const parkMaxRows = bothParkGroups ? 2 : hasCalls ? 3 : 4;
+  const parkGroups: Array<{ titleKey: string; rows: ReturnType<typeof wrapChips>; h: number }> = [];
+  for (const [titleKey, items] of [
+    ['scenes.onTheRoad.activatedParks', s.activatedParks],
+    ['scenes.onTheRoad.workedParks', s.workedParks],
+  ] as Array<[string, string[]]>) {
+    if (!items.length) continue;
+    const rows = wrapChips(ctx, items, colW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows: parkMaxRows });
+    if (rows.length) parkGroups.push({ titleKey, rows, h: titleH + rows.length * (chipH + 8) });
+  }
   const gridRows = s.grids.length
-    ? wrapChips(ctx, s.grids, colW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows })
+    ? wrapChips(ctx, s.grids, colW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows: parkMaxRows })
     : [];
-  const parksH = parkRows.length ? titleH + parkRows.length * (chipH + 8) : 0;
   const gridsH = gridRows.length ? titleH + gridRows.length * (chipH + 8) : 0;
-  const rightH = parksH + (parksH && gridsH ? 36 : 0) + gridsH;
+  const colSections: Array<{ titleKey?: string; color: string; rows: ReturnType<typeof wrapChips>; h: number }> = [
+    ...parkGroups.map((g) => ({ titleKey: g.titleKey, color: '#0D9488', rows: g.rows, h: g.h })),
+    ...(gridsH > 0 ? [{ titleKey: 'scenes.onTheRoad.activationGrids', color: '#2563EB', rows: gridRows, h: gridsH }] : []),
+  ];
+  const colGap = 36;
+  const rightH = colSections.reduce((a, c) => a + c.h, 0) + colGap * Math.max(0, colSections.length - 1);
   const contentH = Math.max(callsH, rightH);
   const topY = innerY + Math.max(0, (innerH - contentH) / 2 - 18);
 
@@ -169,20 +180,13 @@ export function drawOnTheRoadWide(env: SceneEnv): void {
   }
 
   let cursor = topY;
-  if (parkRows.length) {
-    drawSectionTitle(tr(lang, s.parkLabelKey), '#0D9488', colX, cursor);
-    parkRows.forEach((row, ri) => {
-      drawChipRow(ctx, row, colX, cursor + titleH + ri * (chipH + 8), chipH, chipGap, chipSize, FONT.mono, '#0D9488');
+  colSections.forEach((section) => {
+    drawSectionTitle(tr(lang, section.titleKey!), section.color, colX, cursor);
+    section.rows.forEach((row, ri) => {
+      drawChipRow(ctx, row, colX, cursor + titleH + ri * (chipH + 8), chipH, chipGap, chipSize, FONT.mono, section.color);
     });
-    cursor += parksH;
-    if (gridsH > 0) cursor += 36;
-  }
-  if (gridRows.length) {
-    drawSectionTitle(tr(lang, 'scenes.onTheRoad.activationGrids'), '#2563EB', colX, cursor);
-    gridRows.forEach((row, ri) => {
-      drawChipRow(ctx, row, colX, cursor + titleH + ri * (chipH + 8), chipH, chipGap, chipSize, FONT.mono, '#2563EB');
-    });
-  }
+    cursor += section.h + colGap;
+  });
 
   drawText(ctx, tr(lang, 'scenes.onTheRoad.note'), innerX + innerW, py + ph - 36, {
     size: isZh ? 18 : 14,

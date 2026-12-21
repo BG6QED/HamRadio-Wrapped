@@ -4,17 +4,23 @@ import { formatInt } from '../lib/format';
 export interface RoadSummary {
   calls: Array<{ call: string; count: number; grids: string[] }>;
   grids: string[];
-  parkItems: string[];
-  parksActivated: boolean;
+  /** Parks activated from (MY_POTA_REF). */
+  activatedParks: string[];
+  /** Parks contacted by others (POTA_REF). Kept separate from activations. */
+  workedParks: string[];
+  parkTotal: number;
   hasRoad: boolean;
   hasParks: boolean;
   heroIsParks: boolean;
+  heroParkKind: 'activated' | 'worked' | 'both' | null;
   heroNum: number;
+  heroLabelKey: string;
+  heroSubKey: string;
+  heroSubParams: Record<string, unknown>;
   portableQso: number;
   sessions: number;
   bodyKey: string;
   bodyParams: Record<string, unknown>;
-  parkLabelKey: string;
 }
 
 export function roadSummary(env: SceneEnv): RoadSummary {
@@ -24,37 +30,83 @@ export function roadSummary(env: SceneEnv): RoadSummary {
   const grids = a.activationGrids;
   const activated = a.activatedParks;
   const worked = a.workedParks;
-  const parkItems = activated.length ? activated : worked;
+  const parkTotal = new Set([...activated, ...worked]).size;
   const hasRoad = a.activationCount > 0 || a.portableQsoCount > 0 || grids.length > 0 || calls.length > 0;
-  const hasParks = parkItems.length > 0;
-  const heroIsParks = a.portableQsoCount <= 0 && activated.length > 0;
-  const heroNum = heroIsParks ? parkItems.length : a.portableQsoCount;
+  const hasParks = parkTotal > 0;
+  const heroIsParks = a.portableQsoCount <= 0 && hasParks;
+  const heroParkKind: RoadSummary['heroParkKind'] = !heroIsParks
+    ? null
+    : activated.length && worked.length
+      ? 'both'
+      : activated.length
+        ? 'activated'
+        : 'worked';
+  const heroNum = heroIsParks
+    ? heroParkKind === 'both'
+      ? parkTotal
+      : heroParkKind === 'activated'
+        ? activated.length
+        : worked.length
+    : a.portableQsoCount;
+
   let bodyKey: string;
   if (hasRoad && hasParks) {
-    bodyKey = activated.length ? 'scenes.onTheRoad.bodyRoadParksActivated' : 'scenes.onTheRoad.bodyRoadParksWorked';
+    if (activated.length && worked.length) bodyKey = 'scenes.onTheRoad.bodyRoadParksBoth';
+    else if (activated.length) bodyKey = 'scenes.onTheRoad.bodyRoadParksActivated';
+    else bodyKey = 'scenes.onTheRoad.bodyRoadParksWorked';
   } else if (hasRoad) {
     bodyKey = 'scenes.onTheRoad.bodyRoadOnly';
+  } else if (activated.length && worked.length) {
+    bodyKey = 'scenes.onTheRoad.bodyParksOnlyBoth';
   } else {
     bodyKey = activated.length ? 'scenes.onTheRoad.bodyParksOnlyActivated' : 'scenes.onTheRoad.bodyParksOnlyWorked';
   }
+
+  let heroLabelKey = 'scenes.onTheRoad.heroPortable';
+  let heroSubKey = 'scenes.onTheRoad.heroShare';
+  if (heroIsParks) {
+    heroLabelKey =
+      heroParkKind === 'activated'
+        ? 'scenes.onTheRoad.heroParks'
+        : heroParkKind === 'worked'
+          ? 'scenes.onTheRoad.heroWorkedParks'
+          : 'scenes.onTheRoad.heroParksUnion';
+    heroSubKey =
+      heroParkKind === 'activated'
+        ? 'scenes.onTheRoad.heroParkSub'
+        : heroParkKind === 'worked'
+          ? 'scenes.onTheRoad.heroWorkedParkSub'
+          : 'scenes.onTheRoad.heroParksBothSub';
+  }
+  const parksParam = activated.length ? (worked.length ? parkTotal : activated.length) : worked.length;
+
   return {
     calls,
     grids,
-    parkItems,
-    parksActivated: activated.length > 0,
+    activatedParks: activated,
+    workedParks: worked,
+    parkTotal,
     hasRoad,
     hasParks,
     heroIsParks,
+    heroParkKind,
     heroNum,
+    heroLabelKey,
+    heroSubKey,
+    heroSubParams: {
+      activated: activated.length,
+      worked: worked.length,
+    },
     portableQso: a.portableQsoCount,
     sessions: a.activationCount,
     bodyKey,
     bodyParams: {
       qso: formatInt(lang, a.portableQsoCount),
       grids: grids.length,
-      parks: parkItems.length,
+      parks: parksParam,
+      activated: activated.length,
+      worked: worked.length,
     },
-    parkLabelKey: activated.length ? 'scenes.onTheRoad.activatedParks' : 'scenes.onTheRoad.workedParks',
   };
 }
 

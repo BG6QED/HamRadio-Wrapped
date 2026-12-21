@@ -2,6 +2,7 @@ import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba } from './core
 import { drawText, fillRoundRect, fitSize } from './draw';
 import { tr } from '../lib/i18n';
 import { formatInt } from '../lib/format';
+import { propModeLabel } from '../lib/propModes';
 import type { WrappedData } from '../types';
 
 export interface PropEntry {
@@ -20,11 +21,11 @@ export function propEntries(data: WrappedData): PropEntry[] {
   return top;
 }
 
-const KNOWN = new Set(['EME', 'MS', 'AS', 'AUR', 'SAT', 'ES', 'TR', 'TEP', 'AUE', 'FAI', 'RS']);
-
 export function propColor(mode: string): string {
   if (mode === 'EME' || mode === 'MS' || mode === 'AS' || mode === 'AUR') return '#F97316';
   if (mode === 'SAT') return '#2563EB';
+  if (mode === 'RPT') return '#0891B2';
+  if (mode === 'LOS') return '#10B981';
   if (mode === 'ES') return '#0D9488';
   if (mode === 'TR') return '#0891B2';
   if (mode === 'TEP') return '#7C3AED';
@@ -33,10 +34,7 @@ export function propColor(mode: string): string {
 }
 
 export function propModeName(env: SceneEnv, mode: string): string {
-  const { lang } = env;
-  if (mode === 'OTHER') return tr(lang, 'scenes.propModes.other');
-  if (KNOWN.has(mode)) return tr(lang, `scenes.propModes.modeNames.${mode}`);
-  return tr(lang, 'scenes.propModes.modeNames.unknown');
+  return propModeLabel((key) => tr(env.lang, key), mode);
 }
 
 export interface PropListOpts {

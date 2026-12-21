@@ -293,6 +293,8 @@ export interface AwardProgress {
   worked: number;
   confirmed: number;
   lotw: number;
+  /** Best single band for VUCC-style awards (e.g. `6m`). */
+  band?: string;
 }
 
 export interface PotaProgress {

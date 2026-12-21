@@ -48,7 +48,7 @@ export function drawOnTheRoad(env: SceneEnv): void {
     ctx.save();
     ctx.globalAlpha *= clamp01(he);
     ctx.translate(0, (1 - he) * 20);
-    drawText(ctx, tr(lang, s.heroIsParks ? 'scenes.onTheRoad.heroParks' : 'scenes.onTheRoad.heroPortable'), M, 558, {
+    drawText(ctx, tr(lang, s.heroLabelKey), M, 558, {
       size: isZh ? 24 : 19,
       family: isZh ? FONT.serif : FONT.mono,
       weight: 600,
@@ -66,7 +66,9 @@ export function drawOnTheRoad(env: SceneEnv): void {
     const pct = data.totalQso > 0 ? Math.round((s.portableQso / data.totalQso) * 100) : 0;
     drawText(
       ctx,
-      s.heroIsParks ? tr(lang, 'scenes.onTheRoad.heroParkSub') : tr(lang, 'scenes.onTheRoad.heroShare', { pct }),
+      s.heroIsParks
+        ? tr(lang, s.heroSubKey, s.heroSubParams)
+        : tr(lang, 'scenes.onTheRoad.heroShare', { pct }),
       M + hw + 16,
       594 + heroSize * 0.58,
       {
@@ -80,16 +82,29 @@ export function drawOnTheRoad(env: SceneEnv): void {
     ctx.restore();
   }
 
-  // Three stat tiles: portable calls / activated grids / parks.
-  const tiles = [
+  // Stat tiles: portable calls / activated grids / activated parks / worked parks.
+  const tiles: Array<{ label: string; value: string; color: string }> = [
     { label: tr(lang, 'scenes.onTheRoad.portableCalls'), value: formatInt(lang, s.calls.length), color: '#F97316' },
     { label: tr(lang, 'scenes.onTheRoad.activationGrids'), value: formatInt(lang, s.grids.length), color: '#2563EB' },
-    { label: tr(lang, s.parkLabelKey), value: formatInt(lang, s.parkItems.length), color: '#0D9488' },
   ];
+  if (s.activatedParks.length) {
+    tiles.push({
+      label: tr(lang, 'scenes.onTheRoad.activatedParks'),
+      value: formatInt(lang, s.activatedParks.length),
+      color: '#0D9488',
+    });
+  }
+  if (s.workedParks.length) {
+    tiles.push({
+      label: tr(lang, 'scenes.onTheRoad.workedParks'),
+      value: formatInt(lang, s.workedParks.length),
+      color: '#0D9488',
+    });
+  }
   const te = easeOutQuint(seg(p, 0.16, 0.36));
   if (te > 0) {
     const gap = 16;
-    const tileW = (W - M * 2 - gap * 2) / 3;
+    const tileW = (W - M * 2 - gap * (tiles.length - 1)) / tiles.length;
     const tileY = 760;
     const tileH = 168;
     ctx.save();
@@ -101,7 +116,7 @@ export function drawOnTheRoad(env: SceneEnv): void {
       strokeRoundRect(ctx, tx, tileY, tileW, tileH, 28, 'rgba(15,23,42,0.09)', 1.2);
       fillRoundRect(ctx, tx + 24, tileY + 28, 28, 5, 2.5, tile.color);
       drawText(ctx, tile.label, tx + 24, tileY + 46, {
-        size: isZh ? 22 : 15,
+        size: fitSize(ctx, tile.label, tileW - 40, isZh ? 22 : 15, isZh ? FONT.serif : FONT.mono, 600, 11),
         family: isZh ? FONT.serif : FONT.mono,
         weight: 600,
         color: C.muted,
@@ -118,7 +133,7 @@ export function drawOnTheRoad(env: SceneEnv): void {
     ctx.restore();
   }
 
-  // Journey log panel: portable calls, activated/worked parks, activated grids.
+  // Journey log panel: portable calls, activated parks, worked parks, activated grids.
   const panelX = M;
   const panelY = 960;
   const pad = 32;
@@ -127,26 +142,34 @@ export function drawOnTheRoad(env: SceneEnv): void {
   const chipH = 40;
   const chipGap = 10;
   const titleH = 34;
+  const rowStep = chipH + 8;
   const callRowH = 80;
   const shownCalls = s.calls.slice(0, 4);
   const callsSecH = s.calls.length
     ? titleH + shownCalls.length * callRowH + (s.calls.length > shownCalls.length ? 28 : 0)
     : 0;
-  const parkRows = s.parkItems.length
-    ? wrapChips(ctx, s.parkItems, innerW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows: 2 })
-    : [];
-  const parksSecH = parkRows.length ? titleH + parkRows.length * (chipH + 8) : 0;
+  const bothParkGroups = s.activatedParks.length > 0 && s.workedParks.length > 0;
+  const parkMaxRows = bothParkGroups ? 1 : 2;
+  const parkGroups: Array<{ titleKey: string; rows: ReturnType<typeof wrapChips>; h: number }> = [];
+  for (const [titleKey, items] of [
+    ['scenes.onTheRoad.activatedParks', s.activatedParks],
+    ['scenes.onTheRoad.workedParks', s.workedParks],
+  ] as Array<[string, string[]]>) {
+    if (!items.length) continue;
+    const rows = wrapChips(ctx, items, innerW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows: parkMaxRows });
+    if (rows.length) parkGroups.push({ titleKey, rows, h: titleH + rows.length * rowStep });
+  }
   const gridRows = s.grids.length
     ? wrapChips(ctx, s.grids, innerW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows: 2 })
     : [];
-  const gridsSecH = gridRows.length ? titleH + gridRows.length * (chipH + 8) : 0;
+  const gridsSecH = gridRows.length ? titleH + gridRows.length * rowStep : 0;
 
-  const heights = [callsSecH, parksSecH, gridsSecH].filter((h) => h > 0);
+  const sectionHeights = [callsSecH, ...parkGroups.map((g) => g.h), gridsSecH].filter((h) => h > 0);
   const sectionGap = 26;
-  const baseH = pad * 2 + heights.reduce((a, c) => a + c, 0) + sectionGap * Math.max(0, heights.length - 1);
+  const baseH = pad * 2 + sectionHeights.reduce((a, c) => a + c, 0) + sectionGap * Math.max(0, sectionHeights.length - 1);
   const panelH = Math.max(470, baseH);
   const extra = panelH - baseH;
-  const nSec = heights.length;
+  const nSec = sectionHeights.length;
   const topOffset = nSec <= 1 ? extra * 0.5 : extra * 0.35;
   const between = sectionGap + (nSec > 1 ? (extra * 0.65) / (nSec - 1) : 0);
 
@@ -169,6 +192,9 @@ export function drawOnTheRoad(env: SceneEnv): void {
       });
     };
     let cursor = panelY + pad + topOffset;
+    const advance = () => {
+      cursor += between;
+    };
 
     if (callsSecH > 0) {
       drawSectionTitle(tr(lang, 'scenes.onTheRoad.portableCalls'), '#F97316', cursor);
@@ -226,20 +252,20 @@ export function drawOnTheRoad(env: SceneEnv): void {
         );
       }
       cursor += callsSecH;
-      if (cursor < panelY + panelH) cursor += between;
+      advance();
     }
-    if (parksSecH > 0) {
-      drawSectionTitle(tr(lang, s.parkLabelKey), '#0D9488', cursor);
-      parkRows.forEach((row, ri) => {
-        drawChipRow(ctx, row, innerX, cursor + titleH + ri * (chipH + 8), chipH, chipGap, chipSize, FONT.mono, '#0D9488');
+    parkGroups.forEach((group) => {
+      drawSectionTitle(tr(lang, group.titleKey), '#0D9488', cursor);
+      group.rows.forEach((row, ri) => {
+        drawChipRow(ctx, row, innerX, cursor + titleH + ri * rowStep, chipH, chipGap, chipSize, FONT.mono, '#0D9488');
       });
-      cursor += parksSecH;
-      if (gridsSecH > 0) cursor += between;
-    }
+      cursor += group.h;
+      advance();
+    });
     if (gridsSecH > 0) {
       drawSectionTitle(tr(lang, 'scenes.onTheRoad.activationGrids'), '#2563EB', cursor);
       gridRows.forEach((row, ri) => {
-        drawChipRow(ctx, row, innerX, cursor + titleH + ri * (chipH + 8), chipH, chipGap, chipSize, FONT.mono, '#2563EB');
+        drawChipRow(ctx, row, innerX, cursor + titleH + ri * rowStep, chipH, chipGap, chipSize, FONT.mono, '#2563EB');
       });
     }
     ctx.restore();

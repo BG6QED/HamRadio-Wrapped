@@ -3045,10 +3045,31 @@ p {
   color: transparent;
 }
 .month-bar__label {
+  height: 13px;
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--dim);
   line-height: 1;
+}
+
+/* 24-hour chart: every bar with contacts shows its count; tighten on narrow screens */
+.month-bars--hours .month-bar__value {
+  position: relative;
+  z-index: 1;
+  font-size: 9px;
+  letter-spacing: -0.2px;
+}
+@media (max-width: 640px) {
+  .month-bars--hours {
+    gap: 2px;
+  }
+  .month-bars--hours .month-bar__value {
+    font-size: 8px;
+    letter-spacing: -0.4px;
+  }
+  .month-bars--hours .month-bar__label {
+    font-size: 8px;
+  }
 }
 
 .friends-card {

@@ -27,8 +27,9 @@ import {
 import { gridToLatLon, haversineKm } from './geo';
 import { normalizeSatelliteName } from './satellites';
 import { normalizeContestId } from './contests';
-import { computeHonors } from './honors';
+import { computeHonors, vuccGrid } from './honors';
 import { computeRarePrefixes } from './rarePrefixes';
+import { parsePropModes } from './propModes';
 
 const DAY_MS = 86_400_000; // shared by heatmap bucketing and streaks
 const SPECIAL_MD = ['01-01', '02-14', '05-01', '05-05', '10-01', '12-24', '12-25', '12-31'];
@@ -434,7 +435,8 @@ export function computeWrapped(
       }
     }
     if (q.satName?.trim()) {
-      if (q.gridsquare) satGridSet.add(q.gridsquare);
+      const satGrid = vuccGrid(q.gridsquare);
+      if (satGrid) satGridSet.add(satGrid);
       const sk = q.dxcc ? `dxcc:${q.dxcc}` : q.country ? `country:${q.country}` : undefined;
       if (sk) satDxccSet.add(sk);
     }
@@ -616,11 +618,9 @@ export function computeWrapped(
   const rareMap = new Map<string, RarePropContact & { callSet: Set<string>; entrySet: Set<string> }>();
   for (const info of infos) {
     if (!info.q.propMode) continue;
-    const tokens = info.q.propMode.toUpperCase().match(/[A-Z]+/g) || [];
-    const seen = new Set<string>();
+    const tokens = parsePropModes(info.q.propMode);
     for (const token of tokens) {
-      if (!RARE.includes(token) || seen.has(token)) continue;
-      seen.add(token);
+      if (!RARE.includes(token)) continue;
       const kind = token as RarePropKind;
       const existing = rareMap.get(token);
       if (existing) {
@@ -663,11 +663,10 @@ export function computeWrapped(
   let propModeQsoCount = 0;
   for (const info of infos) {
     if (!info.q.propMode) continue;
-    const tokens = info.q.propMode.toUpperCase().match(/[A-Z]+/g) || [];
-    const uniq = [...new Set(tokens)];
-    if (!uniq.length) continue;
+    const tokens = parsePropModes(info.q.propMode);
+    if (!tokens.length) continue;
     propModeQsoCount++;
-    for (const token of uniq) propMap.set(token, (propMap.get(token) || 0) + 1);
+    for (const token of tokens) propMap.set(token, (propMap.get(token) || 0) + 1);
   }
   const propModes = [...propMap.entries()]
     .map(([mode, count]) => ({ mode, count }))

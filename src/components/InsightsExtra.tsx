@@ -4,6 +4,7 @@ import { localizeCountry } from '../lib/countries';
 import { formatDate, formatDistance, formatInt, isoToMs, localHour, qsoTimestamp } from '../lib/format';
 import { gridToLatLon, haversineKm } from '../lib/geo';
 import { qsoCalendarDate, type WrappedComputeOptions } from '../lib/stats';
+import { parsePropModes, propModeLabel } from '../lib/propModes';
 import type { GeoPoint, HonorsStats, NormalizedQSO } from '../types';
 
 interface Props {
@@ -41,10 +42,7 @@ function entityKey(q: NormalizedQSO): string | undefined {
 }
 
 function propName(token: string, t: (key: string, options?: Record<string, unknown>) => string): string {
-  const direct = `scenes.propModes.modeNames.${token}`;
-  if (token === 'OTHER') return t('scenes.propModes.other');
-  const name = t(direct);
-  return name === direct ? t('scenes.propModes.modeNames.unknown') : name;
+  return propModeLabel((key) => t(key), token);
 }
 
 /** Deep-dive panels that complement the heatmap in the insights view. */
@@ -90,8 +88,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       row.set(mode, (row.get(mode) || 0) + 1);
 
       if (q.propMode) {
-        const tokens = new Set(q.propMode.toUpperCase().match(/[A-Z]+/g) || []);
-        for (const token of tokens) propCounts.set(token, (propCounts.get(token) || 0) + 1);
+        for (const token of parsePropModes(q.propMode)) propCounts.set(token, (propCounts.get(token) || 0) + 1);
       }
 
       const key = entityKey(q);
@@ -178,6 +175,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
   }, [allQsos, tzOpts]);
 
   const maxHour = Math.max(1, ...derived.hours);
+  const peakHour = derived.hours.indexOf(maxHour);
   const maxWeekday = Math.max(1, ...derived.weekdays);
   const maxCareerQso = Math.max(1, ...career.map((r) => r.qso));
   const maxCareerDxcc = Math.max(1, ...career.map((r) => r.cumulative));
@@ -195,7 +193,6 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
 
   const activation = honors.activations;
   const hasRoad = activation.portableQsoCount > 0 || activation.activationGrids.length > 0 || activation.activatedParks.length > 0 || activation.workedParks.length > 0;
-  const parkItems = activation.activatedParks.length > 0 ? activation.activatedParks : activation.workedParks;
 
   return (
     <div className="insights-extra">
@@ -276,14 +273,14 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
             <h3 className="panel__title panel__title--sm">{t('insights.hourTitle')}</h3>
             <span className="count-pill">{t('insights.hourHint')}</span>
           </div>
-          <div className="month-bars" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))', height: 132 }}>
+          <div className="month-bars month-bars--hours" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))', height: 132 }}>
             {derived.hours.map((count, hour) => (
               <div
                 key={hour}
-                className={`month-bar ${hour === derived.hours.indexOf(maxHour) ? 'is-peak' : ''} ${count === 0 ? 'is-empty' : ''}`}
+                className={`month-bar ${hour === peakHour ? 'is-peak' : ''} ${count === 0 ? 'is-empty' : ''}`}
                 title={`${String(hour).padStart(2, '0')}:00 · ${t('insights.times', { count: formatInt(lang, count) })}`}
               >
-                <span className="month-bar__value">{count > 0 && hour % 3 === 0 ? formatInt(lang, count) : ''}</span>
+                <span className="month-bar__value">{count > 0 ? formatInt(lang, count) : ''}</span>
                 <span className="month-bar__track">
                   <span className="month-bar__fill" style={{ height: `${count > 0 ? Math.max(5, Math.pow(count / maxHour, 0.72) * 100) : 0}%` }} />
                 </span>
@@ -384,11 +381,21 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                   </div>
                 </div>
               )}
-              {parkItems.length > 0 && (
+              {activation.activatedParks.length > 0 && (
                 <div className="road-group">
-                  <div className="road-group__label">{t('insights.roadParks')}</div>
+                  <div className="road-group__label">{t('insights.roadActivatedParks')}</div>
                   <div className="road-group__chips">
-                    {parkItems.slice(0, 12).map((park) => (
+                    {activation.activatedParks.slice(0, 12).map((park) => (
+                      <span key={park} className="pill pill--soft">{park}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {activation.workedParks.length > 0 && (
+                <div className="road-group">
+                  <div className="road-group__label">{t('insights.roadWorkedParks')}</div>
+                  <div className="road-group__chips">
+                    {activation.workedParks.slice(0, 12).map((park) => (
                       <span key={park} className="pill pill--soft">{park}</span>
                     ))}
                   </div>

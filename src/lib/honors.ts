@@ -47,6 +47,70 @@ function isVhfQso(q: NormalizedQSO): boolean {
   return q.freq !== undefined && q.freq >= 50;
 }
 
+/**
+ * VUCC counts Maidenhead fields (4-character squares, e.g. `ON80`), not the
+ * 6/8-character sub-squares many loggers store (e.g. `ON80ce`). Collapsing to
+ * the 4-character square keeps one grid from being counted several times.
+ */
+export function vuccGrid(grid?: string | null): string | undefined {
+  if (!grid) return undefined;
+  const cleaned = String(grid).trim().toUpperCase().replace(/\s+/g, '');
+  const m = cleaned.match(/^([A-R]{2}[0-9]{2})/);
+  return m ? m[1] : undefined;
+}
+
+interface VuccBucket {
+  worked: Set<string>;
+  confirmed: Set<string>;
+  lotw: Set<string>;
+}
+
+function addVuccGrid(
+  map: Map<string, VuccBucket>,
+  band: string,
+  grid: string,
+  confirmed: boolean,
+  lotw: boolean,
+): void {
+  let bucket = map.get(band);
+  if (!bucket) {
+    bucket = { worked: new Set(), confirmed: new Set(), lotw: new Set() };
+    map.set(band, bucket);
+  }
+  bucket.worked.add(grid);
+  if (confirmed) bucket.confirmed.add(grid);
+  if (lotw) bucket.lotw.add(grid);
+}
+
+/**
+ * VUCC is a single-band award: pick the band with the most worked squares.
+ * Ties prefer the band with more confirmed grids, then the lower frequency.
+ */
+function bestVuccBand(map: Map<string, VuccBucket>): { band: string; bucket: VuccBucket } | undefined {
+  let best: { band: string; bucket: VuccBucket } | undefined;
+  for (const [band, bucket] of map) {
+    if (bucket.worked.size === 0) continue;
+    if (
+      !best ||
+      bucket.worked.size > best.bucket.worked.size ||
+      (bucket.worked.size === best.bucket.worked.size &&
+        (bucket.confirmed.size > best.bucket.confirmed.size ||
+          (bucket.confirmed.size === best.bucket.confirmed.size &&
+            (bucket.lotw.size > best.bucket.lotw.size ||
+              (bucket.lotw.size === best.bucket.lotw.size && vuccBandRank(band) < vuccBandRank(best.band))))))
+    ) {
+      best = { band, bucket };
+    }
+  }
+  return best;
+}
+
+const VUCC_BAND_ORDER = ['6m', '4m', '2m', '1.25m', '70cm', '33cm', '23cm', '13cm', '9cm', '6cm', '3cm', '1.25cm', '6mm', '4mm', '2.5mm', '2mm', '1mm'];
+const vuccBandRank = (band: string): number => {
+  const i = VUCC_BAND_ORDER.indexOf(band);
+  return i < 0 ? VUCC_BAND_ORDER.length : i;
+};
+
 function mostCommon<T>(map: Map<T, number>): T | undefined {
   let best: T | undefined;
   let bestCount = 0;
@@ -131,15 +195,8 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
   const confirmedStates = new Set<string>();
   const lotwStates = new Set<string>();
 
-  let vhfQsoCount = 0;
-  const vhfGrids = new Set<string>();
-  const vhfGridsConfirmed = new Set<string>();
-  const vhfGridsLotw = new Set<string>();
-
-  let satQsoCount = 0;
-  const satGrids = new Set<string>();
-  const satGridsConfirmed = new Set<string>();
-  const satGridsLotw = new Set<string>();
+  const groundVucc = new Map<string, VuccBucket>();
+  const satVucc = new Map<string, VuccBucket>();
 
   let iotaSeen = false;
   const workedIota = new Set<string>();
@@ -193,21 +250,17 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       }
     }
 
-    if (isVhfQso(q)) {
-      vhfQsoCount++;
-      if (q.gridsquare) {
-        vhfGrids.add(q.gridsquare);
-        if (isConfirmed) vhfGridsConfirmed.add(q.gridsquare);
-        if (isLotw) vhfGridsLotw.add(q.gridsquare);
-      }
-    }
-
-    if (q.satName?.trim()) {
-      satQsoCount++;
-      if (q.gridsquare) {
-        satGrids.add(q.gridsquare);
-        if (isConfirmed) satGridsConfirmed.add(q.gridsquare);
-        if (isLotw) satGridsLotw.add(q.gridsquare);
+    const satName = q.satName?.trim();
+    const vuccBand = q.band ? normalizeBand(q.band) : undefined;
+    const grid4 = vuccGrid(q.gridsquare);
+    if (grid4) {
+      if (isVhfQso(q)) {
+        // Ground VHF+ contacts and satellite contacts are separate VUCC awards.
+        if (satName) addVuccGrid(satVucc, vuccBand ?? 'sat', grid4, isConfirmed, isLotw);
+        else addVuccGrid(groundVucc, vuccBand ?? 'vhf', grid4, isConfirmed, isLotw);
+      } else if (satName && !vuccBand) {
+        // A satellite QSO without a band still counts as a satellite contact.
+        addVuccGrid(satVucc, 'sat', grid4, isConfirmed, isLotw);
       }
     }
 
@@ -316,20 +369,24 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       lotw: lotwStates.size,
     };
   }
-  if (vhfQsoCount > 0) {
+  const groundBest = bestVuccBand(groundVucc);
+  if (groundBest) {
     awards.vucc = {
       target: 100,
-      worked: vhfGrids.size,
-      confirmed: vhfGridsConfirmed.size,
-      lotw: vhfGridsLotw.size,
+      worked: groundBest.bucket.worked.size,
+      confirmed: groundBest.bucket.confirmed.size,
+      lotw: groundBest.bucket.lotw.size,
+      band: groundBest.band,
     };
   }
-  if (satQsoCount > 0) {
+  const satBest = bestVuccBand(satVucc);
+  if (satBest) {
     awards.satelliteVucc = {
       target: 100,
-      worked: satGrids.size,
-      confirmed: satGridsConfirmed.size,
-      lotw: satGridsLotw.size,
+      worked: satBest.bucket.worked.size,
+      confirmed: satBest.bucket.confirmed.size,
+      lotw: satBest.bucket.lotw.size,
+      band: satBest.band,
     };
   }
   if (iotaSeen) {
