@@ -56,6 +56,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
     const modes = new Map<string, number>();
     const bandMode = new Map<string, Map<string, number>>();
     const propCounts = new Map<string, number>();
+    // Hint only: MSK144 contacts with no PROP_MODE. Never counted as propagation.
+    let msk144NoProp = 0;
     const entities = new Map<string, { country?: string; count: number }>();
     const daily = new Map<string, number>();
     let first: NormalizedQSO | undefined;
@@ -89,6 +91,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
 
       if (q.propMode) {
         for (const token of parsePropModes(q.propMode)) propCounts.set(token, (propCounts.get(token) || 0) + 1);
+      } else if (/^MSK144$/i.test((q.mode || '').trim())) {
+        msk144NoProp++;
       }
 
       const key = entityKey(q);
@@ -134,6 +138,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       matrix,
       maxCell,
       propList,
+      msk144NoProp,
       entityList,
       busiest,
       streak: longestStreak(daily),
@@ -262,6 +267,11 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
             </div>
           ) : (
             <p className="panel__lead">{t('insights.propEmpty')}</p>
+          )}
+          {derived.msk144NoProp > 0 && (
+            <p className="panel__lead" style={{ marginTop: 10 }}>
+              {t('insights.propMsk144Hint', { count: formatInt(lang, derived.msk144NoProp) })}
+            </p>
           )}
         </div>
       </section>

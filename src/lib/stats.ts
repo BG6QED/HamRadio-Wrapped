@@ -661,8 +661,15 @@ export function computeWrapped(
   // All PROP_MODE tokens (coverage across the window), used by the propagation overview card.
   const propMap = new Map<string, number>();
   let propModeQsoCount = 0;
+  // MSK144 is a digital MODE, not a propagation mode. WSJT-X uses it mainly for
+  // meteor scatter, but MODE alone is not proof of propagation, so we never
+  // count it as MS — we only surface a hint when PROP_MODE is absent.
+  let propModeUnsetMsk144 = 0;
   for (const info of infos) {
-    if (!info.q.propMode) continue;
+    if (!info.q.propMode) {
+      if (/^MSK144$/i.test((info.q.mode || '').trim())) propModeUnsetMsk144++;
+      continue;
+    }
     const tokens = parsePropModes(info.q.propMode);
     if (!tokens.length) continue;
     propModeQsoCount++;
@@ -892,6 +899,7 @@ export function computeWrapped(
     career,
     propModes,
     propModeQsoCount,
+    propModeUnsetMsk144,
     farthestByBand: [...farthestByBandMap.values()].sort((a, b) => b.distanceKm - a.distanceKm),
     newFriendHighlight,
     newFriendPoints,

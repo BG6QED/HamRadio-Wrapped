@@ -218,6 +218,7 @@
     "bandModeHint": "Darker means more contacts",
     "propTitle": "Propagation modes",
     "propEmpty": "No PROP_MODE data in this log",
+    "propMsk144Hint": "{{count}} MSK144 contacts have no propagation mode logged (often meteor scatter) and are not counted above.",
     "hourTitle": "Hours on air",
     "hourHint": "Contacts by hour",
     "weekdayTitle": "Weekday mix",
@@ -864,6 +865,7 @@
       "heroSub": "recorded in {{qso}} contacts · {{pct}}% of the year",
       "pillCoverage": "{{pct}}% covered · {{qso}} of {{total}} contacts",
       "note": "Only contacts with a PROP_MODE field are counted.",
+      "noteMsk144": "Only PROP_MODE contacts are counted. {{count}} MSK144 contacts have no propagation mode logged (often meteor scatter) and are excluded.",
       "otherToken": "OTHER",
       "other": "Other modes",
       "modeNames": {

@@ -80,8 +80,12 @@ export function drawPropModesWide(env: SceneEnv): void {
   if (noteA > 0) {
     ctx.save();
     ctx.globalAlpha *= noteA * clamp01(pa);
-    drawText(ctx, tr(lang, 'scenes.propModes.note'), px + pw - 40, py + ph - 40, {
-      size: isZh ? 18 : 14,
+    const msk = data.propModeUnsetMsk144 > 0;
+    const noteText = msk
+      ? tr(lang, 'scenes.propModes.noteMsk144', { count: formatInt(lang, data.propModeUnsetMsk144) })
+      : tr(lang, 'scenes.propModes.note');
+    drawText(ctx, noteText, px + pw - 40, py + ph - 40, {
+      size: fitSize(ctx, noteText, pw - 80, isZh ? 18 : 14, isZh ? FONT.serif : FONT.mono, 500, 11),
       family: isZh ? FONT.serif : FONT.mono,
       weight: 500,
       color: C.muted,

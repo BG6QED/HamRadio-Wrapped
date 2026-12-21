@@ -112,8 +112,12 @@ export function drawPropModes(env: SceneEnv): void {
 
   const ne = easeOutCubic(seg(p, 0.5, 0.68));
   if (ne > 0) {
-    drawText(ctx, tr(lang, 'scenes.propModes.note'), M, cardY + cardH + 28, {
-      size: isZh ? 20 : 16,
+    const msk = data.propModeUnsetMsk144 > 0;
+    const noteText = msk
+      ? tr(lang, 'scenes.propModes.noteMsk144', { count: formatInt(lang, data.propModeUnsetMsk144) })
+      : tr(lang, 'scenes.propModes.note');
+    drawText(ctx, noteText, M, cardY + cardH + 28, {
+      size: fitSize(ctx, noteText, W - M * 2, isZh ? 20 : 16, isZh ? FONT.serif : FONT.mono, 500, 13),
       family: isZh ? FONT.serif : FONT.mono,
       weight: 500,
       color: C.muted,

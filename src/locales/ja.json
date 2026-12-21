@@ -218,6 +218,7 @@
     "bandModeHint": "色が濃いほど交信が多い",
     "propTitle": "伝搬モード",
     "propEmpty": "ログに伝搬モードの記録がありません",
+    "propMsk144Hint": "伝搬モード未設定の MSK144 が {{count}} 件あります（多くは流星余跡散乱）。上記の集計には含みません。",
     "hourTitle": "オンエア時間帯",
     "hourHint": "時間帯ごとの交信回数",
     "weekdayTitle": "曜日別",
@@ -864,6 +865,7 @@
       "heroSub": "{{qso}} 件の交信に記録 · 年間の {{pct}}%",
       "pillCoverage": "カバー率 {{pct}}% · {{qso}} / {{total}} 件の交信",
       "note": "ログに PROP_MODE がある交信のみを集計しています。",
+      "noteMsk144": "PROP_MODE のある交信のみ集計しています。伝搬モード未設定の MSK144 が {{count}} 件あります（多くは流星余跡散乱）が、集計には含みません。",
       "otherToken": "その他",
       "other": "その他の伝搬モード",
       "modeNames": {

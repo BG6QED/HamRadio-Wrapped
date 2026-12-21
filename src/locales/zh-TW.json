@@ -218,6 +218,7 @@
     "bandModeHint": "顏色越深，通聯越多",
     "propTitle": "傳播方式",
     "propEmpty": "日誌中沒有傳播方式欄位",
+    "propMsk144Hint": "另有 {{count}} 筆 MSK144 通聯未填寫傳播方式（多為流星散射），未計入上方統計。",
     "hourTitle": "守候時段",
     "hourHint": "按小時統計的通聯次數",
     "weekdayTitle": "星期分布",
@@ -864,6 +865,7 @@
       "heroSub": "記錄在 {{qso}} 次通聯裡 · 佔全年 {{pct}}%",
       "pillCoverage": "覆蓋 {{pct}}% · {{qso}} / {{total}} 次通聯",
       "note": "只統計日誌裡帶有 PROP_MODE 的通聯。",
+      "noteMsk144": "僅統計帶有 PROP_MODE 的通聯。另有 {{count}} 筆 MSK144 通聯未標註傳播方式（多為流星散射），未計入。",
       "otherToken": "其他",
       "other": "其他傳播方式",
       "modeNames": {

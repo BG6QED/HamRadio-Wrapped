@@ -440,6 +440,8 @@ export interface WrappedData {
   propModes: PropModeStat[];
   /** Contacts with at least one PROP_MODE token. */
   propModeQsoCount: number;
+  /** Contacts with NO PROP_MODE whose MODE is MSK144 (usually meteor scatter). Hint only — never counted as propagation. */
+  propModeUnsetMsk144: number;
   /** Farthest contact per band (only bands with at least one distance). */
   farthestByBand: Array<{
     band: string;
