@@ -422,19 +422,26 @@ export function drawSummaryDashboard(env: SceneEnv): void {
     const dcy = mixBox.y + (tall ? 152 : 112);
     let ang = -Math.PI / 2;
     const dA = ease(0.14, 0.4);
+    // Animate by revealing a growing share of the whole ring, not by shrinking
+    // every slice: each slice keeps its true angle so the drawn order and the
+    // legend colors always match, and the ring closes exactly at TAU.
     slices.forEach((s, i) => {
-      const sweep = (s.count / modeTotal) * TAU * dA;
-      if (sweep > 0.004) {
+      const full = (s.count / modeTotal) * TAU;
+      const sweep = full * dA;
+      if (sweep > 0.002) {
+        // Gap must stay smaller than half the slice, otherwise a tiny slice
+        // (e.g. count 1) makes start > end and arc() wraps a full circle.
+        const gap = Math.min(0.018, sweep * 0.3);
         ctx.save();
         ctx.lineWidth = dThick;
         ctx.strokeStyle = modeColors[i % modeColors.length];
         ctx.lineCap = 'butt';
         ctx.beginPath();
-        ctx.arc(dcx, dcy, dR, ang + 0.018, ang + sweep - 0.018);
+        ctx.arc(dcx, dcy, dR, ang + gap, ang + sweep - gap);
         ctx.stroke();
         ctx.restore();
       }
-      ang += sweep;
+      ang += full;
     });
     const topMode = slices[0];
     const topShare = Math.round((topMode.count / modeTotal) * 100);
