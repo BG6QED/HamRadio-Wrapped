@@ -146,6 +146,7 @@ const SPECS: SceneSpec[] = [
         a.portableQsoCount > 0 ||
         a.activationGrids.length > 0 ||
         a.portableCalls.length > 0 ||
+        a.multiOps.length > 0 ||
         a.activatedParks.length > 0 ||
         a.workedParks.length > 0
       );

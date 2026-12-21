@@ -278,9 +278,12 @@ export interface ZoneStats {
 }
 
 export interface ActivationStats {
-  /** QSOs sent from a portable / expedition callsign or from a non-home grid. */
+  /** QSOs sent from a portable / expedition station callsign or from a non-home grid. */
   portableQsoCount: number;
+  /** Station callsigns used away from the home call (e.g. BI1MHK/5). */
   portableCalls: Array<{ call: string; count: number; grids: string[] }>;
+  /** Multi-operator strings from the ADIF OPERATOR field (e.g. BI1NWO/BH9DWE). Not portable calls. */
+  multiOps: Array<{ call: string; count: number }>;
   /** Distinct (station callsign + operating grid) locations outside the home setup. */
   activationCount: number;
   activationGrids: string[];

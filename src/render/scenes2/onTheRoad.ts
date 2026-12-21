@@ -148,6 +148,11 @@ export function drawOnTheRoad(env: SceneEnv): void {
   const callsSecH = s.calls.length
     ? titleH + shownCalls.length * callRowH + (s.calls.length > shownCalls.length ? 28 : 0)
     : 0;
+  const multiOpLabels = s.multiOps.map((m) => `${m.call} · ${formatInt(lang, m.count)}`);
+  const multiOpRows = multiOpLabels.length
+    ? wrapChips(ctx, multiOpLabels, innerW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows: 2 })
+    : [];
+  const multiOpSecH = multiOpRows.length ? titleH + multiOpRows.length * rowStep : 0;
   const bothParkGroups = s.activatedParks.length > 0 && s.workedParks.length > 0;
   const parkMaxRows = bothParkGroups ? 1 : 2;
   const parkGroups: Array<{ titleKey: string; rows: ReturnType<typeof wrapChips>; h: number }> = [];
@@ -164,7 +169,7 @@ export function drawOnTheRoad(env: SceneEnv): void {
     : [];
   const gridsSecH = gridRows.length ? titleH + gridRows.length * rowStep : 0;
 
-  const sectionHeights = [callsSecH, ...parkGroups.map((g) => g.h), gridsSecH].filter((h) => h > 0);
+  const sectionHeights = [callsSecH, multiOpSecH, ...parkGroups.map((g) => g.h), gridsSecH].filter((h) => h > 0);
   const sectionGap = 26;
   const baseH = pad * 2 + sectionHeights.reduce((a, c) => a + c, 0) + sectionGap * Math.max(0, sectionHeights.length - 1);
   const panelH = Math.max(470, baseH);
@@ -252,6 +257,14 @@ export function drawOnTheRoad(env: SceneEnv): void {
         );
       }
       cursor += callsSecH;
+      advance();
+    }
+    if (multiOpSecH > 0) {
+      drawSectionTitle(tr(lang, 'scenes.onTheRoad.multiOps'), '#F97316', cursor);
+      multiOpRows.forEach((row, ri) => {
+        drawChipRow(ctx, row, innerX, cursor + titleH + ri * rowStep, chipH, chipGap, chipSize, FONT.mono, '#F97316');
+      });
+      cursor += multiOpSecH;
       advance();
     }
     parkGroups.forEach((group) => {

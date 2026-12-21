@@ -248,6 +248,16 @@ export function RecordsPanel({ honors }: Props) {
                 {act.portableCalls.length > 3 ? ' …' : ''}
               </p>
             )}
+            {act.multiOps.length > 0 && (
+              <p className="honor-card__note">
+                {t('scenes.honors.multiOpCalls', { count: formatInt(lang, act.multiOps.length) })}{' '}
+                {act.multiOps
+                  .slice(0, 3)
+                  .map((item) => item.call)
+                  .join(' · ')}
+                {act.multiOps.length > 3 ? ' …' : ''}
+              </p>
+            )}
             {hasParks && (
               <p className="honor-modes">
                 {t('scenes.honors.parksSub', {

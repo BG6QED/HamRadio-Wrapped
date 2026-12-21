@@ -197,7 +197,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
   ];
 
   const activation = honors.activations;
-  const hasRoad = activation.portableQsoCount > 0 || activation.activationGrids.length > 0 || activation.activatedParks.length > 0 || activation.workedParks.length > 0;
+  const hasRoad = activation.portableQsoCount > 0 || activation.activationGrids.length > 0 || activation.activatedParks.length > 0 || activation.workedParks.length > 0 || activation.multiOps.length > 0;
 
   return (
     <div className="insights-extra">
@@ -376,6 +376,16 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                   <div className="road-group__label">{t('insights.roadPortable')}</div>
                   <div className="road-group__chips">
                     {activation.portableCalls.slice(0, 10).map((item) => (
+                      <span key={item.call} className="pill pill--soft">{item.call} · {formatInt(lang, item.count)}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {activation.multiOps.length > 0 && (
+                <div className="road-group">
+                  <div className="road-group__label">{t('insights.roadMultiOp')}</div>
+                  <div className="road-group__chips">
+                    {activation.multiOps.slice(0, 10).map((item) => (
                       <span key={item.call} className="pill pill--soft">{item.call} · {formatInt(lang, item.count)}</span>
                     ))}
                   </div>

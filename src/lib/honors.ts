@@ -264,6 +264,7 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
   const callCounts = new Map<string, number>();
   const gridCounts = new Map<string, number>();
   const sessionCounts = new Map<string, { call: string; grid: string; count: number }>();
+  const multiOpCounts = new Map<string, number>();
 
   for (const q of qsos) {
     const qsl = q.qsl;
@@ -334,20 +335,30 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
     if (q.potaRef) workedParks.add(q.potaRef);
     if (q.myPotaRef) activatedParks.add(q.myPotaRef);
 
-    const call = (q.stationCallsign || q.operator || '').trim().toUpperCase();
+    // STATION_CALLSIGN / MY_CALL is the actual station identity and is the
+    // only source for portable/expedition calls. OPERATOR is the list of
+    // human operators and must NOT be treated as a portable call: a slash-
+    // joined OPERATOR (BI1NWO/BH9DWE/BI1MHK) means multiple operators.
+    const stationCall = (q.stationCallsign || '').trim().toUpperCase();
+    const operator = (q.operator || '').trim().toUpperCase();
     const grid = (q.myGridsquare || '').trim().toUpperCase();
-    if (call) callCounts.set(call, (callCounts.get(call) || 0) + 1);
+    if (stationCall) callCounts.set(stationCall, (callCounts.get(stationCall) || 0) + 1);
     if (grid) gridCounts.set(grid, (gridCounts.get(grid) || 0) + 1);
-    if (call) {
-      const key = `${call}|${grid}`;
+    if (stationCall) {
+      const key = `${stationCall}|${grid}`;
       const cur = sessionCounts.get(key);
       if (cur) cur.count++;
-      else sessionCounts.set(key, { call, grid, count: 1 });
+      else sessionCounts.set(key, { call: stationCall, grid, count: 1 });
+    }
+    // Multi-operator: two or more callsigns joined by '/' in OPERATOR.
+    if (operator) {
+      const segs = operator.split('/').filter(Boolean);
+      if (segs.length >= 2) multiOpCounts.set(operator, (multiOpCounts.get(operator) || 0) + 1);
     }
   }
 
-  // Portable / expedition sessions: a callsign with a slash or different from
-  // the primary call, or the primary call operating from a non-home grid.
+  // Portable / expedition sessions: a station callsign with a slash or
+  // different from the primary call, or the primary call from a non-home grid.
   const primaryCall = mostCommon(callCounts);
   const primaryGrid = mostCommon(gridCounts);
   let portableQsoCount = 0;
@@ -373,6 +384,9 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
   }
   const portableCalls = [...portableCallMap.entries()]
     .map(([call, v]) => ({ call, count: v.count, grids: [...v.grids].sort() }))
+    .sort((a, b) => b.count - a.count || a.call.localeCompare(b.call));
+  const multiOps = [...multiOpCounts.entries()]
+    .map(([call, count]) => ({ call, count }))
     .sort((a, b) => b.count - a.count || a.call.localeCompare(b.call));
 
   const perBand = sliceList(CHALLENGE_BANDS, bandSlots);
@@ -408,6 +422,7 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
   const activations: ActivationStats = {
     portableQsoCount,
     portableCalls,
+    multiOps,
     activationCount,
     activationGrids: [...activationGrids].sort(),
     activatedParks: [...activatedParks].sort(),

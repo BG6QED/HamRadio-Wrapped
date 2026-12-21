@@ -3,6 +3,8 @@ import { formatInt } from '../lib/format';
 
 export interface RoadSummary {
   calls: Array<{ call: string; count: number; grids: string[] }>;
+  /** Multi-operator strings from OPERATOR field (not portable calls). */
+  multiOps: Array<{ call: string; count: number }>;
   grids: string[];
   /** Parks activated from (MY_POTA_REF). */
   activatedParks: string[];
@@ -27,11 +29,12 @@ export function roadSummary(env: SceneEnv): RoadSummary {
   const { lang, data } = env;
   const a = data.honors.activations;
   const calls = a.portableCalls;
+  const multiOps = a.multiOps;
   const grids = a.activationGrids;
   const activated = a.activatedParks;
   const worked = a.workedParks;
   const parkTotal = new Set([...activated, ...worked]).size;
-  const hasRoad = a.activationCount > 0 || a.portableQsoCount > 0 || grids.length > 0 || calls.length > 0;
+  const hasRoad = a.activationCount > 0 || a.portableQsoCount > 0 || grids.length > 0 || calls.length > 0 || multiOps.length > 0;
   const hasParks = parkTotal > 0;
   const heroIsParks = a.portableQsoCount <= 0 && hasParks;
   const heroParkKind: RoadSummary['heroParkKind'] = !heroIsParks
@@ -82,6 +85,7 @@ export function roadSummary(env: SceneEnv): RoadSummary {
 
   return {
     calls,
+    multiOps,
     grids,
     activatedParks: activated,
     workedParks: worked,

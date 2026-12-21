@@ -113,8 +113,14 @@ export function drawOnTheRoadWide(env: SceneEnv): void {
     ? wrapChips(ctx, s.grids, colW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows: parkMaxRows })
     : [];
   const gridsH = gridRows.length ? titleH + gridRows.length * (chipH + 8) : 0;
+  const multiOpLabels = s.multiOps.map((m) => `${m.call} · ${formatInt(lang, m.count)}`);
+  const multiOpRows = multiOpLabels.length
+    ? wrapChips(ctx, multiOpLabels, colW, { size: chipSize, family: FONT.mono, padX: 16, gap: chipGap, maxRows: parkMaxRows })
+    : [];
+  const multiOpH = multiOpRows.length ? titleH + multiOpRows.length * (chipH + 8) : 0;
   const colSections: Array<{ titleKey?: string; color: string; rows: ReturnType<typeof wrapChips>; h: number }> = [
     ...parkGroups.map((g) => ({ titleKey: g.titleKey, color: '#0D9488', rows: g.rows, h: g.h })),
+    ...(multiOpH > 0 ? [{ titleKey: 'scenes.onTheRoad.multiOps', color: '#F97316', rows: multiOpRows, h: multiOpH }] : []),
     ...(gridsH > 0 ? [{ titleKey: 'scenes.onTheRoad.activationGrids', color: '#2563EB', rows: gridRows, h: gridsH }] : []),
   ];
   const colGap = 36;
