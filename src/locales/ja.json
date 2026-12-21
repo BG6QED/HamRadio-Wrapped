@@ -697,6 +697,7 @@
       "awardNext": "達成 {{achieved}} → {{next}}",
       "awardPotaSub": "交信 {{worked}} · アクティベート {{activated}}",
       "awardDisclaimer": "参考値です。最終結果は ARRL の審査に従います",
+      "awardThisYear": "今年 +{{count}}",
       "bandPointsTitle": "DXCC バンドポイント",
       "bandPointsLabel": "バンドポイント",
       "modePointsLabel": "モードポイント",

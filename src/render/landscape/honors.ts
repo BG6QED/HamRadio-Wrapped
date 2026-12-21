@@ -142,30 +142,38 @@ export function drawHonorsWide(env: SceneEnv): void {
     });
     const barY = y + 42;
     barRow(ctx, px + 44, barY, pw - 88, frac * barP, i === 0 ? theme.accent : hexToRgba(theme.accent2, 0.7), 'rgba(15,23,42,0.06)', 8);
-    const band = row.band && row.band !== 'vhf' && row.band !== 'sat' ? `${row.band} · ` : '';
-    let sub = band;
+    const parts: string[] = [];
+    if (row.band && row.band !== 'vhf' && row.band !== 'sat') parts.push(row.band);
+    if (row.thisYear !== undefined) {
+      parts.push(tr(lang, 'scenes.honors.awardThisYear', { count: formatInt(lang, row.thisYear) }));
+    }
     if (row.achieved > 0) {
-      sub += tr(lang, 'scenes.honors.awardNext', {
-        achieved: formatInt(lang, row.achieved),
-        next: formatInt(lang, row.target),
-      });
+      parts.push(
+        tr(lang, 'scenes.honors.awardNext', {
+          achieved: formatInt(lang, row.achieved),
+          next: formatInt(lang, row.target),
+        }),
+      );
     }
     if (row.key === 'pota') {
-      const pota = tr(lang, 'scenes.honors.awardPotaSub', {
-        worked: formatInt(lang, row.worked),
-        activated: formatInt(lang, row.activated || 0),
-      });
-      sub += sub ? ` · ${pota}` : pota;
+      parts.push(
+        tr(lang, 'scenes.honors.awardPotaSub', {
+          worked: formatInt(lang, row.worked),
+          activated: formatInt(lang, row.activated || 0),
+        }),
+      );
     } else if (hasConf) {
-      const conf = tr(lang, 'scenes.honors.awardConfirmed', {
-        confirmed: formatInt(lang, row.confirmed),
-        lotw: formatInt(lang, row.lotw),
-      });
-      sub += sub ? ` · ${conf}` : conf;
+      parts.push(
+        tr(lang, 'scenes.honors.awardConfirmed', {
+          confirmed: formatInt(lang, row.confirmed),
+          lotw: formatInt(lang, row.lotw),
+        }),
+      );
     }
+    const sub = parts.join(' · ');
     if (sub) {
       drawText(ctx, sub, px + 44, barY + 16, {
-        size: 16,
+        size: Math.min(16, fitSize(ctx, sub, pw - 88, 16, FONT.sans, 500, 11)),
         family: FONT.sans,
         weight: 500,
         color: C.muted,

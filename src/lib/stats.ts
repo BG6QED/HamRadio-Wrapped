@@ -27,7 +27,7 @@ import {
 import { gridToLatLon, haversineKm } from './geo';
 import { normalizeSatelliteName } from './satellites';
 import { normalizeContestId } from './contests';
-import { computeHonors, vuccGrid } from './honors';
+import { computeHonors, mergeAwardsWithYear, vuccGrid } from './honors';
 import { computeRarePrefixes } from './rarePrefixes';
 import { parsePropModes } from './propModes';
 
@@ -913,6 +913,12 @@ export function computeWrapped(
     topFriend,
     tzMode: opts.tzMode,
     localOffsetHours: localOffsetHours(),
-    honors: computeHonors(inWindow),
+    // Awards are lifetime achievements: progress comes from the whole log,
+    // while the selected year is shown only as a plain "this year +N" count.
+    honors: (() => {
+      const yearHonors = computeHonors(inWindow);
+      const careerHonors = computeHonors(allQsos);
+      return { ...yearHonors, awards: mergeAwardsWithYear(careerHonors.awards, yearHonors.awards) };
+    })(),
   };
 }

@@ -21,7 +21,7 @@ import { gridToLatLon } from '../lib/geo';
 import { downloadBlob } from '../lib/download';
 import { blobToDataUrl, isWeChatBrowser } from '../lib/wechat';
 import { heatLevel, renderHeatmapPng } from '../lib/heatmapPng';
-import { computeHonors } from '../lib/honors';
+import { computeHonors, mergeAwardsWithYear } from '../lib/honors';
 import type { NormalizedQSO } from '../types';
 import { Icon } from './icons';
 import { ImageSaveSheet } from './ImageSaveSheet';
@@ -188,7 +188,13 @@ export function InsightsPage() {
     return [...list].sort((a, b) => (a.timeOn || '').localeCompare(b.timeOn || ''));
   }, [selected, derived]);
 
-  const filteredHonors = useMemo(() => computeHonors(filtered), [filtered]);
+  // Awards are lifetime achievements: progress uses the whole log, while the
+  // selected year contributes only a plain "this year +N" statistic.
+  const filteredHonors = useMemo(() => {
+    const yearHonors = computeHonors(filtered);
+    const careerHonors = computeHonors(allQsos);
+    return { ...yearHonors, awards: mergeAwardsWithYear(careerHonors.awards, yearHonors.awards) };
+  }, [filtered, allQsos]);
 
   // Prefer the locale's labels, but fall back to Intl if a translation is
   // missing a separator so the weekday columns never shift or collapse.

@@ -697,6 +697,7 @@
       "awardNext": "Reached {{achieved}} → {{next}}",
       "awardPotaSub": "Worked {{worked}} · Activated {{activated}}",
       "awardDisclaimer": "For reference only — subject to ARRL review",
+      "awardThisYear": "This year +{{count}}",
       "bandPointsTitle": "DXCC band-points",
       "bandPointsLabel": "band points",
       "modePointsLabel": "mode points",

@@ -297,6 +297,8 @@ export interface AwardProgress {
   band?: string;
   /** Real award levels (e.g. DXCC 100/150/200...). The row shows the next level above `worked`. */
   milestones?: number[];
+  /** Distinct entities/grids worked in the selected year — a count, not lifelong progress. */
+  thisYear?: number;
 }
 
 export interface PotaProgress {
@@ -304,6 +306,8 @@ export interface PotaProgress {
   worked: number;
   activated: number;
   milestones?: number[];
+  /** Distinct parks worked in the selected year — a count, not lifelong progress. */
+  thisYear?: number;
 }
 
 export interface AwardsProgress {

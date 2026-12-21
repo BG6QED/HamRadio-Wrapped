@@ -7,6 +7,7 @@ import type {
   ConfirmationStats,
   HonorsStats,
   NormalizedQSO,
+  PotaProgress,
   ZoneStats,
 } from '../types';
 import { normalizeBand } from './band';
@@ -485,6 +486,25 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
   return { confirmations, bandPoints, zones, activations, awards, hasData };
 }
 
+/**
+ * Awards are lifetime achievements, so progress must come from the whole log.
+ * Keep that lifelong progress, but attach the selected year's distinct count
+ * as a plain statistic (`thisYear`) shown separately — never as a progress bar.
+ */
+export function mergeAwardsWithYear(career: AwardsProgress, year: AwardsProgress): AwardsProgress {
+  const attach = <T extends AwardProgress | PotaProgress>(base: T, yearAward: T | undefined): T => ({
+    ...base,
+    thisYear: yearAward?.worked ?? 0,
+  });
+  const out: AwardsProgress = { dxcc: attach(career.dxcc, year.dxcc) };
+  if (career.was) out.was = attach(career.was, year.was);
+  if (career.vucc) out.vucc = attach(career.vucc, year.vucc);
+  if (career.satelliteVucc) out.satelliteVucc = attach(career.satelliteVucc, year.satelliteVucc);
+  if (career.iota) out.iota = attach(career.iota, year.iota);
+  if (career.pota) out.pota = attach(career.pota, year.pota);
+  return out;
+}
+
 interface AwardRowView {
   key: 'dxcc' | 'was' | 'vucc' | 'satelliteVucc' | 'iota' | 'pota';
   labelKey: string;
@@ -496,6 +516,8 @@ interface AwardRowView {
   lotw: number;
   band?: string;
   activated?: number;
+  /** Distinct entities/grids/parks worked in the selected year. */
+  thisYear?: number;
 }
 
 /** Stable display order for award-progress rows across web UI and story scenes. */
@@ -510,6 +532,7 @@ export function awardRowsOf(awards: AwardsProgress): AwardRowView[] {
       achieved: dxccStep.achieved,
       confirmed: awards.dxcc.confirmed,
       lotw: awards.dxcc.lotw,
+      thisYear: awards.dxcc.thisYear,
     },
   ];
   const add = (key: AwardRowView['key'], labelKey: string, progress: AwardProgress) => {
@@ -523,6 +546,7 @@ export function awardRowsOf(awards: AwardsProgress): AwardRowView[] {
       confirmed: progress.confirmed,
       lotw: progress.lotw,
       band: progress.band,
+      thisYear: progress.thisYear,
     });
   };
   if (awards.was) add('was', 'scenes.honors.awardWas', awards.was);
@@ -540,6 +564,7 @@ export function awardRowsOf(awards: AwardsProgress): AwardRowView[] {
       confirmed: 0,
       lotw: 0,
       activated: awards.pota.activated,
+      thisYear: awards.pota.thisYear,
     });
   }
   return rows;

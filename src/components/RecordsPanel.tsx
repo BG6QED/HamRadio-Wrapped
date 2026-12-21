@@ -14,6 +14,7 @@ interface AwardRow {
   target: number;
   achieved: number;
   sub?: string;
+  thisYear?: number;
 }
 
 function percent(n: number, d: number): string {
@@ -32,18 +33,20 @@ export function RecordsPanel({ honors }: Props) {
     const step = awardStep(p);
     const band = p.band && p.band !== 'vhf' && p.band !== 'sat' ? `${p.band} · ` : '';
     const reached = step.achieved > 0 ? `${t('scenes.honors.awardNext', { achieved: formatInt(lang, step.achieved), next: formatInt(lang, step.target) })} · ` : '';
+    const thisYear = p.thisYear !== undefined ? `${t('scenes.honors.awardThisYear', { count: formatInt(lang, p.thisYear) })} · ` : '';
     awardRows.push({
       key,
       label: t(labelKey),
       worked: p.worked,
       target: step.target,
       achieved: step.achieved,
+      thisYear: p.thisYear,
       sub: conf
-        ? `${band}${reached}${t('scenes.honors.awardConfirmed', {
+        ? `${thisYear}${band}${reached}${t('scenes.honors.awardConfirmed', {
             confirmed: formatInt(lang, p.confirmed),
             lotw: formatInt(lang, p.lotw),
           })}`
-        : reached || undefined,
+        : `${thisYear}${reached}` || undefined,
     });
   };
   pushAward('dxcc', 'scenes.honors.awardDxcc', awards.dxcc);
@@ -60,7 +63,8 @@ export function RecordsPanel({ honors }: Props) {
       worked: awards.pota.worked,
       target: step.target,
       achieved: step.achieved,
-      sub: `${reached}${t('scenes.honors.awardPotaSub', {
+      thisYear: awards.pota.thisYear,
+      sub: `${awards.pota.thisYear !== undefined ? `${t('scenes.honors.awardThisYear', { count: formatInt(lang, awards.pota.thisYear) })} · ` : ''}${reached}${t('scenes.honors.awardPotaSub', {
         worked: formatInt(lang, awards.pota.worked),
         activated: formatInt(lang, awards.pota.activated),
       })}`,
