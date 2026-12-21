@@ -26,6 +26,8 @@ export interface NormalizedQSO {
   /** ADIF CONTEST_ID or Cabrillo CONTEST header value, raw uppercase. */
   contestId?: string;
   gridsquare?: string;
+  /** Valid grids supplied by ADIF VUCC_GRIDS (a QSO may exchange multiple grids). */
+  vuccGrids?: string[];
   myGridsquare?: string;
   dxcc?: number;
   /** Canonical English country name, or the raw value when unknown. */
@@ -46,10 +48,14 @@ export interface NormalizedQSO {
   state?: string;
   /** ADIF IOTA reference, e.g. NA-001. */
   iota?: string;
-  /** Worked POTA park reference (POTA_REF / SIG_INFO when SIG=POTA). */
+  /** First worked POTA park reference, retained for compatibility. */
   potaRef?: string;
-  /** Activated POTA park reference (MY_POTA_REF / MY_SIG_INFO when MY_SIG=POTA). */
+  /** All valid worked POTA references (POTA_REF / SIG_INFO when SIG=POTA). */
+  potaRefs?: string[];
+  /** First activated POTA park reference, retained for compatibility. */
   myPotaRef?: string;
+  /** All valid activated POTA references (MY_POTA_REF / MY_SIG_INFO when MY_SIG=POTA). */
+  myPotaRefs?: string[];
   /** undefined = the source log had no such confirmation field. */
   qsl?: { lotwRcvd?: boolean; eqslRcvd?: boolean; qslRcvd?: boolean };
 }

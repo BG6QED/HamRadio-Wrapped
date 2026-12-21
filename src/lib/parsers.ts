@@ -62,12 +62,30 @@ function sigIsPota(raw: unknown): boolean {
   return typeof raw === 'string' && raw.toUpperCase().includes('POTA');
 }
 
-/** Ref from explicit field, or from SIG / SIG_INFO when SIG names POTA. */
-function potaRefOf(rec: RawRecord, explicitKey: string, sigKey: string, infoKey: string): string | undefined {
-  const direct = cleanRef(pick(rec, explicitKey), POTA_RE);
-  if (direct) return direct;
-  if (sigIsPota(pick(rec, sigKey))) return cleanRef(pick(rec, infoKey), POTA_RE);
-  return undefined;
+/** All valid refs from a field; some loggers comma/space-separate multi-park QSOs. */
+function cleanRefs(raw: unknown, re: RegExp): string[] {
+  if (raw == null) return [];
+  const refs = String(raw)
+    .toUpperCase()
+    .split(/[,;\s]+/)
+    .map((s) => s.trim())
+    .filter((s) => re.test(s));
+  return [...new Set(refs)];
+}
+
+/** Refs from explicit field, or from SIG / SIG_INFO when SIG names POTA. */
+function potaRefsOf(rec: RawRecord, explicitKey: string, sigKey: string, infoKey: string): string[] {
+  const direct = cleanRefs(pick(rec, explicitKey), POTA_RE);
+  if (direct.length) return direct;
+  if (sigIsPota(pick(rec, sigKey))) return cleanRefs(pick(rec, infoKey), POTA_RE);
+  return [];
+}
+
+/** VUCC_GRIDS may contain several 4/6/8-character Maidenhead locators. */
+function vuccGridsOf(rec: RawRecord): string[] {
+  const direct = cleanRefs(pick(rec, 'VUCC_GRIDS'), /^[A-R]{2}(?:[0-9]{2}(?:[A-X]{2}(?:[0-9]{2})?)?)?$/);
+  const primary = normalizeGrid(str(rec, 'GRIDSQUARE'));
+  return [...new Set([...(primary ? [primary] : []), ...direct])];
 }
 
 export function normalizeMode(raw?: string | null): string {
@@ -156,6 +174,9 @@ export function normalizeQsoRecord(
 
   const propMode = str(rec, 'PROP_MODE')?.toUpperCase();
   const satName = str(rec, 'SAT_NAME');
+  const potaRefs = potaRefsOf(rec, 'POTA_REF', 'SIG', 'SIG_INFO');
+  const myPotaRefs = potaRefsOf(rec, 'MY_POTA_REF', 'MY_SIG', 'MY_SIG_INFO');
+  const vuccGrids = vuccGridsOf(rec);
 
   // Logs frequently omit CQZ / ITUZ even when the DXCC entity sits inside a
   // single zone; only fill those unambiguous entities.
@@ -192,6 +213,7 @@ export function normalizeQsoRecord(
     satName,
     contestId: normalizeContestId(str(rec, 'CONTEST_ID')),
     gridsquare: normalizeGrid(str(rec, 'GRIDSQUARE')),
+    vuccGrids: vuccGrids.length ? vuccGrids : undefined,
     myGridsquare: normalizeGrid(str(rec, 'MY_GRIDSQUARE')),
     dxcc,
     country: countryResolved?.en,
@@ -209,8 +231,10 @@ export function normalizeQsoRecord(
     ituZone,
     state: str(rec, 'STATE')?.toUpperCase(),
     iota: cleanRef(pick(rec, 'IOTA'), IOTA_RE),
-    potaRef: potaRefOf(rec, 'POTA_REF', 'SIG', 'SIG_INFO'),
-    myPotaRef: potaRefOf(rec, 'MY_POTA_REF', 'MY_SIG', 'MY_SIG_INFO'),
+    potaRef: potaRefs[0],
+    potaRefs: potaRefs.length ? potaRefs : undefined,
+    myPotaRef: myPotaRefs[0],
+    myPotaRefs: myPotaRefs.length ? myPotaRefs : undefined,
     qsl: {
       lotwRcvd,
       eqslRcvd,

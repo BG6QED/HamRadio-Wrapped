@@ -312,8 +312,17 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
 
     const satName = q.satName?.trim();
     const vuccBand = q.band ? normalizeBand(q.band) : undefined;
-    const grid4 = vuccGrid(q.gridsquare);
-    if (grid4) {
+    // VUCC_GRIDS can contain multiple exchanged grids while GRIDSQUARE is empty
+    // or contains only one of them. Collapse every locator to its 4-character
+    // square before adding it to the appropriate award bucket.
+    const qsoGrids = new Set<string>();
+    for (const grid of q.vuccGrids ?? []) {
+      const grid4 = vuccGrid(grid);
+      if (grid4) qsoGrids.add(grid4);
+    }
+    const primaryGrid4 = vuccGrid(q.gridsquare);
+    if (primaryGrid4) qsoGrids.add(primaryGrid4);
+    for (const grid4 of qsoGrids) {
       if (isVhfQso(q)) {
         // Ground VHF+ contacts and satellite contacts are separate VUCC awards.
         // Satellite pools every band (crossband is permitted for Satellite only).
@@ -332,8 +341,8 @@ export function computeHonors(qsos: NormalizedQSO[]): HonorsStats {
       if (isLotw) lotwIota.add(q.iota);
     }
 
-    if (q.potaRef) workedParks.add(q.potaRef);
-    if (q.myPotaRef) activatedParks.add(q.myPotaRef);
+    for (const ref of q.potaRefs ?? (q.potaRef ? [q.potaRef] : [])) workedParks.add(ref);
+    for (const ref of q.myPotaRefs ?? (q.myPotaRef ? [q.myPotaRef] : [])) activatedParks.add(ref);
 
     // STATION_CALLSIGN / MY_CALL is the actual station identity and is the
     // only source for portable/expedition calls. OPERATOR is the list of
