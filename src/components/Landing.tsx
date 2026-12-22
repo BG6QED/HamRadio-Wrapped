@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../hooks/useT';
 import { useAppStore } from '../store/appStore';
-import { distanceParts, formatInt } from '../lib/format';
 import { defaultYearTarget, findDensestWindow } from '../lib/stats';
 import type { CsvTable } from '../lib/csv';
-import { AwardManager } from './AwardManager';
 import { Icon } from './icons';
 import { LogInput } from './LogInput';
 import { NoticeStrip } from './NoticeStrip';
-import { RecordsPanel } from './RecordsPanel';
 
 interface Props {
   onCsv: (table: CsvTable, fileName: string) => void;
@@ -21,7 +18,7 @@ function isoDaysAgo(days: number): string {
 }
 
 export function Landing({ onCsv }: Props) {
-  const { t, lang } = useT();
+  const { t } = useT();
   const data = useAppStore((s) => s.data);
   const years = useAppStore((s) => s.years);
   const allQsos = useAppStore((s) => s.allQsos);
@@ -36,7 +33,6 @@ export function Landing({ onCsv }: Props) {
   const applyCustomWindow = useAppStore((s) => s.applyCustomWindow);
   const displayTz = useAppStore((s) => s.displayTz);
   const localYearBucket = useAppStore((s) => s.localYearBucket);
-  const awardsCount = useAppStore((s) => s.awards.length);
 
   const [startDate, setStartDate] = useState(wrappedWindow?.startDate || `${new Date().getUTCFullYear()}-01-01`);
   const [endDate, setEndDate] = useState(wrappedWindow?.endDate || isoDaysAgo(0));
@@ -89,38 +85,6 @@ export function Landing({ onCsv }: Props) {
     }
   };
 
-  const farPart = data?.farthest ? distanceParts(data.farthest.distanceKm, lang) : null;
-  const tiles: Array<{ key: string; value: string; unit?: string; label: string; color: string }> = data
-    ? [
-        { key: 'qso', value: formatInt(lang, data.totalQso), label: t('landing.statQso'), color: 'blue' },
-        { key: 'active', value: formatInt(lang, data.activeDays), label: t('landing.activeDays'), color: 'green' },
-        { key: 'calls', value: formatInt(lang, data.uniqueCalls), label: t('landing.uniqueCalls'), color: 'violet' },
-        { key: 'dxcc', value: formatInt(lang, data.dxccCount), label: t('landing.dxccRegions'), color: 'orange' },
-        { key: 'grids', value: formatInt(lang, data.workedGridCount), label: t('landing.statGrids'), color: 'sky' },
-        { key: 'contests', value: formatInt(lang, data.contests.length), label: t('landing.statContests'), color: 'teal' },
-        { key: 'bands', value: formatInt(lang, data.bandCount), label: t('landing.statBands'), color: 'amber' },
-        {
-          key: 'farthest',
-          value: farPart ? formatInt(lang, farPart.value) : '—',
-          unit: farPart?.unit,
-          label: t('landing.statFarthest'),
-          color: 'pink',
-        },
-      ]
-    : [];
-
-  const awardsSection = (
-    <section className="awards-block" id="awards-section">
-      <div className="awards-block__head">
-        <h2>{t('landing.awardsTitle')}</h2>
-        <p>{t('landing.awardsLead')}</p>
-      </div>
-      <div className={`card awards-card ${awardsCount === 0 ? 'is-empty' : ''}`}>
-        <AwardManager />
-      </div>
-    </section>
-  );
-
   return (
     <div className="page">
       <header className="topbar">
@@ -170,7 +134,6 @@ export function Landing({ onCsv }: Props) {
                 </p>
               </div>
             </section>
-            {awardsSection}
           </>
         ) : (
           <section className="report">
@@ -293,23 +256,6 @@ export function Landing({ onCsv }: Props) {
               </div>
               <NoticeStrip notices={logNotices} />
             </section>
-
-            <div className="tiles">
-              {tiles.map((tile) => (
-                <div key={tile.key} className={`tile tile--${tile.color}`}>
-                  <span className="tile__dot" aria-hidden="true" />
-                  <span className="tile__label">{tile.label}</span>
-                  <strong className="tile__value">
-                    {tile.value}
-                    {tile.unit ? <span className="tile__unit">{tile.unit}</span> : null}
-                  </strong>
-                </div>
-              ))}
-            </div>
-
-            <RecordsPanel honors={data.honors} />
-
-            {awardsSection}
           </section>
         )}
       </main>

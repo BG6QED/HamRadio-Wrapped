@@ -26,6 +26,7 @@ import { blobToDataUrl, isWeChatBrowser } from '../lib/wechat';
 import { heatLevel, renderHeatmapPng } from '../lib/heatmapPng';
 import { computeHonors, mergeAwardsWithYear } from '../lib/honors';
 import type { NormalizedQSO } from '../types';
+import { AwardManager } from './AwardManager';
 import { Icon } from './icons';
 import { ImageSaveSheet } from './ImageSaveSheet';
 import { Select } from './Select';
@@ -154,9 +155,11 @@ export function InsightsPage() {
     let msk144NoProp = 0;
     const months = new Array<number>(12).fill(0);
     const entities = new Set<string>();
+    const grids = new Set<string>();
     const qsoByDate = new Map<string, NormalizedQSO[]>();
 
     for (const q of filtered) {
+      if (q.gridsquare) grids.add(q.gridsquare);
       const d = qsoCalendarDate(q, tzOpts);
       daily.set(d, (daily.get(d) || 0) + 1);
       const c = calls.get(q.call);
@@ -203,7 +206,7 @@ export function InsightsPage() {
     const propList = [...propCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
     const heatmap = buildHeatmap(daily, `${year}-01-01`, `${year}-12-31`);
 
-    return { daily, calls, bandStats, modeStats, propList, msk144NoProp, months, entities, qsoByDate, busiest, maxDay, friends, heatmap };
+    return { daily, calls, bandStats, modeStats, propList, msk144NoProp, months, entities, grids, qsoByDate, busiest, maxDay, friends, heatmap };
   }, [filtered, year, tzOpts]);
 
   const selected = selectedDate ?? derived.busiest?.date ?? null;
@@ -319,6 +322,7 @@ export function InsightsPage() {
     ['insights-more', 'insights.navMore'],
     ['insights-places', 'insights.navPlaces'],
     ['insights-friends', 'insights.navFriends'],
+    ['insights-keepsakes', 'landing.awardsTitle'],
   ] as const;
   const jumpTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -460,9 +464,9 @@ export function InsightsPage() {
                   ]}
                 />
               </label>
-              <div className="field field--tight insights-tz-field">
+              <div className="insights-tz-field" role="group" aria-label={t('player.timezone')}>
                 <span className="field__label">{t('player.timezone')}</span>
-                <div className="seg-mini" role="group" aria-label={t('player.timezone')}>
+                <div className="seg-mini">
                   <button
                     type="button"
                     className={displayTz === 'utc' ? 'is-active' : ''}
@@ -533,6 +537,10 @@ export function InsightsPage() {
                   <div className="stat-card">
                     <span className="stat-card__value">{formatInt(lang, derived.entities.size)}</span>
                     <span className="stat-card__label">{t('insights.summaryEntities')}</span>
+                  </div>
+                  <div className="stat-card">
+                    <span className="stat-card__value">{formatInt(lang, derived.grids.size)}</span>
+                    <span className="stat-card__label">{t('insights.summaryGrids')}</span>
                   </div>
                 </section>
 
@@ -884,6 +892,14 @@ export function InsightsPage() {
             )}
           </>
         )}
+
+        <section className="panel insights-awards" id="insights-keepsakes">
+          <div className="panel__head panel__head--compact">
+            <h3 className="panel__title panel__title--sm">{t('landing.awardsTitle')}</h3>
+            <span className="panel__note">{t('landing.awardsLead')}</span>
+          </div>
+          <AwardManager />
+        </section>
       </main>
 
       <footer className="insights__foot">

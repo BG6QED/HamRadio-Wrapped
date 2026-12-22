@@ -182,6 +182,7 @@
     "summaryDays": "アクティブ日数",
     "summaryCalls": "異なるコールサイン",
     "summaryEntities": "DXCC / 地域",
+    "summaryGrids": "交信グリッド",
     "heatmapTitle": "交信ヒートマップ",
     "heatmapHint": "1マス1日。色が濃いほど交信が多い日です。",
     "weekdays": "月,火,水,木,金,土,日",

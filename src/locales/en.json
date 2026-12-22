@@ -182,6 +182,7 @@
     "summaryDays": "Active days",
     "summaryCalls": "Unique calls",
     "summaryEntities": "DXCC / regions",
+    "summaryGrids": "Grids worked",
     "heatmapTitle": "Contact heatmap",
     "heatmapHint": "One square, one day. Darker means more contacts.",
     "weekdays": "M,T,W,T,F,S,S",
