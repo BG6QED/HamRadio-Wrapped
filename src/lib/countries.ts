@@ -7,6 +7,7 @@
  * local DXCC reference when available.
  */
 import { dxccEntityByName } from './dxcc';
+import { chinaCallOrigin, localizeChinaProvince, type ChinaProvinceCode } from './china';
 import zhTwNames from '../data/zh-tw-names.json';
 import jaNames from '../data/country-ja.json';
 
@@ -49,6 +50,11 @@ export const COUNTRIES: Record<string, CountryName> = {
   SLOVENIA: C('Slovenia', '斯洛文尼亚'),
   GREECE: C('Greece', '希腊'),
   'BOSNIA-HERZEGOVINA': C('Bosnia-Herzegovina', '波斯尼亚和黑塞哥维那'),
+  'BOSNIA AND HERZEGOVINA': C('Bosnia-Herzegovina', '波斯尼亚和黑塞哥维那'),
+  KOSOVO: C('Kosovo', '科索沃'),
+  'REPUBLIC OF KOSOVO': C('Kosovo', '科索沃'),
+  'ST. HELENA': C('St. Helena', '圣赫勒拿'),
+  'SAINT HELENA': C('St. Helena', '圣赫勒拿'),
   HUNGARY: C('Hungary', '匈牙利'),
   NORWAY: C('Norway', '挪威'),
   SWEDEN: C('Sweden', '瑞典'),
@@ -145,6 +151,8 @@ export const COUNTRIES: Record<string, CountryName> = {
   'DEMOCRATIC PEOPLES REPUBLIC OF KOREA': C('Democratic People\'s Republic of Korea', '朝鲜'),
   'REPUBLIC OF THE PHILIPPINES': C('Philippines', '菲律宾'),
   'FED REP OF GERMANY': C('Federal Republic of Germany', '德国'),
+  'FED. REP. GERMANY': C('Federal Republic of Germany', '德国'),
+  'FED REP GERMANY': C('Federal Republic of Germany', '德国'),
   'CZECHIA': C('Czech Republic', '捷克'),
   'VIETNAM': C('Viet Nam', '越南'),
   'SOUTH KOREA': C('Republic of Korea', '韩国'),
@@ -245,5 +253,33 @@ export function localizeCountry(raw: string | undefined | null, lang: string): s
     return (zhTwNames as Record<string, string>)[resolved.zh] ?? resolved.zh;
   }
   return lang.toLowerCase().startsWith('zh') ? resolved.zh : resolved.en;
+}
+
+function isChinaCountry(raw: string | undefined | null): boolean {
+  const resolved = resolveCountry(raw);
+  return !resolved || resolved.key === 'CHINA' || resolved.zh === '中国';
+}
+
+/** Mainland province for a QSO whose country is China; special regions stay regions. */
+export function chinaProvinceForQso(country: string | undefined | null, call: string | undefined | null): ChinaProvinceCode | undefined {
+  const origin = chinaCallOrigin(call);
+  if (!origin || origin.kind !== 'province') return undefined;
+  return isChinaCountry(country) ? origin.code : undefined;
+}
+
+/**
+ * Best display place for a contact: Chinese mainland callsigns resolve to their
+ * province, while HK/Macao/Taiwan callsigns and all other countries keep their
+ * localized country label.
+ */
+export function localizePlace(country: string | undefined | null, call: string | undefined | null, lang: string): string | undefined {
+  const origin = chinaCallOrigin(call);
+  if (origin && isChinaCountry(country)) {
+    if (origin.kind === 'province') return localizeChinaProvince(origin.code, lang);
+    const regionCountry =
+      origin.region === 'HK' ? 'Hong Kong, China' : origin.region === 'MO' ? 'Macao, China' : 'Taiwan, China';
+    return localizeCountry(regionCountry, lang);
+  }
+  return localizeCountry(country, lang);
 }
 

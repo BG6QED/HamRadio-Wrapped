@@ -3,7 +3,7 @@ import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba, seg } from '.
 import { drawHeroNumber, drawParagraph, drawText, roundRectPath, setFont } from '../draw';
 import { tr } from '../../lib/i18n';
 import { formatDate, formatDistance, formatInt } from '../../lib/format';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 
 /* ------------------------------------------------------------------ */
 /* 05 · New friends                                                    */
@@ -50,7 +50,7 @@ export function drawNewFriendsWide(env: SceneEnv): void {
     ctx.save();
     ctx.globalAlpha *= clamp01(fa);
     drawText(ctx, h.call, fx + 34, fy + 30, { size: 38, family: FONT.mono, weight: 700, color: C.cream });
-    const cn = localizeCountry(h.country, lang);
+    const cn = localizePlace(h.country, h.call, lang);
     if (cn) {
       drawText(ctx, cn, fx + 34, fy + 80, { size: 22, family: FONT.sans, weight: 600, color: C.muted });
     }
@@ -148,7 +148,7 @@ export function drawNewFriendsWide(env: SceneEnv): void {
     ctx.save();
     ctx.globalAlpha *= clamp01(a);
     drawText(ctx, call, x, y, { size: 24, family: FONT.mono, weight: 700, color: C.cream });
-    const cn = pf ? localizeCountry(pf.country, lang) : undefined;
+    const cn = pf ? localizePlace(pf.country, call, lang) : undefined;
     if (cn) {
       drawText(ctx, clipText(ctx, cn, 170), x + 180, y + 8, { size: 16, family: FONT.sans, weight: 500, color: C.muted });
     }

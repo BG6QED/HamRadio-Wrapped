@@ -3,7 +3,7 @@ import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba, seg } from '.
 import { drawHeroNumber, drawText, fitSize } from '../draw';
 import { tr } from '../../lib/i18n';
 import { formatDate, formatInt } from '../../lib/format';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 import { drawDaySpiral } from '../wave';
 
 /* ------------------------------------------------------------------ */
@@ -257,7 +257,7 @@ export function drawReunionWide(env: SceneEnv): void {
       ctx.save();
       ctx.globalAlpha *= clamp01(a);
       drawText(ctx, item.call, px + 46, y, { size: 26, family: FONT.mono, weight: 700, color: C.cream });
-      const cn = localizeCountry(item.country, lang);
+      const cn = localizePlace(item.country, item.call, lang);
       if (cn) {
         drawText(ctx, cn, px + 46, y + 30, { size: 16, family: FONT.sans, weight: 500, color: C.muted });
       }

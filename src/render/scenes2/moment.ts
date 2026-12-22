@@ -55,7 +55,7 @@ export function drawMoment(env: SceneEnv): void {
 
   // Contact spotlight: the station you worked that day sits on a live
   // waveform — the trace of the QSO that lit up the frequency.
-  const country = countryOf(m.country, env);
+  const country = countryOf(m.country, env, m.call);
   const ge = easeOutCubic(seg(p, 0.18, 0.44));
   const contactLabel = tr(lang, 'scenes.moment.contactLabel');
   spacedText(ctx, isZh ? contactLabel : contactLabel.toUpperCase(), M, 916, {

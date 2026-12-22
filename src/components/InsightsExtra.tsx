@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useT } from '../hooks/useT';
-import { localizeCountry } from '../lib/countries';
+import { localizeCountry, localizePlace, chinaProvinceForQso } from '../lib/countries';
+import { localizeChinaProvince, type ChinaProvinceCode } from '../lib/china';
 import { formatDate, formatDistance, formatInt, isoToMs, localHour, qsoTimestamp } from '../lib/format';
 import { bandSortValue } from '../lib/band';
 import { gridToLatLon, haversineKm } from '../lib/geo';
@@ -37,6 +38,8 @@ function longestStreak(counts: Map<string, number>): number {
 }
 
 function entityKey(q: NormalizedQSO): string | undefined {
+  const province = chinaProvinceForQso(q.country, q.call);
+  if (province) return `p${province}`;
   if (q.dxcc) return `d${q.dxcc}`;
   if (q.country) return `c${q.country}`;
   return undefined;
@@ -59,7 +62,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
     const propCounts = new Map<string, number>();
     // Hint only: MSK144 contacts with no PROP_MODE. Never counted as propagation.
     let msk144NoProp = 0;
-    const entities = new Map<string, { country?: string; count: number }>();
+    const entities = new Map<string, { country?: string; province?: ChinaProvinceCode; count: number }>();
     const daily = new Map<string, number>();
     let first: NormalizedQSO | undefined;
     let last: NormalizedQSO | undefined;
@@ -100,7 +103,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
 
       const key = entityKey(q);
       if (key) {
-        const entry = entities.get(key) ?? { country: q.country, count: 0 };
+        const entry = entities.get(key) ?? { country: q.country, province: chinaProvinceForQso(q.country, q.call), count: 0 };
         entry.count++;
         entities.set(key, entry);
       }
@@ -144,7 +147,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key))
       .slice(0, 4);
     const entityList = [...entities.entries()]
-      .map(([key, info]) => ({ key, country: info.country, count: info.count }))
+      .map(([key, info]) => ({ key, country: info.country, province: info.province, count: info.count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 8);
 
@@ -210,7 +213,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
   const records = [
     { key: 'recordBusiest', value: derived.busiest ? formatDate(derived.busiest.date, lang, 'monthDay') : '—', sub: derived.busiest ? t('insights.times', { count: formatInt(lang, derived.busiest.count) }) : '—', top: true },
     { key: 'recordStreak', value: formatInt(lang, derived.streak), sub: t('insights.recordDays', { count: formatInt(lang, derived.streak) }) },
-    { key: 'recordNearest', value: derived.nearest ? formatDistance(derived.nearest.km, lang) : '—', sub: derived.nearest ? `${derived.nearest.q.call} · ${localizeCountry(derived.nearest.q.country, lang) || ''}` : '—' },
+    { key: 'recordNearest', value: derived.nearest ? formatDistance(derived.nearest.km, lang) : '—', sub: derived.nearest ? `${derived.nearest.q.call} · ${localizePlace(derived.nearest.q.country, derived.nearest.q.call, lang) || ''}` : '—' },
     { key: 'recordFirst', value: derived.first ? formatDate(qsoCalendarDate(derived.first, tzOpts), lang, 'monthDay') : '—', sub: derived.first ? `${derived.first.call} · ${derived.first.mode}` : '—' },
     { key: 'recordLast', value: derived.last ? formatDate(qsoCalendarDate(derived.last, tzOpts), lang, 'monthDay') : '—', sub: derived.last ? `${derived.last.call} · ${derived.last.mode}` : '—' },
   ];
@@ -364,7 +367,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                 <h4 className="record-group__title">{t('insights.recordFarthestByBand')}</h4>
                 <div className="record-group__rows">
                   {derived.farthestBands.map(({ key, point }) => {
-                    const country = localizeCountry(point.q.country, lang) || point.q.country || '';
+                    const country = localizePlace(point.q.country, point.q.call, lang) || point.q.country || '';
                     return (
                       <div key={key} className="record-row" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${formatDistance(point.km, lang)}`}>
                         <span className="record-row__tag">{key}</span>
@@ -384,7 +387,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                 <h4 className="record-group__title">{t('insights.recordFarthestByMode')}</h4>
                 <div className="record-group__rows">
                   {derived.farthestModes.map(({ key, point }) => {
-                    const country = localizeCountry(point.q.country, lang) || point.q.country || '';
+                    const country = localizePlace(point.q.country, point.q.call, lang) || point.q.country || '';
                     return (
                       <div key={key} className="record-row" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${formatDistance(point.km, lang)}`}>
                         <span className="record-row__tag">{key}</span>
@@ -412,15 +415,18 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
           </div>
           {derived.entityList.length > 0 ? (
             <div className="bar-list">
-              {derived.entityList.map((e) => (
-                <div key={e.key} className="bar-row bar-row--wide" title={`${localizeCountry(e.country, lang) || e.country || ''} · ${formatInt(lang, e.count)}`}>
-                  <span className="bar-row__name">{localizeCountry(e.country, lang) || t('common.unknownPlace')}</span>
-                  <span className="bar-row__track">
-                    <span className="bar-row__fill bar-row__fill--amber" style={{ width: `${Math.max(4, (e.count / maxEntity) * 100)}%` }} />
-                  </span>
-                  <span className="bar-row__count">{formatInt(lang, e.count)}</span>
-                </div>
-              ))}
+              {derived.entityList.map((e) => {
+                const place = e.province ? localizeChinaProvince(e.province, lang) : localizeCountry(e.country, lang);
+                return (
+                  <div key={e.key} className="bar-row bar-row--wide" title={`${place || e.country || ''} · ${formatInt(lang, e.count)}`}>
+                    <span className="bar-row__name">{place || t('common.unknownPlace')}</span>
+                    <span className="bar-row__track">
+                      <span className="bar-row__fill bar-row__fill--amber" style={{ width: `${Math.max(4, (e.count / maxEntity) * 100)}%` }} />
+                    </span>
+                    <span className="bar-row__count">{formatInt(lang, e.count)}</span>
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <p className="panel__lead">—</p>

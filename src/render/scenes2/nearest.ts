@@ -15,7 +15,7 @@ import {
 } from '../draw';
 import { drawNearestDial } from '../nearestDial';
 import { tr } from '../../lib/i18n';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 import { bearingDeg, compassKey, gridToLatLon } from '../../lib/geo';
 import { distanceParts, formatDate, formatDistance, formatInt } from '../../lib/format';
 
@@ -128,7 +128,7 @@ export function drawNearest(env: SceneEnv): void {
       color: C.cream,
     });
     const sub = [
-      localizeCountry(n.country, lang) || '',
+      localizePlace(n.country, n.call, lang) || '',
       tr(lang, 'scenes.nearest.bandMode', { band: (n.band || '—').toUpperCase(), mode: (n.mode || '—').toUpperCase() }),
       formatDate(n.qsoDate, lang, 'long'),
     ]

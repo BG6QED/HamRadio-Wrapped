@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { localizeCountry } from './countries';
+import { localizePlace } from './countries';
 import type { Lang, WrappedData, WrappedWindow } from '../types';
 
 const numberCache = new Map<string, Intl.NumberFormat>();
@@ -168,7 +168,7 @@ export function buildShareText(data: WrappedData, lang: Lang): string {
   const dxccPart = data.dxccCount > 0 ? tr(lang, 'share.dxccPart', { count: formatInt(lang, data.dxccCount) }) : '';
   let farthest = '';
   if (data.farthest) {
-    const country = localizeCountry(data.farthest.country, lang) || tr(lang, 'common.unknownPlace');
+    const country = localizePlace(data.farthest.country, data.farthest.call, lang) || tr(lang, 'common.unknownPlace');
     farthest = tr(lang, 'share.farthestPart', {
       distance: formatDistance(data.farthest.distanceKm, lang),
       country,

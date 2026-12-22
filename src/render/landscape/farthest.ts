@@ -5,7 +5,7 @@ import { C, FONT, type SceneEnv, WORLD, clamp01, easeOutCubic, hexToRgba, seg } 
 import { drawGlow, drawGlowDot, drawHeroNumber, drawRadioRings, drawText, fillRoundRect, fitSize, setFont } from '../draw';
 import { tr } from '../../lib/i18n';
 import { distanceParts, formatDate, formatDistance, formatInt } from '../../lib/format';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 
 /* ------------------------------------------------------------------ */
 /* 07 · Farthest                                                       */
@@ -41,7 +41,7 @@ export function drawFarthestWide(env: SceneEnv): void {
   ctx.restore();
 
   const bodyY = Math.min(736, titleEnd + 30 + valueSize + 26);
-  const country = localizeCountry(far.country, lang);
+  const country = localizePlace(far.country, far.call, lang);
   const body = country
     ? tr(lang, 'scenes.farthest.body', {
         date: formatDate(far.qsoDate, lang, 'long'),
@@ -211,7 +211,7 @@ export function drawFarthestWide(env: SceneEnv): void {
         color: i === 0 ? theme.accent : C.cream,
         align: 'right',
       });
-      const cn = localizeCountry(b.country, lang);
+      const cn = localizePlace(b.country, b.call, lang);
       drawText(ctx, clipText(ctx, `${b.call}${cn ? ` · ${cn}` : ''} · ${formatDate(b.qsoDate, lang, 'monthDay')}`, bw), bx, y + 68, {
         size: 14,
         family: FONT.sans,

@@ -3,7 +3,7 @@ import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba, seg } from '.
 import { drawHeroNumber, drawParagraph, drawText, setFont } from '../draw';
 import { tr } from '../../lib/i18n';
 import { formatDate, formatInt } from '../../lib/format';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 
 /* ------------------------------------------------------------------ */
 /* 02 · Old friends                                                    */
@@ -54,7 +54,7 @@ export function drawOldFriendsWide(env: SceneEnv): void {
     setFont(ctx, 700, 38, FONT.mono);
     drawText(ctx, call, fx + 34, fy + 30, { size: 38, family: FONT.mono, weight: 700, color: C.cream });
     const callW = ctx.measureText(call).width;
-    const country = localizeCountry(top.country, lang);
+    const country = localizePlace(top.country, call, lang);
     if (country) {
       drawText(ctx, `· ${country}`, fx + 42 + callW, fy + 42, {
         size: 20,
@@ -138,7 +138,7 @@ export function drawOldFriendsWide(env: SceneEnv): void {
       weight: 700,
       color: C.cream,
     });
-    const country = localizeCountry(row.profile.country, lang);
+    const country = localizePlace(row.profile.country, row.call, lang);
     if (country) {
       drawText(ctx, clipText(ctx, country, 190), px + 92, y + 36, {
         size: 17,

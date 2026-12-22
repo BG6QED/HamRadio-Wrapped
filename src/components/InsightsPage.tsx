@@ -16,7 +16,7 @@ import {
   sanitizeFilename,
   slugCall,
 } from '../lib/format';
-import { localizeCountry } from '../lib/countries';
+import { localizePlace } from '../lib/countries';
 import { gridToLatLon } from '../lib/geo';
 import { downloadBlob } from '../lib/download';
 import { blobToDataUrl, isWeChatBrowser } from '../lib/wechat';
@@ -570,7 +570,7 @@ export function InsightsPage() {
                             <p className="day-card__lead">{t('insights.dayPartners')}</p>
                             <ul className="day-list">
                               {selectedQsos.slice(0, MAX_DAY_ITEMS).map((q) => {
-                                const country = localizeCountry(q.country, lang);
+                                const country = localizePlace(q.country, q.call, lang);
                                 const time = q.timeOn && q.timeOn !== '000000' ? `${q.timeOn.slice(0, 2)}:${q.timeOn.slice(2, 4)}` : null;
                                 return (
                                   <li key={q.id} className="day-row">
@@ -706,7 +706,7 @@ export function InsightsPage() {
                   ) : (
                     <div className="friends-grid">
                       {topFriends.map((f, i) => {
-                        const country = localizeCountry(f.country, lang);
+                        const country = localizePlace(f.country, f.call, lang);
                         return (
                           <div key={f.call} className={`friend-chip ${i === 0 ? 'is-top' : ''}`}>
                             <span className="friend-chip__rank">{String(i + 1).padStart(2, '0')}</span>

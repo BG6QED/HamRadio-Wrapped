@@ -3,7 +3,7 @@ import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba, seg } from '.
 import { drawHeroNumber, drawPill, drawText, measureTracked, setFont } from '../draw';
 import { tr } from '../../lib/i18n';
 import { formatDate, formatInt } from '../../lib/format';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 
 /* ------------------------------------------------------------------ */
 /* 13 · Special moment                                                 */
@@ -21,7 +21,7 @@ export function drawMomentWide(env: SceneEnv): void {
   if (!m) return;
   const titleEnd = wideTitle(env, tr(lang, `scenes.moment.${m.kind}.title`), M, 190, 740, { base: isZh ? 60 : 52, max: 68 });
   const dateLong = formatDate(m.date, lang, 'long');
-  const country = localizeCountry(m.country, lang);
+  const country = localizePlace(m.country, m.call, lang);
   const bodyEnd = wideBody(
     env,
     tr(lang, `scenes.moment.${m.kind}.body`, {

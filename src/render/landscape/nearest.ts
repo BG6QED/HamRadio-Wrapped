@@ -3,7 +3,7 @@ import { C, FONT, type SceneEnv, clamp01, easeOutCubic, seg } from '../core';
 import { drawHeroNumber, drawText, fitSize, setFont } from '../draw';
 import { drawNearestDial } from '../nearestDial';
 import { tr } from '../../lib/i18n';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 import { bearingDeg, compassKey, gridToLatLon } from '../../lib/geo';
 import { distanceParts, formatDate, formatDistance, formatInt } from '../../lib/format';
 
@@ -110,7 +110,7 @@ export function drawNearestWide(env: SceneEnv): void {
     weight: 700,
     color: C.cream,
   });
-  const country = localizeCountry(n.country, lang);
+  const country = localizePlace(n.country, n.call, lang);
   if (country) {
     drawText(ctx, country, x0, py + 338, {
       size: isZh ? 26 : 22,

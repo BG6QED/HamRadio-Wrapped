@@ -1,7 +1,7 @@
 import { C, FONT, type SceneEnv, easeOutCubic, seg } from '../core';
 import { spacedText } from '../draw';
 import { tr } from '../../lib/i18n';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 
 export const M = 84;
 export const TAU = Math.PI * 2;
@@ -20,8 +20,8 @@ export function drawEyebrow(env: SceneEnv): void {
   void sceneIdx;
 }
 
-export function countryOf(country: string | undefined, env: SceneEnv): string | undefined {
-  return localizeCountry(country, env.lang);
+export function countryOf(country: string | undefined, env: SceneEnv, call?: string): string | undefined {
+  return localizePlace(country, call, env.lang);
 }
 
 export function countUp(target: number, p: number, start = 0.06, end = 0.32): number {

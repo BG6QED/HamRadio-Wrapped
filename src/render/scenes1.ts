@@ -53,7 +53,7 @@ import {
   hourPeriodKey,
   isoToMs,
 } from '../lib/format';
-import { localizeCountry } from '../lib/countries';
+import { localizePlace } from '../lib/countries';
 import { clamp, geoMidpoint } from '../lib/geo';
 import { drawDaySpiral } from './wave';
 
@@ -74,8 +74,8 @@ function drawEyebrow(env: SceneEnv, override?: string): void {
   if (override) void override;
 }
 
-function countryOf(country: string | undefined, env: SceneEnv): string | undefined {
-  return localizeCountry(country, env.lang);
+function countryOf(country: string | undefined, env: SceneEnv, call?: string): string | undefined {
+  return localizePlace(country, call, env.lang);
 }
 
 function countUp(target: number, p: number, start = 0.06, end = 0.32): number {
@@ -92,7 +92,7 @@ function drawCallLabel(
 ): void {
   const { ctx } = env;
   const { size = 34, align = 'left', subSize = 22, color = C.amber, alpha = 1 } = opts;
-  const sub = countryOf(country, env);
+  const sub = countryOf(country, env, call);
   setFont(ctx, 700, size, FONT.mono);
   const callW = ctx.measureText(call).width;
   let subW = 0;
@@ -494,7 +494,7 @@ export function drawOldFriends(env: SceneEnv): void {
       color: isTop ? C.amber : C.cream,
       alpha: isTop ? 1 : 0.82,
     });
-    const c = countryOf(profile.country, env);
+    const c = countryOf(profile.country, env, profile.call);
     if (c && isTop) {
       drawText(ctx, c, innerL, cy + 22, {
         size: 16,
@@ -779,7 +779,7 @@ export function drawSteadyFriends(env: SceneEnv): void {
     align: 'center',
     alpha: centerIn,
   });
-  drawText(ctx, countryOf(profile.country, env) || '', cx, cy + 16, {
+  drawText(ctx, countryOf(profile.country, env, profile.call) || '', cx, cy + 16, {
     size: 25,
     family: FONT.serif,
     weight: 500,
@@ -1208,8 +1208,8 @@ export function drawNewFriends(env: SceneEnv): void {
         drawGlow(ctx, end[0], end[1], 50 + pulse * 14, C.amber, 0.34);
         drawGlowDot(ctx, end[0], end[1], 8.5, C.amber, 1);
         if (highlight) {
-          const label = countryOf(highlight.country, env)
-            ? `${highlight.call} · ${countryOf(highlight.country, env)}`
+          const label = countryOf(highlight.country, env, highlight.call)
+            ? `${highlight.call} · ${countryOf(highlight.country, env, highlight.call)}`
             : highlight.call;
           const lw = Math.ceil(measureTracked(ctx, label, 20, 1.2, 600, FONT.mono)) + 42;
           const lx = clamp(end[0], mapX0 + lw / 2 + 14, mapX0 + mapW - lw / 2 - 14);
@@ -1243,7 +1243,7 @@ export function drawNewFriends(env: SceneEnv): void {
     }
   } else if (highlight) {
     // No mappable coordinates (e.g. Cabrillo): show a dignified call tag in the map panel.
-    const label = `${highlight.call}${countryOf(highlight.country, env) ? ` · ${countryOf(highlight.country, env)}` : ''}`;
+    const label = `${highlight.call}${countryOf(highlight.country, env, highlight.call) ? ` · ${countryOf(highlight.country, env, highlight.call)}` : ''}`;
     drawPill(ctx, label, W / 2, mapY0 + mapH / 2 - 24, {
       size: 26,
       height: 54,
@@ -1289,7 +1289,7 @@ export function drawNewFriends(env: SceneEnv): void {
   }).y;
 
   if (highlight) {
-    const country = countryOf(highlight.country, env) || tr(lang, 'common.unknownPlace');
+    const country = countryOf(highlight.country, env, highlight.call) || tr(lang, 'common.unknownPlace');
     const line = highlight.distanceKm
       ? tr(lang, 'scenes.newFriends.farthest', {
           country,
@@ -1717,7 +1717,7 @@ export function drawFarthest(env: SceneEnv): void {
         const pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 12);
         drawGlow(ctx, pTo[0], pTo[1], 62 + pulse * 14, C.amber, 0.34 * done);
         drawGlowDot(ctx, pTo[0], pTo[1], 10.5, C.amber, done);
-        const label = `${far.call} · ${countryOf(far.country, env) || tr(lang, 'common.unknownPlace')}`;
+        const label = `${far.call} · ${countryOf(far.country, env, far.call) || tr(lang, 'common.unknownPlace')}`;
         const labelSize = 21;
         const lw = Math.ceil(measureTracked(ctx, label, labelSize, 1.4, 700, FONT.mono)) + 46;
         const lx = clamp(pTo[0], M + lw / 2, W - M - lw / 2);
@@ -1747,7 +1747,7 @@ export function drawFarthest(env: SceneEnv): void {
 
   // Narrative
   const be = easeOutCubic(seg(p, 0.48, 0.64));
-  const country = countryOf(far.country, env);
+  const country = countryOf(far.country, env, far.call);
   const body = country
     ? tr(lang, 'scenes.farthest.body', {
         date: formatDate(far.qsoDate, lang, 'long'),

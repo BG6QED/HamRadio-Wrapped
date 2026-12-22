@@ -1,7 +1,7 @@
 import { type Lang, type RarePropContact, type RarePropKind } from '../../types';
 import { tr } from '../../lib/i18n';
 import { formatDate } from '../../lib/format';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 import { FONT, clamp01, mulberry32 } from '../core';
 import { drawGlow, drawGlowDot, drawText } from '../draw';
 import { drawWavefronts } from '../wave';
@@ -72,7 +72,7 @@ export function rareContactLabel(
   const only = entries[0];
   return tr(lang, 'scenes.rareProp.contact', {
     call: only.call,
-    country: localizeCountry(rare.country, lang) || tr(lang, 'common.unknownPlace'),
+    country: localizePlace(rare.country, only.call, lang) || tr(lang, 'common.unknownPlace'),
     date: formatDate(only.date, lang, singleStyle),
   });
 }

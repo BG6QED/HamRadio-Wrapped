@@ -3,7 +3,7 @@ import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba, seg } from '.
 import { drawHeroNumber, drawParagraph, drawText, setFont } from '../draw';
 import { tr } from '../../lib/i18n';
 import { formatInt, formatMonthShort } from '../../lib/format';
-import { localizeCountry } from '../../lib/countries';
+import { localizePlace } from '../../lib/countries';
 
 /* ------------------------------------------------------------------ */
 /* 03 · Steady friends                                                 */
@@ -81,7 +81,7 @@ export function drawSteadyFriendsWide(env: SceneEnv): void {
   setFont(ctx, 700, 34, FONT.mono);
   drawText(ctx, call, px + 46, py + 38, { size: 34, family: FONT.mono, weight: 700, color: C.cream });
   const callW = ctx.measureText(call).width;
-  const country = localizeCountry(profile.country, lang);
+  const country = localizePlace(profile.country, call, lang);
   if (country) {
     drawText(ctx, `· ${country}`, px + 54 + callW, py + 48, { size: 20, family: FONT.sans, weight: 500, color: C.muted });
   }
@@ -156,7 +156,7 @@ export function drawSteadyFriendsWide(env: SceneEnv): void {
     ctx.save();
     ctx.globalAlpha *= clamp01(a);
     drawText(ctx, c, px + 46, y, { size: 24, family: FONT.mono, weight: 700, color: C.cream });
-    const cn = localizeCountry(pf.country, lang);
+    const cn = localizePlace(pf.country, c, lang);
     if (cn) {
       drawText(ctx, clipText(ctx, cn, 170), px + 46, y + 30, { size: 15, family: FONT.sans, weight: 500, color: C.muted });
     }
