@@ -210,6 +210,11 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
   const maxEntity = Math.max(1, ...derived.entityList.map((e) => e.count));
   const weekdayLabels = t('insights.weekdays').split(',');
 
+  const qsoDateTime = (q: NormalizedQSO): string => {
+    const time = (q.timeOn || '000000').padStart(6, '0');
+    return `${formatDate(q.qsoDate, lang, 'compact')} ${time.slice(0, 2)}:${time.slice(2, 4)} UTC`;
+  };
+
   const records = [
     { key: 'recordBusiest', value: derived.busiest ? formatDate(derived.busiest.date, lang, 'monthDay') : '—', sub: derived.busiest ? t('insights.times', { count: formatInt(lang, derived.busiest.count) }) : '—', top: true },
     { key: 'recordStreak', value: formatInt(lang, derived.streak), sub: t('insights.recordDays', { count: formatInt(lang, derived.streak) }) },
@@ -368,12 +373,16 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                 <div className="record-group__rows">
                   {derived.farthestBands.map(({ key, point }) => {
                     const country = localizePlace(point.q.country, point.q.call, lang) || point.q.country || '';
+                    const meta = `${point.q.mode && point.q.mode !== 'UNKNOWN' ? point.q.mode : '—'} · ${qsoDateTime(point.q)}`;
                     return (
-                      <div key={key} className="record-row" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${formatDistance(point.km, lang)}`}>
+                      <div key={key} className="record-row" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${meta} · ${formatDistance(point.km, lang)}`}>
                         <span className="record-row__tag">{key}</span>
                         <span className="record-row__who">
-                          <strong>{point.q.call}</strong>
-                          {country ? ` · ${country}` : ''}
+                          <span className="record-row__call">
+                            <strong>{point.q.call}</strong>
+                            {country ? ` · ${country}` : ''}
+                          </span>
+                          <span className="record-row__meta">{meta}</span>
                         </span>
                         <strong className="record-row__value">{formatDistance(point.km, lang)}</strong>
                       </div>
@@ -388,12 +397,16 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                 <div className="record-group__rows">
                   {derived.farthestModes.map(({ key, point }) => {
                     const country = localizePlace(point.q.country, point.q.call, lang) || point.q.country || '';
+                    const meta = `${point.q.band || '—'} · ${qsoDateTime(point.q)}`;
                     return (
-                      <div key={key} className="record-row" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${formatDistance(point.km, lang)}`}>
+                      <div key={key} className="record-row" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${meta} · ${formatDistance(point.km, lang)}`}>
                         <span className="record-row__tag">{key}</span>
                         <span className="record-row__who">
-                          <strong>{point.q.call}</strong>
-                          {country ? ` · ${country}` : ''}
+                          <span className="record-row__call">
+                            <strong>{point.q.call}</strong>
+                            {country ? ` · ${country}` : ''}
+                          </span>
+                          <span className="record-row__meta">{meta}</span>
                         </span>
                         <strong className="record-row__value">{formatDistance(point.km, lang)}</strong>
                       </div>
