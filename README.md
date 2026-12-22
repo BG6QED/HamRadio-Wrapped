@@ -2,108 +2,206 @@
 
 # Ham Radio Wrapped · 电波年鉴
 
-**把一年的业余无线电通联日志，变成一本可以滚动观看、导出视频与图片的年度回顾。**
+把一年的业余无线电通联日志，做成可以滚动观看、导出视频和图片的年度回顾。
 
-纯前端、本地处理：解析、统计、Canvas 渲染与导出全部在浏览器内完成，日志不上传。
-
-[在线体验](https://wrapped.ham.moe) · [功能](#功能) · [快速开始](#快速开始) · [LoTW 代理](#lotw-代理) · [隐私](#隐私与网络) · [许可](#许可)
+[在线体验](https://wrapped.ham.moe) · [简体中文](#简体中文) · [English](#english)
 
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue.svg)](LICENSE)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](package.json)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](package.json)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](package.json)
-[![Node](https://img.shields.io/badge/Node-20%2B-339933?logo=nodedotjs&logoColor=white)](package.json)
 
 </div>
 
-## 示例
+![示例短片封面](docs/poster.jpg)
 
-[![示例短片封面：EME 地月通联分镜](docs/poster.jpg)](docs/demo.mp4)
-
-[观看示例视频（61 秒，1280×720，横屏导出）](docs/demo.mp4)
+[观看示例视频](docs/demo.mp4)
 
 | 横屏开场 | 横屏总结 |
 | --- | --- |
 | ![横屏开场](docs/landscape-opening.jpg) | ![横屏总结](docs/landscape-summary.jpg) |
 
 <p align="center">
-  <img src="docs/portrait-summary.jpg" alt="竖屏总结卡" width="300">
+  <img src="docs/portrait-summary.jpg" alt="竖屏总结卡" width="280">
 </p>
 
-Wrapped 分镜与导出卡片采用流动的淡紫、蜜桃与暖白渐变底，搭配蓝紫粉渐变大字、白色信息卡和等宽小字标签。竖屏 1080×1920、横屏 1920×1080 各自独立排版，横屏不是把竖屏画面缩小居中。
+---
 
-## 功能
+## 简体中文
 
-- **日志输入**：一次导入多份 ADIF / ADX / Cabrillo / CSV / TSV 并自动去重；支持 Wavelog v1 / v2 只读拉取和 LoTW 账号拉取。
-- **LoTW 拉取**：起始日期按年度规则预填，可清空拉取全部或仅拉已确认 QSL；校验 `<EOH>`、`APP_LOTW_EOF`、`APP_LOTW_NUMREC` 与实收条数，截断或登录页错误会直接提示，不会导入半份日志。密码仅存在于页面内存，经无状态代理转发给 ARRL。
-- **年度统计**：QSO、活跃日、不同呼号、DXCC、通联网格、竞赛、卫星、CQ / ITU 分区等；支持确认率、DXCC Band-Points、WAS、VUCC、IOTA、POTA 等进度，仅展示日志中具备对应字段的项目。
-- **动态分镜**：最多 30 种竖屏 / 横屏场景按数据启用，包括老友、四季朋友、久别重逢、第一次听见、守候时段、最远 / 最近通联、年度通联地图（点亮国家并从家用网格画弧线）、波段 × 模式「电波口味」、年度纪录簿、第一声与最后一声、多年对比、在路上 / POTA、传播方式全家福、4 种稀有传播（EME / 流星余迹 / 飞机散射 / 极光，各有独立插画与电波路径动画）、卫星、竞赛、确认与奖项、稀有前缀、年度热力图、坚持条形图、特殊时刻、收获照片与总结卡；缺少数据的整幕省略，全年少于 20 条时切换为「少而珍贵」叙事。
-- **独立排版**：竖屏 1080×1920、横屏 1920×1080 各自构图；网页滚动逐幕推进并原地转场，没有自动播放。
-- **导出与分享**：WebCodecs 逐帧导出 MP4（不支持时回退 MediaRecorder）；可导出当前卡片 PNG、全部卡片 ZIP、总结卡 PNG，并可勾选「导出不带二维码」。总结卡带指向 `wrapped.ham.moe` 的二维码，卡片底部统一标注站点域名；手机长按卡片可保存或调用系统分享。
-- **数据分析页**：热力图、按日详情与波段 / 模式 / 年份筛选之外，还包含波段 × 模式矩阵、传播方式、守候时段、星期分布、年度纪录（最忙日 / 最长连续 / 最远 / 最近 / 首末通联）、常去 DXCC 地区、便携与公园激活、历年 QSO 与累计 DXCC 趋势。
-- **多语言**：简体中文、繁体中文、英语、日语；界面、分镜文案、国家名与分享文本随语言切换。
-- **性能**：日志解析与统计在 Web Worker 中完成，主线程只负责渲染与交互；万条以上日志也不会卡住页面。
+### 简介
 
-## 快速开始
+Ham Radio Wrapped 是一个纯前端应用：导入业余无线电日志后，解析、统计、分镜绘制和导出都在浏览器中完成，不需要自建数据库或服务端。它把一年的通联整理成竖屏与横屏两套独立排版的动态年鉴，并提供一页较完整的数据分析面板。
 
-需要 Node.js 20+ 与 npm。
+### 主要功能
+
+- **日志导入**：支持 ADIF、ADX、Cabrillo 以及 CSV / TSV（CSV 可手动映射字段），可一次导入多份文件并自动去重。也可以从 Wavelog（v1 / v2）或 LoTW 直接拉取。
+- **年度短片**：竖屏 1080×1920、横屏 1920×1080 分别构图，滚动逐幕推进。内容覆盖台站、首末通联、最远 / 最近通联、世界地图、老友与新友、久别重逢、守候时段、年度热力图、波段与模式偏好、传播方式、EME / 流星余迹 / 飞机散射 / 极光、卫星、竞赛、POTA 与户外通联、奖项与确认、稀有前缀、年度纪录、历年趋势、特殊时刻和总结卡等。没有对应数据的场景会自动省略。
+- **导出与分享**：支持导出 MP4 视频（WebCodecs 逐帧编码，不支持时回退到 MediaRecorder）、当前卡片 PNG、全套卡片 ZIP 和总结卡 PNG；总结卡二维码可关闭。手机端可长按保存卡片或调用系统分享，也支持跳转 HamMoe 编辑分享文案。
+- **数据分析页**：可按年份、波段、模式筛选，并在 UTC 与本地时间之间切换。包含年度热力图与单日通联、确认率与奖项进度、波段 × 模式矩阵、传播方式、守候时段、星期分布、按月节奏、最远通联（按波段和常用模式拆分，附模式与时间）、竞赛、卫星、稀有前缀、稀有传播、DXCC 地区、中国呼号省份、户外通联与公园、历年趋势、日志健康度等模块。
+- **奖项口径**：DXCC、WAS、VUCC、IOTA、POTA 等按生涯全部日志计算进度，年度数量单独作为统计展示；ARRL 奖项只计入 LoTW 与纸质 QSL 确认。结果仅供参考，最终以 ARRL 审核为准。
+- **多语言**：简体中文、繁体中文、英语、日语。
+
+### 快速开始
+
+需要 Node.js 20.19+（或 22.12+）和 npm。
 
 ```bash
 npm install
-npm run dev        # http://127.0.0.1:5173
+npm run dev        # 默认 http://127.0.0.1:5173
 npm run build      # 类型检查并构建到 dist/
-npm run preview    # 本地预览构建产物
+npm run preview    # 本地预览构建结果
 npm run typecheck
 ```
 
-应用不内置演示数据，把日志拖进首页即可；在线版地址为 <https://wrapped.ham.moe>。
+项目不内置示例日志，打开首页后拖入或选择日志文件即可。
 
-## LoTW 代理
+### 日志来源
 
-ARRL 的 LoTW 报告接口不支持浏览器跨域，拉取需经代理。仓库自带无状态 Cloudflare Worker（`worker/`），不存储凭据、不记录请求日志；只接受白名单 `Origin` 的 POST，请求体上限 8 KB，并按客户端 IP 做内存限流（默认 10 分钟 30 次，可用 `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SEC` 调整）：
+**本地文件**
+
+ADIF、ADX、Cabrillo、CSV 与 TSV 都在浏览器内解析。Cabrillo 不是自描述格式，未知竞赛会按通用规则解析并给出提示。
+
+**Wavelog**
+
+在导入页填入 Wavelog 地址、API Key 与台站即可只读拉取。v1 可选择多个台站；v2 的可见范围由 Token 权限决定。分页会按版本规则完整取回，不受单页 1000 条限制。
+
+**LoTW**
+
+ARRL 的 LoTW 报告接口没有为浏览器开放 CORS，因此网页不能直接请求。项目附带一个无状态的 Cloudflare Worker 代理（`worker/`），由它把请求转发给 ARRL 并流式返回 ADIF。密码会经过该代理，请自行权衡是否信任；如果不希望使用代理，可以在 LoTW 官网导出 ADIF 后上传，统计结果一致。
+
+默认线上代理为 `https://lotw-proxy.ham.moe`。部署自己的代理：
 
 ```bash
-# 本地调试：启动后 Vite 会把 /lotw 转发到 127.0.0.1:8787
+# 本地开发：Vite 会把 /lotw 转发到 127.0.0.1:8787
 npx wrangler dev --config worker/wrangler.toml
 
-# 部署自己的代理
+# 部署
 npx wrangler deploy --config worker/wrangler.toml
-VITE_LOTW_PROXY=https://<YOUR_WORKER> npm run build
+VITE_LOTW_PROXY=https://your-worker.example.com npm run build
 ```
 
-部署前把站点来源加入 `worker/wrangler.toml` 的 `ALLOWED_ORIGINS`（协议 + 域名，不含路径）。线上默认代理为 `https://lotw-proxy.ham.moe`；不配置代理时，仍可通过上传 LoTW 导出的 ADIF 文件完成统计。
+记得在 `worker/wrangler.toml` 的 `ALLOWED_ORIGINS` 中加入你的站点来源。Worker 不保存数据，也不记录请求日志；请求体限制为 8 KB，并按 IP 做基础限流（默认 10 分钟 30 次）。站点本身也可以作为静态资源部署到 Cloudflare（见 `wrangler.site.toml`）或其他静态托管。
 
-## 隐私与网络
+### 隐私与本地存储
 
-- 日志与「收获」照片只在浏览器内存中解析、缩放和渲染，不上传、不写入本地缓存，刷新页面即清空。
-- Wavelog API Key / Token 与所选台站保存在 `sessionStorage`；LoTW 密码只在页面内存中，`sessionStorage` 仅保存账号、起始日期等非敏感表单值；语言偏好保存在 `localStorage`。
-- 除主动发起的 Wavelog / LoTW 拉取与 HamMoe 分享跳转外，运行时不发起其他网络请求；字体、地图、DXCC、卫星与稀有前缀数据全部本地打包。
-- 仓库不包含任何 API Key、密码、Token 或个人日志。
+- 日志解析、统计、渲染和导出都在浏览器内完成，不会发送到站点服务器。
+- 导入后的日志会话与奖状图片保存在本机浏览器的 IndexedDB 中，刷新或误关页面后可以恢复；清除该站点的浏览器数据即可删除。
+- Wavelog 的 API Key、地址与台站配置保存在 `sessionStorage`，关闭标签页即失效；LoTW 密码只保存在页面内存中，`sessionStorage` 只记录账号、起始日期、是否仅已确认和代理地址；语言偏好保存在 `localStorage`。
+- 运行时只会在主动拉取 Wavelog / LoTW 或打开 HamMoe 分享页时产生网络请求。字体、地图、DXCC、卫星与稀有前缀等数据都随应用一起打包。
 
-## 已知边界
+### 技术栈与目录
 
-- Cabrillo 并非自描述格式，未知竞赛按通用规则解析并给出提示。
-- LoTW 拉取依赖可用代理与 ARRL 接口；代理不可用时改为上传 LoTW 导出的 ADIF，统计结果一致。
-- WebCodecs 视频导出需要较新的 Chrome / Edge；其他浏览器回退 `MediaRecorder` 或提示不支持。
-- Wavelog v2 的可访问台站范围由 Token 权限决定，逐站多选适用于 v1。
-
-## 技术栈与结构
-
-React 19 + TypeScript 5 + Vite 7 + Zustand + i18next；Canvas 2D 绘制全部分镜与横屏版式，使用本地字体 Inter / Noto Sans SC / JetBrains Mono。`d3-geo` + `world-atlas` 绘制正射投影地球与大圆航线；日志解析与统计放进 Web Worker，失败时自动回退主线程。`adif-parser-ts`、`maidenhead`、`jszip`、`qrcode`、`mp4-muxer` 分别负责解析、网格换算、ZIP、二维码与 MP4 封装。
+React 19、TypeScript 5、Vite 7、Zustand、i18next；Canvas 2D 负责网页分镜、卡片与海报绘制；Web Worker 负责日志解析和统计；`d3-geo`、`topojson-client` 与 `world-atlas` 绘制地球与大圆航线；`adif-parser-ts`、`maidenhead`、`jszip`、`qrcode`、`mp4-muxer` 分别用于 ADIF 解析、网格换算、打包、二维码和 MP4 封装。字体为本地打包的 Inter、Noto Sans SC 与 JetBrains Mono。
 
 ```text
-src/components/  页面与交互组件
-src/lib/         解析、统计、Wavelog / LoTW、导出、分享
-src/render/      Canvas 分镜、横屏版式、稀有传播插画、统一渲染管线
-src/data/        本地 DXCC、卫星与稀有前缀数据
-worker/          Cloudflare Worker LoTW 代理
-docs/            README 示例图片与视频
+src/components/   页面与交互组件
+src/lib/          日志解析、统计、奖项、Wavelog / LoTW、导出与分享
+src/render/       Canvas 分镜、横屏版式、地图、稀有传播插画与渲染管线
+src/data/         本地 DXCC、国家译名、卫星与稀有前缀数据
+src/locales/      简体中文、繁体中文、英文、日文文案
+worker/           Cloudflare Worker 版 LoTW 代理
+docs/             README 示例视频与图片
 ```
 
-## 许可
+### 已知边界
 
-本项目代码以 [GNU AGPL v3.0 或更高版本](LICENSE) 开源，© 2026 BG6QED。
+- LoTW 拉取依赖代理和 ARRL 接口可用，代理受限时请改用官方 ADIF 上传。
+- 视频导出依赖浏览器支持：新版 Chrome / Edge 使用 WebCodecs 输出 MP4，其他环境会自动回退。
+- 传播方式以日志中的 `PROP_MODE` 字段为准；未填写传播方式的 MSK144 通联只做提示，不自动推断为流星散射。
+- 奖项进度为按 ARRL 规则做的本地估算，不替代 ARRL 官方审核结果。
 
-- 分发修改版本，或将其（含修改版）作为网络服务提供给他人时，必须按同一许可公开完整对应源码并保留版权声明。
-- 界面、插画、分镜与文案为本项目原创设计，请勿直接搬运或冒充原创；引用请注明来源与许可。
-- `src/data/dxcc.json` 的 DXCC 数据整理自 [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)（Apache-2.0）；第三方依赖与字体遵循各自许可。
+### 许可
+
+本项目代码采用 [GNU AGPL v3.0 或更高版本](LICENSE)，© 2026 BG6QED。分发修改版本，或以网络服务形式提供修改版本时，需按同一协议公开对应源码并保留版权声明。界面、插画、分镜与文案请勿直接搬运或冒充原创。
+
+`src/data/dxcc.json` 的 DXCC 数据整理自 [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)（Apache-2.0）；其他依赖与字体遵循各自许可。
+
+---
+
+## English
+
+### Overview
+
+Ham Radio Wrapped turns a year of amateur radio contacts into a scroll-driven yearbook with separate vertical and landscape layouts, video and image exports, and a detailed statistics page. Everything runs in the browser: there is no application server or database to deploy.
+
+### Features
+
+- **Log input**: ADIF, ADX, Cabrillo, and CSV / TSV (with column mapping). Import several files at once with automatic de-duplication, or fetch directly from Wavelog (v1 / v2) or LoTW.
+- **Yearbook film**: Vertical 1080×1920 and landscape 1920×1080 layouts are composed independently and advance scene by scene as you scroll. Scenes cover your station, first and last contacts, farthest and nearest QSOs, world map, old/new friends and reunions, operating hours, yearly heatmap, band and mode preferences, propagation modes, EME / meteor scatter / aircraft scatter / aurora, satellites, contests, POTA and portable activity, awards and confirmations, rare prefixes, yearly records, multi-year trend, special moments, and a summary card. Scenes without matching data are skipped automatically.
+- **Export and sharing**: Export an MP4 video (WebCodecs frame-by-frame encoding with a MediaRecorder fallback), the current card as PNG, all cards as a ZIP, or the summary card as PNG; the QR code on the summary card is optional. On mobile you can long-press cards to save them or use the system share sheet, and open HamMoe with pre-filled share text.
+- **Statistics page**: Filter by year, band, or mode and switch between UTC and local time. Includes the yearly heatmap and daily contact list, confirmation rates and award progress, a band × mode matrix, propagation modes, hours of day, weekdays, monthly rhythm, farthest contacts by band and common mode (with mode and timestamp), contests, satellites, rare prefixes, rare propagation, DXCC entities, Chinese callsign provinces, portable / park activity, multi-year trend, and a log health summary.
+- **Award rules**: DXCC, WAS, VUCC, IOTA, and POTA progress is calculated from the full lifetime log, while yearly totals are shown separately. ARRL awards count only LoTW and paper QSL confirmations. Results are for reference and subject to ARRL review.
+- **Languages**: Simplified Chinese, Traditional Chinese, English, and Japanese.
+
+### Quick start
+
+Requires Node.js 20.19+ (or 22.12+) and npm.
+
+```bash
+npm install
+npm run dev        # default http://127.0.0.1:5173
+npm run build      # typecheck and build to dist/
+npm run preview    # preview the production build locally
+npm run typecheck
+```
+
+No demo log is bundled; open the home page and drop in a log file to begin.
+
+### Log sources
+
+**Local files**
+
+ADIF, ADX, Cabrillo, CSV, and TSV files are parsed in the browser. Cabrillo is not self-describing, so unknown contests use a generic parser and show a notice.
+
+**Wavelog**
+
+Enter the Wavelog URL, API key, and station to fetch read-only data. Version 1 allows selecting multiple stations; version 2 access depends on token permissions. Pagination follows each version's rules so large logs are fetched in full rather than stopping at 1,000 rows.
+
+**LoTW**
+
+The ARRL LoTW report endpoint does not send CORS headers, so a web page cannot call it directly. The repository includes a stateless Cloudflare Worker relay (`worker/`) that forwards the request to ARRL and streams back the ADIF response. Credentials pass through that relay; if you prefer not to use a proxy, download ADIF from the LoTW website and upload it instead — the statistics are identical.
+
+The hosted build uses `https://lotw-proxy.ham.moe`. To run your own relay:
+
+```bash
+# Local development: Vite proxies /lotw to 127.0.0.1:8787
+npx wrangler dev --config worker/wrangler.toml
+
+# Deploy
+npx wrangler deploy --config worker/wrangler.toml
+VITE_LOTW_PROXY=https://your-worker.example.com npm run build
+```
+
+Add your site origin to `ALLOWED_ORIGINS` in `worker/wrangler.toml`. The Worker stores nothing and keeps request logging disabled; request bodies are capped at 8 KB with basic per-IP rate limiting (30 requests per 10 minutes by default). The site can be hosted as static assets on Cloudflare (see `wrangler.site.toml`) or any other static host.
+
+### Privacy and local storage
+
+- Log parsing, statistics, rendering, and export all happen in the browser; logs are never sent to the site server.
+- Imported sessions and award images are saved to IndexedDB on your device so a refresh or accidental close does not lose work. Clearing site data removes them.
+- Wavelog URL, API key, and station settings are kept in `sessionStorage` and disappear when the tab closes. The LoTW password stays in page memory only; `sessionStorage` stores just the login, start date, confirmed-only flag, and optional proxy URL. Language preference is stored in `localStorage`.
+- Network requests only happen when you fetch from Wavelog or LoTW or open the HamMoe composer. Fonts, maps, DXCC data, satellites, and rare-prefix tables are bundled with the app.
+
+### Stack and layout
+
+React 19, TypeScript 5, Vite 7, Zustand, and i18next. Canvas 2D draws the film scenes, cards, and posters. A Web Worker parses and aggregates logs. `d3-geo`, `topojson-client`, and `world-atlas` render the globe and great-circle paths; `adif-parser-ts`, `maidenhead`, `jszip`, `qrcode`, and `mp4-muxer` handle ADIF parsing, grid conversion, archives, QR codes, and MP4 muxing. Inter, Noto Sans SC, and JetBrains Mono are bundled locally.
+
+```text
+src/components/   pages and interactive components
+src/lib/          parsing, statistics, awards, Wavelog / LoTW, export, sharing
+src/render/       Canvas scenes, landscape layouts, maps, rare-propagation art, pipeline
+src/data/         bundled DXCC, localized country names, satellites, rare prefixes
+src/locales/      Simplified Chinese, Traditional Chinese, English, Japanese
+worker/           Cloudflare Worker LoTW relay
+docs/             sample video and images for this README
+```
+
+### Known limits
+
+- LoTW fetching depends on the relay and ARRL availability; if the relay is unavailable, upload an official ADIF export instead.
+- Video export depends on browser support: recent Chrome / Edge use WebCodecs for MP4; other environments fall back automatically.
+- Propagation modes use the log's `PROP_MODE` field. MSK144 contacts without `PROP_MODE` are only flagged as a hint and are not assumed to be meteor scatter.
+- Award progress is a local estimate based on ARRL rules and does not replace official ARRL review.
+
+### License
+
+The source code is licensed under [GNU AGPL v3.0 or later](LICENSE), © 2026 BG6QED. If you distribute a modified version or make it available as a network service, you must publish the corresponding source under the same license and keep the copyright notice. Please do not copy the interface, illustrations, scenes, or copy as original work.
+
+DXCC data in `src/data/dxcc.json` is derived from [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json) (Apache-2.0). Other dependencies and fonts follow their own licenses.
