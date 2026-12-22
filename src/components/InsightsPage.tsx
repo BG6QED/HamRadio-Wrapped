@@ -538,42 +538,6 @@ export function InsightsPage() {
                   </div>
                 </section>
 
-                <section className="panel log-health" aria-label={t('insights.healthTitle')}>
-                  <div className="log-health__summary">
-                    <div className="section-label">{t('insights.healthTitle')}</div>
-                    <div className="log-health__score-row">
-                      <strong>{t('insights.healthScore', { score: health.score })}</strong>
-                      <span className={`log-health__badge is-${healthTone}`}>{healthStatus}</span>
-                    </div>
-                    <span className="panel__note">{t('insights.healthCount', { count: formatInt(lang, health.total) })}</span>
-                  </div>
-                  <div className="log-health__fields">
-                    {(
-                      [
-                        ['insights.healthGrid', health.grid],
-                        ['insights.healthCountry', health.country],
-                        ['insights.healthMode', health.mode],
-                        ['insights.healthTime', health.time],
-                      ] as const
-                    ).map(([key, pct]) => (
-                      <div key={key} className="log-health__field">
-                        <span>{t(key)}</span>
-                        <strong>{pct}%</strong>
-                        <i>
-                          <b style={{ width: `${pct}%` }} />
-                        </i>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="log-health__notes">
-                    {healthNotes.map((note) => (
-                      <span key={note.key} className={note.warn ? 'is-warn' : ''}>
-                        {note.text}
-                      </span>
-                    ))}
-                  </div>
-                </section>
-
                 {/* ---------- Confirmations & awards ---------- */}
                 <RecordsPanel honors={filteredHonors} />
 
@@ -879,6 +843,43 @@ export function InsightsPage() {
                       })}
                     </div>
                   )}
+                </section>
+
+                {/* ---------- Log health ---------- */}
+                <section className="panel log-health" aria-label={t('insights.healthTitle')}>
+                  <div className="log-health__summary">
+                    <div className="section-label">{t('insights.healthTitle')}</div>
+                    <div className="log-health__score-row">
+                      <strong>{t('insights.healthScore', { score: health.score })}</strong>
+                      <span className={`log-health__badge is-${healthTone}`}>{healthStatus}</span>
+                    </div>
+                    <span className="panel__note">{t('insights.healthCount', { count: formatInt(lang, health.total) })}</span>
+                  </div>
+                  <div className="log-health__fields">
+                    {(
+                      [
+                        ['insights.healthGrid', health.grid],
+                        ['insights.healthCountry', health.country],
+                        ['insights.healthMode', health.mode],
+                        ['insights.healthTime', health.time],
+                      ] as const
+                    ).map(([key, pct]) => (
+                      <div key={key} className="log-health__field">
+                        <span>{t(key)}</span>
+                        <strong>{pct}%</strong>
+                        <i>
+                          <b style={{ width: `${pct}%` }} />
+                        </i>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="log-health__notes">
+                    {healthNotes.map((note) => (
+                      <span key={note.key} className={note.warn ? 'is-warn' : ''}>
+                        {note.text}
+                      </span>
+                    ))}
+                  </div>
                 </section>
               </>
             )}
