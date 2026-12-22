@@ -226,6 +226,8 @@
     "recordBusiest": "Busiest day",
     "recordStreak": "Longest streak",
     "recordFarthest": "Farthest contact",
+    "recordFarthestByBand": "Farthest contact · by band",
+    "recordFarthestByMode": "Farthest contact · by mode",
     "recordNearest": "Nearest contact",
     "recordFirst": "First contact",
     "recordLast": "Last contact",

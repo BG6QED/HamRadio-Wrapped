@@ -226,6 +226,8 @@
     "recordBusiest": "いちばん忙しい日",
     "recordStreak": "最長連続",
     "recordFarthest": "最遠交信",
+    "recordFarthestByBand": "最遠交信 · バンド別",
+    "recordFarthestByMode": "最遠交信 · よく使うモード別",
     "recordNearest": "最近交信",
     "recordFirst": "最初の交信",
     "recordLast": "最後の交信",

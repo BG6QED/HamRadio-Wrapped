@@ -226,6 +226,8 @@
     "recordBusiest": "最忙的一天",
     "recordStreak": "最长连续",
     "recordFarthest": "最远通联",
+    "recordFarthestByBand": "最远通联 · 各波段",
+    "recordFarthestByMode": "最远通联 · 常用模式",
     "recordNearest": "最近通联",
     "recordFirst": "第一声",
     "recordLast": "最后一声",

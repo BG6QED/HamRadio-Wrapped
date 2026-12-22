@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useT } from '../hooks/useT';
 import { localizeCountry } from '../lib/countries';
 import { formatDate, formatDistance, formatInt, isoToMs, localHour, qsoTimestamp } from '../lib/format';
+import { bandSortValue } from '../lib/band';
 import { gridToLatLon, haversineKm } from '../lib/geo';
 import { qsoCalendarDate, type WrappedComputeOptions } from '../lib/stats';
 import { parsePropModes, propModeLabel } from '../lib/propModes';
@@ -64,6 +65,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
     let last: NormalizedQSO | undefined;
     let farthest: ContactPoint | undefined;
     let nearest: ContactPoint | undefined;
+    const farthestByBand = new Map<string, ContactPoint>();
+    const farthestByMode = new Map<string, ContactPoint>();
 
     for (const q of qsos) {
       const date = qsoCalendarDate(q, tzOpts);
@@ -111,6 +114,14 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
         const km = haversineKm(my, dx);
         if (!farthest || km > farthest.km) farthest = { q, km };
         if (!nearest || km < nearest.km) nearest = { q, km };
+        if (band !== '—') {
+          const prev = farthestByBand.get(band);
+          if (!prev || km > prev.km) farthestByBand.set(band, { q, km });
+        }
+        if (mode !== '—') {
+          const prev = farthestByMode.get(mode);
+          if (!prev || km > prev.km) farthestByMode.set(mode, { q, km });
+        }
       }
     }
 
@@ -125,6 +136,13 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
     const maxCell = Math.max(1, ...matrix.flat());
 
     const propList = [...propCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const farthestBands = [...farthestByBand.entries()]
+      .map(([key, point]) => ({ key, point }))
+      .sort((a, b) => bandSortValue(b.key) - bandSortValue(a.key));
+    const farthestModes = [...farthestByMode.entries()]
+      .map(([key, point]) => ({ key, point, count: modes.get(key) || 0 }))
+      .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key))
+      .slice(0, 4);
     const entityList = [...entities.entries()]
       .map(([key, info]) => ({ key, country: info.country, count: info.count }))
       .sort((a, b) => b.count - a.count)
@@ -145,6 +163,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       first,
       last,
       farthest,
+      farthestBands,
+      farthestModes,
       nearest,
       activeDays: daily.size,
     };
@@ -190,7 +210,6 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
   const records = [
     { key: 'recordBusiest', value: derived.busiest ? formatDate(derived.busiest.date, lang, 'monthDay') : '—', sub: derived.busiest ? t('insights.times', { count: formatInt(lang, derived.busiest.count) }) : '—', top: true },
     { key: 'recordStreak', value: formatInt(lang, derived.streak), sub: t('insights.recordDays', { count: formatInt(lang, derived.streak) }) },
-    { key: 'recordFarthest', value: derived.farthest ? formatDistance(derived.farthest.km, lang) : '—', sub: derived.farthest ? `${derived.farthest.q.call} · ${localizeCountry(derived.farthest.q.country, lang) || ''}` : '—' },
     { key: 'recordNearest', value: derived.nearest ? formatDistance(derived.nearest.km, lang) : '—', sub: derived.nearest ? `${derived.nearest.q.call} · ${localizeCountry(derived.nearest.q.country, lang) || ''}` : '—' },
     { key: 'recordFirst', value: derived.first ? formatDate(qsoCalendarDate(derived.first, tzOpts), lang, 'monthDay') : '—', sub: derived.first ? `${derived.first.call} · ${derived.first.mode}` : '—' },
     { key: 'recordLast', value: derived.last ? formatDate(qsoCalendarDate(derived.last, tzOpts), lang, 'monthDay') : '—', sub: derived.last ? `${derived.last.call} · ${derived.last.mode}` : '—' },
@@ -338,6 +357,50 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
             </div>
           ))}
         </div>
+        {(derived.farthestBands.length > 0 || derived.farthestModes.length > 0) && (
+          <div className="record-breakdown">
+            {derived.farthestBands.length > 0 && (
+              <div className="record-group">
+                <h4 className="record-group__title">{t('insights.recordFarthestByBand')}</h4>
+                <div className="record-group__rows">
+                  {derived.farthestBands.map(({ key, point }) => {
+                    const country = localizeCountry(point.q.country, lang) || point.q.country || '';
+                    return (
+                      <div key={key} className="record-row" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${formatDistance(point.km, lang)}`}>
+                        <span className="record-row__tag">{key}</span>
+                        <span className="record-row__who">
+                          <strong>{point.q.call}</strong>
+                          {country ? ` · ${country}` : ''}
+                        </span>
+                        <strong className="record-row__value">{formatDistance(point.km, lang)}</strong>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {derived.farthestModes.length > 0 && (
+              <div className="record-group">
+                <h4 className="record-group__title">{t('insights.recordFarthestByMode')}</h4>
+                <div className="record-group__rows">
+                  {derived.farthestModes.map(({ key, point }) => {
+                    const country = localizeCountry(point.q.country, lang) || point.q.country || '';
+                    return (
+                      <div key={key} className="record-row" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${formatDistance(point.km, lang)}`}>
+                        <span className="record-row__tag">{key}</span>
+                        <span className="record-row__who">
+                          <strong>{point.q.call}</strong>
+                          {country ? ` · ${country}` : ''}
+                        </span>
+                        <strong className="record-row__value">{formatDistance(point.km, lang)}</strong>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* ---------- DXCC entities and road ---------- */}
