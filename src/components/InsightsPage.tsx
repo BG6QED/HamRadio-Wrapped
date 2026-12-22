@@ -39,8 +39,6 @@ interface HoverTip {
   y: number;
 }
 
-const MAX_DAY_ITEMS = 14;
-
 export function InsightsPage() {
   const { t, lang } = useT();
   const allQsos = useAppStore((s) => s.allQsos);
@@ -639,23 +637,28 @@ export function InsightsPage() {
                     </div>
                   </div>
 
-                  <aside className="panel day-card" aria-live="polite">
+                  <div className="day-slot">
+                    <aside className="panel day-card" aria-live="polite">
                     <div className="day-card__top">
                       <div className="section-label">{t('insights.selectedDay')}</div>
                       <span className="panel__note">{displayTz === 'local' ? t('player.tzLocal') : 'UTC'}</span>
                     </div>
                     {selected ? (
                       <>
-                        <div className="day-card__date">{formatDate(selected, lang, 'long')}</div>
-                        {selectedCount > 0 ? (
-                          <>
+                        <div className="day-card__headline">
+                          <div className="day-card__date">{formatDate(selected, lang, 'long')}</div>
+                          {selectedCount > 0 && (
                             <div className="day-card__count">
                               <strong>{formatInt(lang, selectedCount)}</strong>
                               <span>{t('common.qso')}</span>
                             </div>
+                          )}
+                        </div>
+                        {selectedCount > 0 ? (
+                          <>
                             <p className="day-card__lead">{t('insights.dayPartners')}</p>
                             <ul className="day-list">
-                              {selectedQsos.slice(0, MAX_DAY_ITEMS).map((q) => {
+                              {selectedQsos.map((q) => {
                                 const country = localizePlace(q.country, q.call, lang);
                                 const time = dayTime(q);
                                 return (
@@ -671,11 +674,6 @@ export function InsightsPage() {
                                 );
                               })}
                             </ul>
-                            {selectedQsos.length > MAX_DAY_ITEMS && (
-                              <p className="day-card__more">
-                                {t('insights.andMore', { count: selectedQsos.length - MAX_DAY_ITEMS })}
-                              </p>
-                            )}
                           </>
                         ) : (
                           <div className="day-card__quiet">
@@ -690,7 +688,8 @@ export function InsightsPage() {
                     ) : (
                       <p className="panel__lead">{t('insights.selectDayHint')}</p>
                     )}
-                  </aside>
+                    </aside>
+                  </div>
                 </section>
 
                 {/* ---------- Analytics ---------- */}

@@ -2872,13 +2872,32 @@ body {
   color: #93c5fd;
 }
 
+.day-slot {
+  position: relative;
+  min-width: 0;
+}
+.day-slot > .day-card {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
 .day-card {
   display: flex;
   flex-direction: column;
 }
+.day-card__headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 2px 0 6px;
+}
 .day-card__date {
-  margin: 2px 0 8px;
-  font-size: 17px;
+  margin: 0;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.35;
@@ -2887,10 +2906,10 @@ body {
 .day-card__count {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 5px;
 }
 .day-card__count strong {
-  font-size: 38px;
+  font-size: 28px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -2899,13 +2918,13 @@ body {
 }
 .day-card__count span {
   color: #94a3b8;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 .day-card__lead {
-  margin: 10px 0 6px;
+  margin: 2px 0 4px;
   color: #64748b;
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .day-list {
   list-style: none;
@@ -2913,7 +2932,8 @@ body {
   padding: 0 4px 0 0;
   display: flex;
   flex-direction: column;
-  max-height: 300px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
 }
 .day-row {
@@ -3891,6 +3911,17 @@ body {
 @media (max-width: 860px) {
   .insights-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .day-slot {
+    position: static;
+  }
+  .day-slot > .day-card {
+    position: static;
+    height: auto;
+  }
+  .day-list {
+    flex: none;
+    max-height: 300px;
   }
   .insights-analytics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
