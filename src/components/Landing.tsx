@@ -3,6 +3,7 @@ import { useT } from '../hooks/useT';
 import { useAppStore } from '../store/appStore';
 import { defaultYearTarget, findDensestWindow } from '../lib/stats';
 import type { CsvTable } from '../lib/csv';
+import { AwardManager } from './AwardManager';
 import { Icon } from './icons';
 import { LogInput } from './LogInput';
 import { NoticeStrip } from './NoticeStrip';
@@ -33,6 +34,7 @@ export function Landing({ onCsv }: Props) {
   const applyCustomWindow = useAppStore((s) => s.applyCustomWindow);
   const displayTz = useAppStore((s) => s.displayTz);
   const localYearBucket = useAppStore((s) => s.localYearBucket);
+  const awardsCount = useAppStore((s) => s.awards.length);
 
   const [startDate, setStartDate] = useState(wrappedWindow?.startDate || `${new Date().getUTCFullYear()}-01-01`);
   const [endDate, setEndDate] = useState(wrappedWindow?.endDate || isoDaysAgo(0));
@@ -85,6 +87,18 @@ export function Landing({ onCsv }: Props) {
     }
   };
 
+  const awardsSection = (
+    <section className="awards-block" id="awards-section">
+      <div className="awards-block__head">
+        <h2>{t('landing.awardsTitle')}</h2>
+        <p>{t('landing.awardsLead')}</p>
+      </div>
+      <div className={`card awards-card ${awardsCount === 0 ? 'is-empty' : ''}`}>
+        <AwardManager />
+      </div>
+    </section>
+  );
+
   return (
     <div className="page">
       <header className="topbar">
@@ -134,6 +148,7 @@ export function Landing({ onCsv }: Props) {
                 </p>
               </div>
             </section>
+            {awardsSection}
           </>
         ) : (
           <section className="report">
@@ -256,6 +271,8 @@ export function Landing({ onCsv }: Props) {
               </div>
               <NoticeStrip notices={logNotices} />
             </section>
+
+            {awardsSection}
           </section>
         )}
       </main>

@@ -26,7 +26,6 @@ import { blobToDataUrl, isWeChatBrowser } from '../lib/wechat';
 import { heatLevel, renderHeatmapPng } from '../lib/heatmapPng';
 import { computeHonors, mergeAwardsWithYear } from '../lib/honors';
 import type { NormalizedQSO } from '../types';
-import { AwardManager } from './AwardManager';
 import { Icon } from './icons';
 import { ImageSaveSheet } from './ImageSaveSheet';
 import { Select } from './Select';
@@ -322,7 +321,6 @@ export function InsightsPage() {
     ['insights-more', 'insights.navMore'],
     ['insights-places', 'insights.navPlaces'],
     ['insights-friends', 'insights.navFriends'],
-    ['insights-keepsakes', 'landing.awardsTitle'],
   ] as const;
   const jumpTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -892,14 +890,6 @@ export function InsightsPage() {
             )}
           </>
         )}
-
-        <section className="panel insights-awards" id="insights-keepsakes">
-          <div className="panel__head panel__head--compact">
-            <h3 className="panel__title panel__title--sm">{t('landing.awardsTitle')}</h3>
-            <span className="panel__note">{t('landing.awardsLead')}</span>
-          </div>
-          <AwardManager />
-        </section>
       </main>
 
       <footer className="insights__foot">
