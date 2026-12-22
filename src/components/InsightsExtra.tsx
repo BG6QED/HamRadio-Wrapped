@@ -64,10 +64,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
     const bands = new Map<string, number>();
     const modes = new Map<string, number>();
     const bandMode = new Map<string, Map<string, number>>();
-    const propCounts = new Map<string, number>();
     const rarePropMap = new Map<RarePropKind, { count: number; calls: Set<string> }>();
-    // Hint only: MSK144 contacts with no PROP_MODE. Never counted as propagation.
-    let msk144NoProp = 0;
     const entities = new Map<string, { country?: string; province?: ChinaProvinceCode; count: number }>();
     const contestMap = new Map<string, { count: number; firstDate: string; lastDate: string }>();
     let contestQsoCount = 0;
@@ -108,7 +105,6 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
 
       if (q.propMode) {
         for (const token of parsePropModes(q.propMode)) {
-          propCounts.set(token, (propCounts.get(token) || 0) + 1);
           if ((RARE_KINDS as string[]).includes(token)) {
             const kind = token as RarePropKind;
             const entry = rarePropMap.get(kind) ?? { count: 0, calls: new Set<string>() };
@@ -117,8 +113,6 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
             rarePropMap.set(kind, entry);
           }
         }
-      } else if (/^MSK144$/i.test((q.mode || '').trim())) {
-        msk144NoProp++;
       }
 
       const contestId = normalizeContestId(q.contestId);
@@ -175,12 +169,11 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       if (!busiest || count > busiest.count) busiest = { date, count };
     }
 
-    const topBands = [...bands.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name]) => name);
+    const topBands = [...bands.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name]) => name);
     const topModes = [...modes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name]) => name);
     const matrix = topBands.map((b) => topModes.map((m) => bandMode.get(b)?.get(m) || 0));
     const maxCell = Math.max(1, ...matrix.flat());
 
-    const propList = [...propCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
     const farthestBands = [...farthestByBand.entries()]
       .map(([key, point]) => ({ key, point }))
       .sort((a, b) => bandSortValue(b.key) - bandSortValue(a.key));
@@ -210,10 +203,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       topModes,
       matrix,
       maxCell,
-      propList,
       rarePropList,
       rarePropQsoCount,
-      msk144NoProp,
       entityList,
       entityTotal: entities.size,
       contests,
@@ -270,11 +261,15 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
   const peakHour = derived.hours.indexOf(maxHour);
   const maxWeekday = Math.max(1, ...derived.weekdays);
   const maxCareerQso = Math.max(1, ...career.map((r) => r.qso));
-  const maxCareerDxcc = Math.max(1, ...career.map((r) => r.cumulative));
   const maxEntity = Math.max(1, ...derived.entityList.map((e) => e.count));
-  const rareMax = Math.max(1, ...rarePrefixes.worked.map((r) => r.count));
-  const rarePropMax = Math.max(1, ...derived.rarePropList.map((r) => r.count));
   const weekdayLabels = t('insights.weekdays').split(',');
+  const matrixBandTotals = derived.topBands.map((_, bandIndex) =>
+    derived.matrix[bandIndex].reduce((sum, n) => sum + n, 0),
+  );
+  const matrixModeTotals = derived.topModes.map((_, modeIndex) =>
+    derived.matrix.reduce((sum, row) => sum + (row[modeIndex] || 0), 0),
+  );
+  const matrixGrandTotal = matrixBandTotals.reduce((sum, n) => sum + n, 0);
 
   const qsoDateTime = (q: NormalizedQSO): string => {
     if (tzOpts.tzMode === 'local') {
@@ -297,33 +292,41 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
 
   const activation = honors.activations;
   const hasRoad = activation.portableQsoCount > 0 || activation.activationGrids.length > 0 || activation.activatedParks.length > 0 || activation.workedParks.length > 0 || activation.multiOps.length > 0;
+  const roadCount =
+    activation.portableQsoCount ||
+    activation.workedParks.length ||
+    activation.activatedParks.length ||
+    activation.activationGrids.length ||
+    activation.multiOps.length ||
+    activation.portableCalls.length;
 
   return (
     <div className="insights-extra">
-      {/* ---------- Band × mode matrix and propagation ---------- */}
-      <section className="insights-analytics insights-extra__row insights-extra__row--matrix">
-        <div className="panel mini-panel">
-          <div className="panel__head panel__head--compact">
-            <h3 className="panel__title panel__title--sm">{t('insights.bandModeTitle')}</h3>
-            <span className="panel__note">{t('insights.bandModeHint')}</span>
-          </div>
-          {derived.topBands.length > 0 && derived.topModes.length > 0 ? (
+      {/* ---------- Band × mode matrix (bands as columns, modes as rows) ---------- */}
+      <section className="panel mini-panel matrix-panel">
+        <div className="panel__head panel__head--compact">
+          <h3 className="panel__title panel__title--sm">{t('insights.bandModeTitle')}</h3>
+          <span className="panel__note">{t('insights.bandModeHint')}</span>
+        </div>
+        {derived.topBands.length > 0 && derived.topModes.length > 0 ? (
+          <div className="matrix-scroll">
             <div
               className="matrix-grid"
-              style={{ gridTemplateColumns: `64px repeat(${derived.topModes.length}, minmax(0, 1fr))` }}
+              style={{ gridTemplateColumns: `minmax(72px, 0.9fr) repeat(${derived.topBands.length}, minmax(0, 1fr)) 62px` }}
             >
-              <div />
-              {derived.topModes.map((mode) => (
-                <div key={mode} className="matrix-head" title={mode}>{mode}</div>
+              <div className="matrix-corner" />
+              {derived.topBands.map((band) => (
+                <div key={band} className="matrix-head">{band}</div>
               ))}
-              {derived.topBands.map((band, rowIndex) => (
-                <div key={band} className="matrix-row_group" style={{ display: 'contents' }}>
+              <div className="matrix-head matrix-head--total">{t('insights.matrixTotal')}</div>
+
+              {derived.topModes.map((mode, modeIndex) => (
+                <div key={mode} className="matrix-row_group" style={{ display: 'contents' }}>
                   <div className="matrix-rowhead">
-                    <strong>{band}</strong>
-                    <span>{formatInt(lang, [...derived.matrix[rowIndex]].reduce((a, b) => a + b, 0))}</span>
+                    <strong>{mode}</strong>
                   </div>
-                  {derived.topModes.map((mode, colIndex) => {
-                    const count = derived.matrix[rowIndex][colIndex];
+                  {derived.topBands.map((band, bandIndex) => {
+                    const count = derived.matrix[bandIndex][modeIndex] || 0;
                     const alpha = count > 0 ? 0.08 + 0.86 * Math.pow(count / derived.maxCell, 0.72) : 0;
                     return (
                       <div
@@ -336,43 +339,24 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                       </div>
                     );
                   })}
+                  <div className="matrix-total">{formatInt(lang, matrixModeTotals[modeIndex])}</div>
                 </div>
               ))}
-            </div>
-          ) : (
-            <p className="panel__lead">—</p>
-          )}
-        </div>
 
-        <div className="panel mini-panel">
-          <div className="panel__head panel__head--compact">
-            <h3 className="panel__title panel__title--sm">{t('insights.propTitle')}</h3>
-            <span className="count-pill">{formatInt(lang, derived.propList.length)}</span>
-          </div>
-          {derived.propList.length > 0 ? (
-            <div className="bar-list">
-              {derived.propList.map(([mode, count]) => (
-                <div key={mode} className="bar-row bar-row--wide" title={propName(mode, t)}>
-                  <span className="bar-row__name">{propName(mode, t)}</span>
-                  <span className="bar-row__track">
-                    <span
-                      className="bar-row__fill bar-row__fill--cyan"
-                      style={{ width: `${Math.max(4, (count / derived.propList[0][1]) * 100)}%` }}
-                    />
-                  </span>
-                  <span className="bar-row__count">{formatInt(lang, count)}</span>
+              <div className="matrix-rowhead matrix-rowhead--total">
+                <strong>{t('insights.matrixTotal')}</strong>
+              </div>
+              {derived.topBands.map((band, bandIndex) => (
+                <div key={`total-${band}`} className="matrix-total-cell">
+                  {formatInt(lang, matrixBandTotals[bandIndex])}
                 </div>
               ))}
+              <div className="matrix-total matrix-total--grand">{formatInt(lang, matrixGrandTotal)}</div>
             </div>
-          ) : (
-            <p className="panel__lead">{t('insights.propEmpty')}</p>
-          )}
-          {derived.msk144NoProp > 0 && (
-            <p className="panel__lead" style={{ marginTop: 10 }}>
-              {t('insights.propMsk144Hint', { count: formatInt(lang, derived.msk144NoProp) })}
-            </p>
-          )}
-        </div>
+          </div>
+        ) : (
+          <p className="panel__lead">—</p>
+        )}
       </section>
 
       {/* ---------- Hour and weekday rhythm ---------- */}
@@ -445,7 +429,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
             {derived.farthestBands.length > 0 && (
               <div className="record-group">
                 <h4 className="record-group__title">{t('insights.recordFarthestByBand')}</h4>
-                <div className="record-group__rows">
+                <div className="record-band-grid">
                   {derived.farthestBands.map(({ key, point }) => {
                     const country = localizePlace(point.q.country, point.q.call, lang) || point.q.country || '';
                     const meta = `${point.q.mode && point.q.mode !== 'UNKNOWN' ? point.q.mode : '—'} · ${qsoDateTime(point.q)}`;
@@ -469,21 +453,21 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
             {derived.farthestModes.length > 0 && (
               <div className="record-group">
                 <h4 className="record-group__title">{t('insights.recordFarthestByMode')}</h4>
-                <div className="record-group__rows">
+                <div className="record-mode-grid">
                   {derived.farthestModes.map(({ key, point }) => {
                     const country = localizePlace(point.q.country, point.q.call, lang) || point.q.country || '';
                     const meta = `${point.q.band || '—'} · ${qsoDateTime(point.q)}`;
                     return (
-                      <div key={key} className="record-row" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${meta} · ${formatDistance(point.km, lang)}`}>
-                        <span className="record-row__tag">{key}</span>
-                        <span className="record-row__who">
-                          <span className="record-row__call">
-                            <strong>{point.q.call}</strong>
-                            {country ? ` · ${country}` : ''}
-                          </span>
-                          <span className="record-row__meta">{meta}</span>
-                        </span>
-                        <strong className="record-row__value">{formatDistance(point.km, lang)}</strong>
+                      <div key={key} className="record-mode-card" title={`${key} · ${point.q.call}${country ? ` · ${country}` : ''} · ${meta} · ${formatDistance(point.km, lang)}`}>
+                        <div className="record-mode-card__head">
+                          <span className="record-row__tag">{key}</span>
+                          <strong className="record-row__value">{formatDistance(point.km, lang)}</strong>
+                        </div>
+                        <div className="record-mode-card__call">
+                          <strong>{point.q.call}</strong>
+                          {country ? ` · ${country}` : ''}
+                        </div>
+                        <div className="record-row__meta">{meta}</div>
                       </div>
                     );
                   })}
@@ -496,152 +480,154 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
 
       {/* ---------- More existing data: contests, satellites, rare prefixes, rare propagation ---------- */}
       {(derived.contests.length > 0 || derived.satellites.length > 0 || rarePrefixes.worked.length > 0 || derived.rarePropList.length > 0) && (
-        <section className="insights-analytics insights-extra__row insights-extra__row--more" id="insights-more">
-          {derived.contests.length > 0 && (
-            <div className="panel mini-panel">
-              <div className="panel__head panel__head--compact">
-                <h3 className="panel__title panel__title--sm">{t('insights.contestPanelTitle')}</h3>
-                <span className="count-pill">{formatInt(lang, derived.contestCount)}</span>
-              </div>
-              <p className="panel__note">
-                {t('insights.contestPanelSummary', {
-                  contests: formatInt(lang, derived.contestCount),
-                  qso: formatInt(lang, derived.contestQsoCount),
-                  pct: qsos.length ? Math.round((derived.contestQsoCount / qsos.length) * 100) : 0,
-                })}
-              </p>
-              <div className="bar-list">
-                {derived.contests.map((c) => (
-                  <div
-                    key={c.id}
-                    className="bar-row bar-row--wide"
-                    title={`${contestLabel(c.id, lang)} · ${formatInt(lang, c.count)} · ${formatDate(c.firstDate, lang, 'compact')} – ${formatDate(c.lastDate, lang, 'compact')}`}
-                  >
-                    <span className="bar-row__name">{contestLabel(c.id, lang)}</span>
-                    <span className="bar-row__track">
+        <section className="panel mini-panel insights-more" id="insights-more">
+          <div className="panel__head panel__head--compact">
+            <h3 className="panel__title panel__title--sm">{t('insights.navMore')}</h3>
+          </div>
+          <div className="more-list">
+            {derived.contests.length > 0 && (
+              <div className="more-row">
+                <div className="more-row__head">
+                  <h4>{t('insights.contestPanelTitle')}</h4>
+                  <span className="count-pill">{formatInt(lang, derived.contestCount)}</span>
+                </div>
+                <div className="more-row__body">
+                  <p className="panel__note">
+                    {t('insights.contestPanelSummary', {
+                      contests: formatInt(lang, derived.contestCount),
+                      qso: formatInt(lang, derived.contestQsoCount),
+                      pct: qsos.length ? Math.round((derived.contestQsoCount / qsos.length) * 100) : 0,
+                    })}
+                  </p>
+                  <div className="more-chips">
+                    {derived.contests.slice(0, 5).map((c) => (
                       <span
-                        className="bar-row__fill bar-row__fill--amber"
-                        style={{ width: `${Math.max(4, (c.count / derived.contests[0].count) * 100)}%` }}
-                      />
-                    </span>
-                    <span className="bar-row__count">{formatInt(lang, c.count)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {derived.satellites.length > 0 && (
-            <div className="panel mini-panel">
-              <div className="panel__head panel__head--compact">
-                <h3 className="panel__title panel__title--sm">{t('insights.satPanelTitle')}</h3>
-                <span className="count-pill">{formatInt(lang, derived.satCount)}</span>
-              </div>
-              <p className="panel__note">
-                {t('insights.satPanelSummary', {
-                  qso: formatInt(lang, derived.satQsoCount),
-                  sats: formatInt(lang, derived.satCount),
-                })}
-                {derived.satGridCount > 0 ? ` · ${t('insights.satPanelGrids', { count: formatInt(lang, derived.satGridCount) })}` : ''}
-              </p>
-              <div className="bar-list">
-                {derived.satellites.map((s) => (
-                  <div key={s.name} className="bar-row bar-row--wide" title={`${s.name} · ${formatInt(lang, s.count)}`}>
-                    <span className="bar-row__name">{s.name}</span>
-                    <span className="bar-row__track">
-                      <span
-                        className="bar-row__fill bar-row__fill--cyan"
-                        style={{ width: `${Math.max(4, (s.count / derived.satellites[0].count) * 100)}%` }}
-                      />
-                    </span>
-                    <span className="bar-row__count">{formatInt(lang, s.count)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {rarePrefixes.worked.length > 0 && (
-            <div className="panel mini-panel">
-              <div className="panel__head panel__head--compact">
-                <h3 className="panel__title panel__title--sm">{t('insights.rarePanelTitle')}</h3>
-                <span className="count-pill">{formatInt(lang, rarePrefixes.worked.length)}</span>
-              </div>
-              <p className="panel__note">
-                {t('insights.rarePanelSummary', {
-                  count: formatInt(lang, rarePrefixes.worked.length),
-                  qso: formatInt(lang, rarePrefixes.qsoCount),
-                })}
-              </p>
-              <div className="bar-list">
-                {rarePrefixes.worked.slice(0, 6).map((r) => {
-                  const place = localizeCountry(r.entityEn, lang) || r.entityEn;
-                  return (
-                    <div
-                      key={r.prefix}
-                      className="bar-row bar-row--wide"
-                      title={`${t('scenes.rarePrefixes.rankLabel', { rank: r.rank })} · ${r.prefix} · ${place} · ${formatInt(lang, r.count)}`}
-                    >
-                      <span className="bar-row__name">{r.prefix} · {place}</span>
-                      <span className="bar-row__track">
-                        <span
-                          className="bar-row__fill bar-row__fill--amber"
-                          style={{ width: `${Math.max(4, (r.count / rareMax) * 100)}%` }}
-                        />
+                        key={c.id}
+                        className="more-chip"
+                        title={`${formatDate(c.firstDate, lang, 'compact')} – ${formatDate(c.lastDate, lang, 'compact')}`}
+                      >
+                        <span>{contestLabel(c.id, lang)}</span>
+                        <b>{formatInt(lang, c.count)}</b>
                       </span>
-                      <span className="bar-row__count">{formatInt(lang, r.count)}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {derived.rarePropList.length > 0 && (
-            <div className="panel mini-panel">
-              <div className="panel__head panel__head--compact">
-                <h3 className="panel__title panel__title--sm">{t('insights.rarePropPanelTitle')}</h3>
-                <span className="count-pill">{formatInt(lang, derived.rarePropList.length)}</span>
-              </div>
-              <p className="panel__note">
-                {t('insights.rarePropPanelSummary', {
-                  kinds: formatInt(lang, derived.rarePropList.length),
-                  qso: formatInt(lang, derived.rarePropQsoCount),
-                })}
-              </p>
-              <div className="bar-list">
-                {derived.rarePropList.map((r) => (
-                  <div key={r.kind} className="bar-row bar-row--wide" title={`${propName(r.kind, t)} · ${t('insights.rarePropCalls', { count: formatInt(lang, r.calls) })}`}>
-                    <span className="bar-row__name">{propName(r.kind, t)}</span>
-                    <span className="bar-row__track">
-                      <span
-                        className="bar-row__fill bar-row__fill--cyan"
-                        style={{ width: `${Math.max(4, (r.count / rarePropMax) * 100)}%` }}
-                      />
-                    </span>
-                    <span className="bar-row__count">{formatInt(lang, r.count)}</span>
+                    ))}
+                    {derived.contestCount > 5 && (
+                      <span className="more-chip more-chip--more">+{formatInt(lang, derived.contestCount - 5)}</span>
+                    )}
                   </div>
-                ))}
+                </div>
               </div>
-              <p className="panel__note">
-                {derived.rarePropList
-                  .map((r) => `${propName(r.kind, t)} · ${t('insights.rarePropCalls', { count: formatInt(lang, r.calls) })}`)
-                  .join(' / ')}
-              </p>
-            </div>
-          )}
+            )}
+
+            {derived.satellites.length > 0 && (
+              <div className="more-row">
+                <div className="more-row__head">
+                  <h4>{t('insights.satPanelTitle')}</h4>
+                  <span className="count-pill">{formatInt(lang, derived.satCount)}</span>
+                </div>
+                <div className="more-row__body">
+                  <p className="panel__note">
+                    {t('insights.satPanelSummary', {
+                      qso: formatInt(lang, derived.satQsoCount),
+                      sats: formatInt(lang, derived.satCount),
+                    })}
+                    {derived.satGridCount > 0 ? ` · ${t('insights.satPanelGrids', { count: formatInt(lang, derived.satGridCount) })}` : ''}
+                  </p>
+                  <div className="more-chips">
+                    {derived.satellites.slice(0, 5).map((sat) => (
+                      <span key={sat.name} className="more-chip">
+                        <span>{sat.name}</span>
+                        <b>{formatInt(lang, sat.count)}</b>
+                      </span>
+                    ))}
+                    {derived.satCount > 5 && (
+                      <span className="more-chip more-chip--more">+{formatInt(lang, derived.satCount - 5)}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {rarePrefixes.worked.length > 0 && (
+              <div className="more-row">
+                <div className="more-row__head">
+                  <h4>{t('insights.rarePanelTitle')}</h4>
+                  <span className="count-pill">{formatInt(lang, rarePrefixes.worked.length)}</span>
+                </div>
+                <div className="more-row__body">
+                  <p className="panel__note">
+                    {t('insights.rarePanelSummary', {
+                      count: formatInt(lang, rarePrefixes.worked.length),
+                      qso: formatInt(lang, rarePrefixes.qsoCount),
+                    })}
+                  </p>
+                  <div className="more-chips">
+                    {rarePrefixes.worked.slice(0, 8).map((r) => {
+                      const place = localizeCountry(r.entityEn, lang) || r.entityEn;
+                      return (
+                        <span
+                          key={r.prefix}
+                          className="more-chip"
+                          title={`${t('scenes.rarePrefixes.rankLabel', { rank: r.rank })} · ${r.prefix} · ${place}`}
+                        >
+                          <span>{r.prefix} · {place}</span>
+                          <b>{formatInt(lang, r.count)}</b>
+                        </span>
+                      );
+                    })}
+                    {rarePrefixes.worked.length > 8 && (
+                      <span className="more-chip more-chip--more">+{formatInt(lang, rarePrefixes.worked.length - 8)}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {derived.rarePropList.length > 0 && (
+              <div className="more-row">
+                <div className="more-row__head">
+                  <h4>{t('insights.rarePropPanelTitle')}</h4>
+                  <span className="count-pill">{formatInt(lang, derived.rarePropList.length)}</span>
+                </div>
+                <div className="more-row__body">
+                  <p className="panel__note">
+                    {t('insights.rarePropPanelSummary', {
+                      kinds: formatInt(lang, derived.rarePropList.length),
+                      qso: formatInt(lang, derived.rarePropQsoCount),
+                    })}
+                  </p>
+                  <div className="more-chips">
+                    {derived.rarePropList.map((r) => (
+                      <span
+                        key={r.kind}
+                        className="more-chip"
+                        title={t('insights.rarePropCalls', { count: formatInt(lang, r.calls) })}
+                      >
+                        <span>{propName(r.kind, t)}</span>
+                        <b>{formatInt(lang, r.count)}</b>
+                      </span>
+                    ))}
+                  </div>
+                  <p className="panel__note more-note">
+                    {derived.rarePropList
+                      .map((r) => `${propName(r.kind, t)} · ${t('insights.rarePropCalls', { count: formatInt(lang, r.calls) })}`)
+                      .join(' / ')}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
-      {/* ---------- DXCC entities and road ---------- */}
-      <section className="insights-analytics insights-extra__row insights-extra__row--places" id="insights-places">
-        <div className="panel mini-panel">
+      {/* ---------- DXCC entities, road and career ---------- */}
+      <div className="insights-stack" id="insights-places">
+        <section className="panel mini-panel">
           <div className="panel__head panel__head--compact">
             <h3 className="panel__title panel__title--sm">{t('insights.entityTitle')}</h3>
             <span className="count-pill">{formatInt(lang, derived.entityTotal)}</span>
           </div>
           {derived.entityList.length > 0 ? (
-            <div className="bar-list">
+            <div className="entity-grid">
               {derived.entityList.map((e) => {
                 const place = e.province ? localizeChinaProvince(e.province, lang) : localizeCountry(e.country, lang);
                 return (
@@ -658,18 +644,18 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
           ) : (
             <p className="panel__lead">—</p>
           )}
-        </div>
+        </section>
 
-        <div className="panel mini-panel">
+        <section className="panel mini-panel road-panel">
           <div className="panel__head panel__head--compact">
             <h3 className="panel__title panel__title--sm">{t('insights.roadTitle')}</h3>
-            <span className="count-pill">{formatInt(lang, activation.portableQsoCount)}</span>
+            <span className="count-pill">{formatInt(lang, roadCount)}</span>
           </div>
           {hasRoad ? (
-            <div className="road-groups">
+            <div className="road-inline">
               {activation.portableCalls.length > 0 && (
-                <div className="road-group">
-                  <div className="road-group__label">{t('insights.roadPortable')}</div>
+                <div className="road-inline__group">
+                  <span className="road-inline__label">{t('insights.roadPortable')}</span>
                   <div className="road-group__chips">
                     {activation.portableCalls.slice(0, 10).map((item) => (
                       <span key={item.call} className="pill pill--soft">{item.call} · {formatInt(lang, item.count)}</span>
@@ -678,8 +664,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                 </div>
               )}
               {activation.multiOps.length > 0 && (
-                <div className="road-group">
-                  <div className="road-group__label">{t('insights.roadMultiOp')}</div>
+                <div className="road-inline__group">
+                  <span className="road-inline__label">{t('insights.roadMultiOp')}</span>
                   <div className="road-group__chips">
                     {activation.multiOps.slice(0, 10).map((item) => (
                       <span key={item.call} className="pill pill--soft">{item.call} · {formatInt(lang, item.count)}</span>
@@ -688,8 +674,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                 </div>
               )}
               {activation.activationGrids.length > 0 && (
-                <div className="road-group">
-                  <div className="road-group__label">{t('insights.roadGrids')}</div>
+                <div className="road-inline__group">
+                  <span className="road-inline__label">{t('insights.roadGrids')}</span>
                   <div className="road-group__chips">
                     {activation.activationGrids.slice(0, 10).map((grid) => (
                       <span key={grid} className="pill pill--soft">{grid}</span>
@@ -698,8 +684,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                 </div>
               )}
               {activation.activatedParks.length > 0 && (
-                <div className="road-group">
-                  <div className="road-group__label">{t('insights.roadActivatedParks')}</div>
+                <div className="road-inline__group">
+                  <span className="road-inline__label">{t('insights.roadActivatedParks')}</span>
                   <div className="road-group__chips">
                     {activation.activatedParks.slice(0, 12).map((park) => (
                       <span key={park} className="pill pill--soft">{park}</span>
@@ -708,8 +694,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                 </div>
               )}
               {activation.workedParks.length > 0 && (
-                <div className="road-group">
-                  <div className="road-group__label">{t('insights.roadWorkedParks')}</div>
+                <div className="road-inline__group">
+                  <span className="road-inline__label">{t('insights.roadWorkedParks')}</span>
                   <div className="road-group__chips">
                     {activation.workedParks.slice(0, 12).map((park) => (
                       <span key={park} className="pill pill--soft">{park}</span>
@@ -721,34 +707,41 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
           ) : (
             <p className="panel__lead">{t('insights.roadEmpty')}</p>
           )}
-        </div>
-      </section>
+        </section>
+      </div>
 
-      {/* ---------- Career trend ---------- */}
       {career.length > 0 && (
-        <section className="panel friends-card">
+        <section className="panel friends-card career-panel">
           <div className="panel__head panel__head--compact">
             <h3 className="panel__title panel__title--sm">{t('insights.careerTitle')}</h3>
             <span className="panel__note">{t('insights.careerHint')}</span>
           </div>
-          <div className="career-chart">
-            {career.map((row) => (
-              <div key={row.year} className="career-col" title={`${row.year} · ${formatInt(lang, row.qso)} · ${t('insights.careerDxccLabel', { count: formatInt(lang, row.cumulative) })}${row.decline ? ` · ${t('insights.careerDecline')}` : ''}`}>
-                <div className="career-track">
-                  <span
-                    className={`career-bar ${row.decline ? 'is-decline' : ''}`}
-                    style={{ height: `${Math.max(2, (row.qso / maxCareerQso) * 100)}%` }}
-                  />
-                  <span className="career-dot" style={{ bottom: `${(row.cumulative / maxCareerDxcc) * 100}%` }} />
+          <div className="career-grid">
+            {career.map((row) => {
+              const pct = Math.max(4, Math.round((row.qso / maxCareerQso) * 100));
+              return (
+                <div
+                  key={row.year}
+                  className={`career-card ${row.year === year ? 'is-current' : ''}`}
+                  title={`${row.year} · ${formatInt(lang, row.qso)} · ${t('insights.careerDxccLabel', { count: formatInt(lang, row.cumulative) })}${row.decline ? ` · ${t('insights.careerDecline')}` : ''}`}
+                >
+                  <div className="career-card__head">
+                    <span className="career-card__year">{row.year}</span>
+                    {row.decline && <span className="career-card__flag">{t('insights.careerDecline')}</span>}
+                  </div>
+                  <div className="career-card__value">
+                    <strong>{formatInt(lang, row.qso)}</strong>
+                    <span>{t('common.qso')}</span>
+                  </div>
+                  <div className="career-card__track">
+                    <i className={row.decline ? 'is-decline' : ''} style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="career-card__foot">
+                    {t('insights.careerDxccLabel', { count: formatInt(lang, row.cumulative) })}
+                  </div>
                 </div>
-                <span className={`career-year ${row.year === year ? 'is-current' : ''}`}>{row.year}</span>
-              </div>
-            ))}
-          </div>
-          <div className="career-legend">
-            <span><i className="career-legend__bar" /> {t('insights.summaryQso')}</span>
-            <span><i className="career-legend__dot" /> {t('insights.summaryEntities')}</span>
-            <span><i className="career-legend__bar is-decline" /> {t('insights.careerDecline')}</span>
+              );
+            })}
           </div>
         </section>
       )}

@@ -242,7 +242,7 @@
     "roadActivatedParks": "激活公園",
     "roadWorkedParks": "公園通聯",
     "careerTitle": "歷年趨勢",
-    "careerHint": "柱為每年通聯，點為累計 DXCC",
+    "careerHint": "每年通聯量與累計 DXCC",
     "careerDecline": "較上一年減少",
     "careerDxccLabel": "累計 {{count}} DXCC",
     "navOverview": "總覽",
@@ -281,7 +281,8 @@
     "healthFuture": "未來日期 {{count}} 條",
     "healthNoConf": "日誌未包含確認狀態，無法統計確認率",
     "healthAllGood": "未發現重複或異常日期",
-    "healthCount": "{{count}} 條通聯"
+    "healthCount": "{{count}} 條通聯",
+    "matrixTotal": "合計"
   },
   "import": {
     "baseUrl": "實例地址",

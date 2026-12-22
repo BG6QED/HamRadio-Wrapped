@@ -18,6 +18,7 @@ import {
   slugCall,
 } from '../lib/format';
 import { localizePlace } from '../lib/countries';
+import { parsePropModes, propModeLabel } from '../lib/propModes';
 import { computeLogHealth } from '../lib/logHealth';
 import { gridToLatLon } from '../lib/geo';
 import { downloadBlob } from '../lib/download';
@@ -151,6 +152,8 @@ export function InsightsPage() {
     const calls = new Map<string, { count: number; country?: string }>();
     const bandCounts = new Map<string, number>();
     const modeCounts = new Map<string, number>();
+    const propCounts = new Map<string, number>();
+    let msk144NoProp = 0;
     const months = new Array<number>(12).fill(0);
     const entities = new Set<string>();
     const qsoByDate = new Map<string, NormalizedQSO[]>();
@@ -167,6 +170,13 @@ export function InsightsPage() {
       }
       if (q.band) bandCounts.set(q.band, (bandCounts.get(q.band) || 0) + 1);
       if (q.mode && q.mode !== 'UNKNOWN') modeCounts.set(q.mode, (modeCounts.get(q.mode) || 0) + 1);
+      if (q.propMode) {
+        for (const token of parsePropModes(q.propMode)) {
+          propCounts.set(token, (propCounts.get(token) || 0) + 1);
+        }
+      } else if (/^MSK144$/i.test((q.mode || '').trim())) {
+        msk144NoProp++;
+      }
       const monthIdx = Number(d.slice(5, 7)) - 1;
       if (monthIdx >= 0 && monthIdx < 12) months[monthIdx]++;
       if (q.dxcc) entities.add(`d${q.dxcc}`);
@@ -192,9 +202,10 @@ export function InsightsPage() {
     const friends = [...calls.entries()]
       .map(([call, info]) => ({ call, count: info.count, country: info.country }))
       .sort((a, b) => b.count - a.count);
+    const propList = [...propCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
     const heatmap = buildHeatmap(daily, `${year}-01-01`, `${year}-12-31`);
 
-    return { daily, calls, bandStats, modeStats, months, entities, qsoByDate, busiest, maxDay, friends, heatmap };
+    return { daily, calls, bandStats, modeStats, propList, msk144NoProp, months, entities, qsoByDate, busiest, maxDay, friends, heatmap };
   }, [filtered, year, tzOpts]);
 
   const selected = selectedDate ?? derived.busiest?.date ?? null;
@@ -302,13 +313,13 @@ export function InsightsPage() {
   const topMode = derived.modeStats[0];
   const navItems = [
     ['insights-overview', 'insights.navOverview'],
+    ['insights-awards', 'insights.navAwards'],
     ['insights-calendar', 'insights.navCalendar'],
     ['insights-bands', 'insights.navBands'],
     ['insights-rhythm', 'insights.navRhythm'],
     ['insights-records', 'insights.navRecords'],
     ['insights-more', 'insights.navMore'],
     ['insights-places', 'insights.navPlaces'],
-    ['insights-awards', 'insights.navAwards'],
     ['insights-friends', 'insights.navFriends'],
   ] as const;
   const jumpTo = (id: string) => {
@@ -563,12 +574,14 @@ export function InsightsPage() {
                   </div>
                 </section>
 
+                {/* ---------- Confirmations & awards ---------- */}
+                <RecordsPanel honors={filteredHonors} />
+
                 {/* ---------- Heatmap + selected day ---------- */}
                 <section className="insights-grid" id="insights-calendar">
                   <div className="panel heat-card">
                     <div className="panel__head">
                       <div>
-                        <div className="section-label">{t('scenes.heatmap.label')}</div>
                         <h2 className="panel__title">{t('insights.heatmapTitle')}</h2>
                         <p className="panel__lead">{t('insights.heatmapHint')}</p>
                       </div>
@@ -717,60 +730,90 @@ export function InsightsPage() {
                 </section>
 
                 {/* ---------- Analytics ---------- */}
-                <section className="insights-analytics" id="insights-bands">
-                  <div className="panel mini-panel">
+                <section className="insights-analytics insights-extra__row insights-extra__row--prefs" id="insights-bands">
+                  <div className="panel mini-panel pref-panel">
                     <div className="panel__head panel__head--compact">
-                      <h3 className="panel__title panel__title--sm">{t('insights.bandTitle')}</h3>
-                      <span className="panel__note">{t('insights.bandCount', { count: derived.bandStats.length })}</span>
+                      <h3 className="panel__title panel__title--sm">{t('insights.navBands')}</h3>
                     </div>
-                    {topBand && filtered.length > 0 && (
-                      <p className="panel__insight">
-                        {t('insights.insightTopBand', { name: topBand.name, pct: Math.round((topBand.count / filtered.length) * 100) })}
-                      </p>
-                    )}
-                    <div className="bar-list">
-                      {topBands.map((b) => (
-                        <div key={b.name} className="bar-row" title={`${b.name} · ${t('insights.times', { count: b.count })}`}>
-                          <span className="bar-row__name">{b.name}</span>
-                          <span className="bar-row__track">
-                            <span
-                              className="bar-row__fill bar-row__fill--amber"
-                              style={{ width: `${Math.max(4, (b.count / maxBand) * 100)}%` }}
-                            />
-                          </span>
-                          <span className="bar-row__count">{formatInt(lang, b.count)}</span>
+                    <div className="pref-grid">
+                      <div className="pref-col">
+                        <div className="pref-col__title">{t('insights.bandTitle')}</div>
+                        {topBand && filtered.length > 0 && (
+                          <p className="panel__insight">
+                            {t('insights.insightTopBand', { name: topBand.name, pct: Math.round((topBand.count / filtered.length) * 100) })}
+                          </p>
+                        )}
+                        <div className="bar-list">
+                          {topBands.map((b) => (
+                            <div key={b.name} className="bar-row" title={`${b.name} · ${t('insights.times', { count: b.count })}`}>
+                              <span className="bar-row__name">{b.name}</span>
+                              <span className="bar-row__track">
+                                <span
+                                  className="bar-row__fill bar-row__fill--amber"
+                                  style={{ width: `${Math.max(4, (b.count / maxBand) * 100)}%` }}
+                                />
+                              </span>
+                              <span className="bar-row__count">{formatInt(lang, b.count)}</span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
+                      </div>
+
+                      <div className="pref-col pref-col--side">
+                        <div className="pref-block">
+                          <div className="pref-col__title">{t('insights.modeTitle')}</div>
+                          {topMode && filtered.length > 0 && (
+                            <p className="panel__insight">
+                              {t('insights.insightTopMode', { name: topMode.name, pct: Math.round((topMode.count / filtered.length) * 100) })}
+                            </p>
+                          )}
+                          <div className="bar-list">
+                            {topModes.map((m) => (
+                              <div key={m.name} className="bar-row" title={`${m.name} · ${t('insights.times', { count: m.count })}`}>
+                                <span className="bar-row__name">{m.name}</span>
+                                <span className="bar-row__track">
+                                  <span
+                                    className="bar-row__fill bar-row__fill--cyan"
+                                    style={{ width: `${Math.max(4, (m.count / maxMode) * 100)}%` }}
+                                  />
+                                </span>
+                                <span className="bar-row__count">{formatInt(lang, m.count)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="pref-block pref-block--prop">
+                          <div className="pref-col__title">{t('insights.propTitle')}</div>
+                          {derived.propList.length > 0 ? (
+                            <div className="bar-list">
+                              {derived.propList.map(([method, count]) => (
+                                <div key={method} className="bar-row" title={propModeLabel((key) => t(key), method)}>
+                                  <span className="bar-row__name">{propModeLabel((key) => t(key), method)}</span>
+                                  <span className="bar-row__track">
+                                    <span
+                                      className="bar-row__fill bar-row__fill--cyan"
+                                      style={{ width: `${Math.max(4, (count / derived.propList[0][1]) * 100)}%` }}
+                                    />
+                                  </span>
+                                  <span className="bar-row__count">{formatInt(lang, count)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="panel__lead">{t('insights.propEmpty')}</p>
+                          )}
+                          {derived.msk144NoProp > 0 && (
+                            <p className="panel__lead pref-prop-hint">
+                              {t('insights.propMsk144Hint', { count: formatInt(lang, derived.msk144NoProp) })}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="panel mini-panel">
-                    <div className="panel__head panel__head--compact">
-                      <h3 className="panel__title panel__title--sm">{t('insights.modeTitle')}</h3>
-                      <span className="panel__note">{t('insights.modeCount', { count: derived.modeStats.length })}</span>
-                    </div>
-                    {topMode && filtered.length > 0 && (
-                      <p className="panel__insight">
-                        {t('insights.insightTopMode', { name: topMode.name, pct: Math.round((topMode.count / filtered.length) * 100) })}
-                      </p>
-                    )}
-                    <div className="bar-list">
-                      {topModes.map((m) => (
-                        <div key={m.name} className="bar-row" title={`${m.name} · ${t('insights.times', { count: m.count })}`}>
-                          <span className="bar-row__name">{m.name}</span>
-                          <span className="bar-row__track">
-                            <span
-                              className="bar-row__fill bar-row__fill--cyan"
-                              style={{ width: `${Math.max(4, (m.count / maxMode) * 100)}%` }}
-                            />
-                          </span>
-                          <span className="bar-row__count">{formatInt(lang, m.count)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="panel mini-panel">
+                  <div className="panel mini-panel month-panel">
                     <div className="panel__head panel__head--compact">
                       <h3 className="panel__title panel__title--sm">{t('insights.monthTitle')}</h3>
                       <span className="panel__note">
@@ -810,9 +853,6 @@ export function InsightsPage() {
                   honors={filteredHonors}
                   home={homePoint}
                 />
-
-                {/* ---------- Confirmations & awards ---------- */}
-                <RecordsPanel honors={filteredHonors} />
 
                 {/* ---------- Top friends ---------- */}
                 <section className="panel friends-card" id="insights-friends">

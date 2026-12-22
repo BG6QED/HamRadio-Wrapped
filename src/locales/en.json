@@ -242,7 +242,7 @@
     "roadActivatedParks": "Parks activated",
     "roadWorkedParks": "Parks worked",
     "careerTitle": "All-time trend",
-    "careerHint": "Bars: QSOs per year · dots: cumulative DXCC",
+    "careerHint": "Yearly QSOs and cumulative DXCC",
     "careerDecline": "fewer than previous year",
     "careerDxccLabel": "Cumulative {{count}} DXCC",
     "navOverview": "Overview",
@@ -281,7 +281,8 @@
     "healthFuture": "{{count}} future-dated QSOs",
     "healthNoConf": "No confirmation flags in the log; QSL rate unavailable",
     "healthAllGood": "No duplicates or odd dates found",
-    "healthCount": "{{count}} QSOs"
+    "healthCount": "{{count}} QSOs",
+    "matrixTotal": "Total"
   },
   "import": {
     "baseUrl": "Instance URL",

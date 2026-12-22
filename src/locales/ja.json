@@ -242,7 +242,7 @@
     "roadActivatedParks": "アクティベートした公園",
     "roadWorkedParks": "交信した公園",
     "careerTitle": "年ごとの推移",
-    "careerHint": "棒は年ごとの交信 · 点は累計 DXCC",
+    "careerHint": "年ごとの交信数と累計 DXCC",
     "careerDecline": "前年より少ない",
     "careerDxccLabel": "累計 {{count}} DXCC",
     "navOverview": "概要",
@@ -281,7 +281,8 @@
     "healthFuture": "未来日付 {{count}} 件",
     "healthNoConf": "ログに確認状態がないため QSL 確認率は算出できません",
     "healthAllGood": "重複や異常な日付は見つかりません",
-    "healthCount": "{{count}} 交信"
+    "healthCount": "{{count}} 交信",
+    "matrixTotal": "合計"
   },
   "import": {
     "baseUrl": "インスタンス URL",

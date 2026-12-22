@@ -92,47 +92,13 @@ export function RecordsPanel({ honors }: Props) {
     <section className="honors" id="insights-awards" aria-label={t('scenes.honors.label')}>
       <div className="honors__head">
         <div>
-          <div className="section-label">{t('scenes.honors.label')}</div>
           <h2 className="honors__title">{t('scenes.honors.recordsTitle')}</h2>
         </div>
         <p className="honors__lead">{t('scenes.honors.recordsLead')}</p>
       </div>
 
       <div className="honors__grid">
-        {conf && (
-          <article className="card honor-card honor-card--confirm">
-            <h3>{t('scenes.honors.confirmationTitle')}</h3>
-            <div className="honor-rate">
-              <strong>{percent(c.confirmedQso, c.totalQso)}</strong>
-              <span>{t('scenes.honors.confirmedRate')}</span>
-            </div>
-            <div className="honor-split">
-              <div>
-                <span>{t('scenes.honors.lotwRate')}</span>
-                <strong>{percent(c.lotwQso, c.totalQso)}</strong>
-              </div>
-              <div>
-                <span>{t('scenes.honors.confirmedDxcc')}</span>
-                <strong>{formatInt(lang, c.confirmedDxcc)}</strong>
-              </div>
-              <div>
-                <span>{t('scenes.honors.lotwDxcc')}</span>
-                <strong>{formatInt(lang, c.lotwDxcc)}</strong>
-              </div>
-            </div>
-            <p className="honor-card__note">
-              {t('scenes.honors.confirmLine', {
-                total: formatInt(lang, c.totalQso),
-                confirmed: formatInt(lang, c.confirmedQso),
-                lotw: formatInt(lang, c.lotwQso),
-                card: formatInt(lang, c.cardQso),
-                eqsl: formatInt(lang, c.eqslQso),
-              })}
-            </p>
-          </article>
-        )}
-
-        <article className="card honor-card">
+        <article className="card honor-card honor-card--awards">
           <h3>{t('scenes.honors.awardsTitle')}</h3>
           <ul className="award-progress">
             {awardRows.map((row) => {
@@ -157,117 +123,152 @@ export function RecordsPanel({ honors }: Props) {
           <p className="honor-card__note">{t('scenes.honors.awardDisclaimer')}</p>
         </article>
 
-        {bp.worked > 0 && (
-          <article className="card honor-card">
-            <h3>{t('scenes.honors.bandPointsTitle')}</h3>
-            <div className="honor-pair">
-              <div>
-                <strong>{formatInt(lang, bp.worked)}</strong>
-                <span>{t('scenes.honors.bandPointsLabel')}</span>
+        <div className="honors__cards">
+          {conf && (
+            <article className="card honor-card honor-card--confirm">
+              <h3>{t('scenes.honors.confirmationTitle')}</h3>
+              <div className="honor-rate">
+                <strong>{percent(c.confirmedQso, c.totalQso)}</strong>
+                <span>{t('scenes.honors.confirmedRate')}</span>
               </div>
-              <div>
-                <strong>{formatInt(lang, bp.modeWorked)}</strong>
-                <span>{t('scenes.honors.modePointsLabel')}</span>
-              </div>
-            </div>
-            <div className="honor-bars">
-              {bandsWithData.map((b) => (
-                <div key={b.key} className="honor-bar-row">
-                  <span>{b.key.toUpperCase()}</span>
-                  <i>
-                    <b style={{ width: `${Math.max(3, Math.round((b.worked / bandMax) * 100))}%` }} />
-                  </i>
-                  <em>{formatInt(lang, b.worked)}</em>
+              <div className="honor-split">
+                <div>
+                  <span>{t('scenes.honors.lotwRate')}</span>
+                  <strong>{percent(c.lotwQso, c.totalQso)}</strong>
                 </div>
-              ))}
-            </div>
-            {modesWithData.length > 0 && (
-              <p className="honor-modes">
-                {modesWithData
-                  .map((m) => `${modeLabel(m.key)} ${formatInt(lang, m.worked)}`)
-                  .join(' · ')}
-              </p>
-            )}
-            {conf && (
+                <div>
+                  <span>{t('scenes.honors.confirmedDxcc')}</span>
+                  <strong>{formatInt(lang, c.confirmedDxcc)}</strong>
+                </div>
+                <div>
+                  <span>{t('scenes.honors.lotwDxcc')}</span>
+                  <strong>{formatInt(lang, c.lotwDxcc)}</strong>
+                </div>
+              </div>
               <p className="honor-card__note">
-                {t('scenes.honors.bandPointsConfirmed', {
-                  confirmed: formatInt(lang, bp.confirmed),
-                  lotw: formatInt(lang, bp.lotwConfirmed),
+                {t('scenes.honors.confirmLine', {
+                  total: formatInt(lang, c.totalQso),
+                  confirmed: formatInt(lang, c.confirmedQso),
+                  lotw: formatInt(lang, c.lotwQso),
+                  card: formatInt(lang, c.cardQso),
+                  eqsl: formatInt(lang, c.eqslQso),
                 })}
               </p>
-            )}
-          </article>
-        )}
+            </article>
+          )}
 
-        {hasZones && (
-          <article className="card honor-card">
-            <h3>{t('scenes.honors.zonesTitle')}</h3>
-            <div className="honor-pair">
-              <div>
-                <strong>
-                  {zones.cqZones.length ? `${formatInt(lang, zones.cqZones.length)}/40` : '—'}
-                </strong>
-                <span>{t('scenes.honors.cqZonesLabel')}</span>
+          {bp.worked > 0 && (
+            <article className="card honor-card honor-card--bands">
+              <h3>{t('scenes.honors.bandPointsTitle')}</h3>
+              <div className="honor-pair">
+                <div>
+                  <strong>{formatInt(lang, bp.worked)}</strong>
+                  <span>{t('scenes.honors.bandPointsLabel')}</span>
+                </div>
+                <div>
+                  <strong>{formatInt(lang, bp.modeWorked)}</strong>
+                  <span>{t('scenes.honors.modePointsLabel')}</span>
+                </div>
               </div>
-              <div>
-                <strong>
-                  {zones.ituZones.length ? `${formatInt(lang, zones.ituZones.length)}/90` : '—'}
-                </strong>
-                <span>{t('scenes.honors.ituZonesLabel')}</span>
+              <div className="honor-bars">
+                {bandsWithData.map((b) => (
+                  <div key={b.key} className="honor-bar-row">
+                    <span>{b.key.toUpperCase()}</span>
+                    <i>
+                      <b style={{ width: `${Math.max(3, Math.round((b.worked / bandMax) * 100))}%` }} />
+                    </i>
+                    <em>{formatInt(lang, b.worked)}</em>
+                  </div>
+                ))}
               </div>
-            </div>
-            <div className="zone-chips">
-              {zonesChips.slice(0, 14).map((z) => (
-                <em key={z}>{z}</em>
-              ))}
-              {zonesChips.length > 14 && <em>+{zonesChips.length - 14}</em>}
-            </div>
-          </article>
-        )}
+              {modesWithData.length > 0 && (
+                <p className="honor-modes">
+                  {modesWithData
+                    .map((m) => `${modeLabel(m.key)} ${formatInt(lang, m.worked)}`)
+                    .join(' · ')}
+                </p>
+              )}
+              {conf && (
+                <p className="honor-card__note">
+                  {t('scenes.honors.bandPointsConfirmed', {
+                    confirmed: formatInt(lang, bp.confirmed),
+                    lotw: formatInt(lang, bp.lotwConfirmed),
+                  })}
+                </p>
+              )}
+            </article>
+          )}
 
-        {(hasActivation || hasParks) && (
-          <article className="card honor-card">
-            <h3>{t('scenes.honors.activationsTitle')}</h3>
-            <div className="honor-pair">
-              <div>
-                <strong>{formatInt(lang, act.activationCount)}</strong>
-                <span>{t('scenes.honors.activationsUnit')}</span>
+          {hasZones && (
+            <article className="card honor-card honor-card--zones">
+              <h3>{t('scenes.honors.zonesTitle')}</h3>
+              <div className="honor-pair">
+                <div>
+                  <strong>
+                    {zones.cqZones.length ? `${formatInt(lang, zones.cqZones.length)}/40` : '—'}
+                  </strong>
+                  <span>{t('scenes.honors.cqZonesLabel')}</span>
+                </div>
+                <div>
+                  <strong>
+                    {zones.ituZones.length ? `${formatInt(lang, zones.ituZones.length)}/90` : '—'}
+                  </strong>
+                  <span>{t('scenes.honors.ituZonesLabel')}</span>
+                </div>
               </div>
-              <div>
-                <strong>{formatInt(lang, act.activationGrids.length)}</strong>
-                <span>{t('scenes.honors.activationGrids')}</span>
+              <div className="zone-chips">
+                {zonesChips.slice(0, 14).map((z) => (
+                  <em key={z}>{z}</em>
+                ))}
+                {zonesChips.length > 14 && <em>+{zonesChips.length - 14}</em>}
               </div>
-            </div>
-            {act.portableCalls.length > 0 && (
-              <p className="honor-card__note">
-                {t('scenes.honors.portableCalls', { count: formatInt(lang, act.portableCalls.length) })}{' '}
-                {act.portableCalls
-                  .slice(0, 3)
-                  .map((item) => item.call)
-                  .join(' · ')}
-                {act.portableCalls.length > 3 ? ' …' : ''}
-              </p>
-            )}
-            {act.multiOps.length > 0 && (
-              <p className="honor-card__note">
-                {t('scenes.honors.multiOpCalls', { count: formatInt(lang, act.multiOps.length) })}{' '}
-                {act.multiOps
-                  .slice(0, 3)
-                  .map((item) => item.call)
-                  .join(' · ')}
-                {act.multiOps.length > 3 ? ' …' : ''}
-              </p>
-            )}
-            {hasParks && (
-              <p className="honor-modes">
-                {t('scenes.honors.parksSub', {
-                  worked: formatInt(lang, act.workedParks.length),
-                  activated: formatInt(lang, act.activatedParks.length),
-                })}
-              </p>
-            )}
-          </article>
-        )}
+            </article>
+          )}
+
+          {(hasActivation || hasParks) && (
+            <article className="card honor-card honor-card--activations">
+              <h3>{t('scenes.honors.activationsTitle')}</h3>
+              <div className="honor-pair">
+                <div>
+                  <strong>{formatInt(lang, act.activationCount)}</strong>
+                  <span>{t('scenes.honors.activationsUnit')}</span>
+                </div>
+                <div>
+                  <strong>{formatInt(lang, act.activationGrids.length)}</strong>
+                  <span>{t('scenes.honors.activationGrids')}</span>
+                </div>
+              </div>
+              {act.portableCalls.length > 0 && (
+                <p className="honor-card__note">
+                  {t('scenes.honors.portableCalls', { count: formatInt(lang, act.portableCalls.length) })}{' '}
+                  {act.portableCalls
+                    .slice(0, 3)
+                    .map((item) => item.call)
+                    .join(' · ')}
+                  {act.portableCalls.length > 3 ? ' …' : ''}
+                </p>
+              )}
+              {act.multiOps.length > 0 && (
+                <p className="honor-card__note">
+                  {t('scenes.honors.multiOpCalls', { count: formatInt(lang, act.multiOps.length) })}{' '}
+                  {act.multiOps
+                    .slice(0, 3)
+                    .map((item) => item.call)
+                    .join(' · ')}
+                  {act.multiOps.length > 3 ? ' …' : ''}
+                </p>
+              )}
+              {hasParks && (
+                <p className="honor-modes">
+                  {t('scenes.honors.parksSub', {
+                    worked: formatInt(lang, act.workedParks.length),
+                    activated: formatInt(lang, act.activatedParks.length),
+                  })}
+                </p>
+              )}
+            </article>
+          )}
+        </div>
       </div>
     </section>
   );
