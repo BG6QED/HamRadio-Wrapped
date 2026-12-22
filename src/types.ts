@@ -426,6 +426,8 @@ export interface WrappedData {
   lastQso: NormalizedQSO;
   activeDays: number;
   longestStreak: number;
+  /** Inclusive dates (YYYY-MM-DD) of the longest consecutive-day streak. */
+  longestStreakRange?: { start: string; end: string };
   busiestDay: { date: string; count: number };
   dailyCounts: Array<{ date: string; count: number }>;
   heatmap: HeatmapData;

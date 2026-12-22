@@ -4,7 +4,7 @@ import { drawHeroNumber, drawText, fitSize } from '../draw';
 import { drawChipRow, wrapChips } from '../roadChips';
 import { roadSummary } from '../roadInfo';
 import { tr } from '../../lib/i18n';
-import { formatInt } from '../../lib/format';
+import { formatInt, percentNumber } from '../../lib/format';
 
 export function drawOnTheRoadWide(env: SceneEnv): void {
   const { ctx, p, data, lang, isZh } = env;
@@ -41,7 +41,7 @@ export function drawOnTheRoadWide(env: SceneEnv): void {
   });
   const pillA = easeOutCubic(seg(p, 0.28, 0.46));
   if (pillA > 0) {
-    const pct = data.totalQso > 0 ? Math.round((s.portableQso / data.totalQso) * 100) : 0;
+    const pct = percentNumber(s.portableQso, data.totalQso);
     pill(
       ctx,
       s.heroIsParks

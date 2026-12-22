@@ -3,7 +3,7 @@ import { C, FONT, type SceneEnv, clamp01, easeOutCubic, easeOutQuint, seg } from
 import { drawHeroNumber, drawText, fitSize } from '../draw';
 import { drawPropList } from '../propRows';
 import { tr } from '../../lib/i18n';
-import { formatInt } from '../../lib/format';
+import { formatInt, percentNumber } from '../../lib/format';
 
 export function drawPropModesWide(env: SceneEnv): void {
   const { ctx, p, data, lang, isZh } = env;
@@ -14,7 +14,7 @@ export function drawPropModesWide(env: SceneEnv): void {
   kicker(env, tr(lang, 'scenes.propModes.label'));
 
   const titleEnd = wideTitle(env, tr(lang, 'scenes.propModes.title'), M, 190, 580, { base: isZh ? 62 : 52, max: 70 });
-  const pct = data.totalQso > 0 ? Math.round((data.propModeQsoCount / data.totalQso) * 100) : 0;
+  const pct = percentNumber(data.propModeQsoCount, data.totalQso);
   const bodyEnd = wideBody(
     env,
     tr(lang, 'scenes.propModes.body', { qso: formatInt(lang, data.propModeQsoCount), pct }),

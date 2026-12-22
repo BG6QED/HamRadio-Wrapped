@@ -2,6 +2,7 @@ import { M, gradientFor, kicker, panel, pill, themeOf, wideBackdrop, wideBody, w
 import { C, FONT, type SceneEnv, clamp01, easeOutCubic, seg } from '../core';
 import { drawHeroNumber, drawText, fillRoundRect, fitSize } from '../draw';
 import { drawTasteMatrix, tasteCopy } from '../tasteMatrix';
+import { percentNumber } from '../../lib/format';
 import { tr } from '../../lib/i18n';
 
 export function drawTasteWide(env: SceneEnv): void {
@@ -52,9 +53,9 @@ export function drawTasteWide(env: SceneEnv): void {
       ctx,
       tr(lang, 'scenes.taste.shares', {
         band: m.topBand,
-        bandPct: Math.round(m.topBandShare * 100),
+        bandPct: percentNumber(m.topBandShare, 1),
         mode: m.topMode,
-        modePct: Math.round(m.topModeShare * 100),
+        modePct: percentNumber(m.topModeShare, 1),
       }),
       M,
       subEnd + 12,

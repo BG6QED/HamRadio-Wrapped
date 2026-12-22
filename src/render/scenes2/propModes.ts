@@ -12,7 +12,7 @@ import {
 } from '../draw';
 import { drawPropList, propEntries } from '../propRows';
 import { tr } from '../../lib/i18n';
-import { formatInt } from '../../lib/format';
+import { formatInt, percentNumber } from '../../lib/format';
 
 export function drawPropModes(env: SceneEnv): void {
   const { ctx, W, p, data, lang, isZh } = env;
@@ -27,7 +27,7 @@ export function drawPropModes(env: SceneEnv): void {
     lineHeightRatio: isZh ? 1.24 : 1.12,
   });
 
-  const pct = data.totalQso > 0 ? Math.round((data.propModeQsoCount / data.totalQso) * 100) : 0;
+  const pct = percentNumber(data.propModeQsoCount, data.totalQso);
   const bodyA = easeOutCubic(seg(p, 0.08, 0.24));
   drawParagraph(
     ctx,

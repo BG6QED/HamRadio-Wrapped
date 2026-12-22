@@ -12,6 +12,8 @@ import {
   formatInt,
   formatMonthName,
   formatMonthShort,
+  formatPercentValue,
+  percentNumber,
   periodLabel,
   qsoTimestamp,
   sanitizeFilename,
@@ -709,7 +711,7 @@ export function InsightsPage() {
                         <div className="pref-col__title">{t('insights.bandTitle')}</div>
                         {topBand && filtered.length > 0 && (
                           <p className="panel__insight">
-                            {t('insights.insightTopBand', { name: topBand.name, pct: Math.round((topBand.count / filtered.length) * 100) })}
+                            {t('insights.insightTopBand', { name: topBand.name, pct: percentNumber(topBand.count, filtered.length) })}
                           </p>
                         )}
                         <div className="bar-list">
@@ -733,7 +735,7 @@ export function InsightsPage() {
                           <div className="pref-col__title">{t('insights.modeTitle')}</div>
                           {topMode && filtered.length > 0 && (
                             <p className="panel__insight">
-                              {t('insights.insightTopMode', { name: topMode.name, pct: Math.round((topMode.count / filtered.length) * 100) })}
+                              {t('insights.insightTopMode', { name: topMode.name, pct: percentNumber(topMode.count, filtered.length) })}
                             </p>
                           )}
                           <div className="bar-list">
@@ -871,7 +873,7 @@ export function InsightsPage() {
                     ).map(([key, pct]) => (
                       <div key={key} className="log-health__field">
                         <span>{t(key)}</span>
-                        <strong>{pct}%</strong>
+                        <strong>{formatPercentValue(pct)}</strong>
                         <i>
                           <b style={{ width: `${pct}%` }} />
                         </i>

@@ -29,6 +29,32 @@ export function formatInt(lang: Lang, value: number): string {
   return nf(lang).format(Math.round(value));
 }
 
+/**
+ * Percentage value as text: whole numbers for anything >= 1%, and up to two
+ * *significant* decimals for tiny shares so a rare mode never reads "0%".
+ * e.g. 1171/2001 → "59", 6/563 → "1", 1/563 → "0.18", 0.004% → "<0.01".
+ */
+export function percentNumber(part: number, total: number): string {
+  return percentValueText(total > 0 ? (part / total) * 100 : 0);
+}
+
+/** Same rule as percentNumber, with the `%` suffix. */
+export function formatPercent(part: number, total: number): string {
+  return `${percentNumber(part, total)}%`;
+}
+
+/** Format an already-scaled percentage value (e.g. 98.91 from logHealth). */
+export function formatPercentValue(value: number): string {
+  return `${percentValueText(value)}%`;
+}
+
+function percentValueText(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0';
+  if (value >= 1) return String(Math.round(value));
+  if (value < 0.005) return '<0.01';
+  return value.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+}
+
 export function isoToMs(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number);
   return Date.UTC(y, (m || 1) - 1, d || 1);

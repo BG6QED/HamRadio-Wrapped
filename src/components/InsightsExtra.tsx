@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useT } from '../hooks/useT';
 import { localizeCountry, localizePlace, chinaProvinceForQso } from '../lib/countries';
 import { localizeChinaProvince, type ChinaProvinceCode } from '../lib/china';
-import { formatDate, formatDistance, formatInt, isoToMs, localHour, qsoTimestamp } from '../lib/format';
+import { formatDate, formatDistance, formatInt, isoToMs, localHour, percentNumber, qsoTimestamp } from '../lib/format';
 import { bandSortValue } from '../lib/band';
 import { gridToLatLon, haversineKm } from '../lib/geo';
 import { qsoCalendarDate, type WrappedComputeOptions } from '../lib/stats';
@@ -28,18 +28,26 @@ interface ContactPoint {
   km: number;
 }
 
-function longestStreak(counts: Map<string, number>): number {
+function longestStreak(counts: Map<string, number>): { count: number; start: string; end: string } {
   const days = [...counts.keys()].sort();
   let best = 0;
   let run = 0;
+  let runStart = '';
+  let bestStart = '';
+  let bestEnd = '';
   let previous = Number.NEGATIVE_INFINITY;
   for (const day of days) {
     const n = Math.round(isoToMs(day) / 86_400_000);
     run = n === previous + 1 ? run + 1 : 1;
+    if (run === 1) runStart = day;
     previous = n;
-    if (run > best) best = run;
+    if (run > best) {
+      best = run;
+      bestStart = runStart;
+      bestEnd = day;
+    }
   }
-  return best;
+  return { count: best, start: bestStart, end: bestEnd };
 }
 
 function entityKey(q: NormalizedQSO): string | undefined {
@@ -284,7 +292,17 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
 
   const records = [
     { key: 'recordBusiest', value: derived.busiest ? formatDate(derived.busiest.date, lang, 'monthDay') : '—', sub: derived.busiest ? t('insights.times', { count: formatInt(lang, derived.busiest.count) }) : '—', top: true },
-    { key: 'recordStreak', value: formatInt(lang, derived.streak), sub: t('insights.recordDays', { count: formatInt(lang, derived.streak) }) },
+    {
+      key: 'recordStreak',
+      value: formatInt(lang, derived.streak.count),
+      sub: derived.streak.count > 0
+        ? t('insights.recordStreakRange', {
+            count: formatInt(lang, derived.streak.count),
+            start: formatDate(derived.streak.start, lang, 'compact'),
+            end: formatDate(derived.streak.end, lang, 'compact'),
+          })
+        : t('insights.recordDays', { count: formatInt(lang, 0) }),
+    },
     { key: 'recordNearest', value: derived.nearest ? formatDistance(derived.nearest.km, lang) : '—', sub: derived.nearest ? `${derived.nearest.q.call} · ${localizePlace(derived.nearest.q.country, derived.nearest.q.call, lang) || ''}` : '—' },
     { key: 'recordFirst', value: derived.first ? formatDate(qsoCalendarDate(derived.first, tzOpts), lang, 'monthDay') : '—', sub: derived.first ? `${derived.first.call} · ${derived.first.mode}` : '—' },
     { key: 'recordLast', value: derived.last ? formatDate(qsoCalendarDate(derived.last, tzOpts), lang, 'monthDay') : '—', sub: derived.last ? `${derived.last.call} · ${derived.last.mode}` : '—' },
@@ -496,7 +514,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
                     {t('insights.contestPanelSummary', {
                       contests: formatInt(lang, derived.contestCount),
                       qso: formatInt(lang, derived.contestQsoCount),
-                      pct: qsos.length ? Math.round((derived.contestQsoCount / qsos.length) * 100) : 0,
+                      pct: percentNumber(derived.contestQsoCount, qsos.length),
                     })}
                   </p>
                   <div className="more-chips">

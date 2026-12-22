@@ -13,7 +13,7 @@ import {
 import { drawChipRow, wrapChips } from '../roadChips';
 import { roadSummary } from '../roadInfo';
 import { tr } from '../../lib/i18n';
-import { formatInt } from '../../lib/format';
+import { formatInt, percentNumber } from '../../lib/format';
 
 export function drawOnTheRoad(env: SceneEnv): void {
   const { ctx, W, p, data, lang, isZh } = env;
@@ -63,7 +63,7 @@ export function drawOnTheRoad(env: SceneEnv): void {
     });
     ctx.font = `800 ${heroSize}px ${FONT.display}`;
     const hw = Math.min(ctx.measureText(heroStr).width, 500);
-    const pct = data.totalQso > 0 ? Math.round((s.portableQso / data.totalQso) * 100) : 0;
+    const pct = percentNumber(s.portableQso, data.totalQso);
     drawText(
       ctx,
       s.heroIsParks

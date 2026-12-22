@@ -1,7 +1,7 @@
 import { C, FONT, type SceneEnv, clamp01, easeOutCubic, hexToRgba } from './core';
 import { drawText, fillRoundRect, fitSize } from './draw';
 import { tr } from '../lib/i18n';
-import { formatInt } from '../lib/format';
+import { formatInt, formatPercent } from '../lib/format';
 import { propModeLabel } from '../lib/propModes';
 import type { WrappedData } from '../types';
 
@@ -116,7 +116,7 @@ export function drawPropList(env: SceneEnv, opts: PropListOpts): void {
       color: C.cream,
       align: 'right',
     });
-    drawText(ctx, `${Math.round((e.count / totalTokens) * 100)}%`, opts.x + opts.w, cy + 8, {
+    drawText(ctx, formatPercent(e.count, totalTokens), opts.x + opts.w, cy + 8, {
       size: isZh ? 17 : 14,
       family: FONT.mono,
       weight: 500,

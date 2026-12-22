@@ -52,7 +52,7 @@ export function computeLogHealth(qsos: NormalizedQSO[], now = new Date()): LogHe
     if (seen.has(key)) duplicates++;
     else seen.add(key);
   }
-  const pct = (n: number) => Math.round((n / total) * 100);
+  const pct = (n: number) => Number(((n / total) * 100).toFixed(2));
   const fields = [pct(grid), pct(country), pct(mode), pct(time)];
   const completeness = fields.reduce((a, b) => a + b, 0) / fields.length;
   const penalty =

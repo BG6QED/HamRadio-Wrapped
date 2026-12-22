@@ -6,7 +6,7 @@ import { SITE_HOST } from '../../lib/site';
 import { drawSiteQr } from '../qr';
 import { heatColor } from './heatmap';
 import { localizeCountry } from '../../lib/countries';
-import { distanceParts, formatDate, formatInt, formatMonthShort, formatPeriod } from '../../lib/format';
+import { distanceParts, formatDate, formatInt, formatMonthShort, formatPercent, formatPeriod } from '../../lib/format';
 
 /* ------------------------------------------------------------------ */
 /* 15 · Summary / share card                                            */
@@ -214,9 +214,9 @@ export function drawSummaryDashboard(env: SceneEnv): void {
       ctx.stroke();
     }
     ctx.restore();
-    const pctText = rate >= 0.999 ? '100%' : `${(rate * 100).toFixed(1)}%`;
+    const pctText = formatPercent(rate, 1);
     const pctBase = tall ? 36 : 22;
-    const pctSize = Math.min(pctBase, fitSize(ctx, pctText, rR * 2 - rThick - 20, pctBase, FONT.display, 800, 14));
+    const pctSize = Math.min(pctBase, fitSize(ctx, pctText, rR * 2 - rThick - 20, pctBase, FONT.display, 800, 13));
     const pctY = rcy - pctSize * 0.8;
     drawText(ctx, pctText, rcx, pctY, {
       size: pctSize,
@@ -366,21 +366,20 @@ export function drawSummaryDashboard(env: SceneEnv): void {
   const bTop = mixBox.y + (tall ? 68 : 52);
   const bRow = tall ? 39 : 31;
   const nameCol = tall ? 64 : 50;
-  const countCol = tall ? 62 : 52;
-  const pctCol = tall ? 56 : 48;
+  const countCol = tall ? 52 : 44;
+  const pctCol = tall ? 84 : 74;
   bands.forEach((b, i) => {
     const a = ease(0.12 + i * 0.025, 0.28 + i * 0.025);
     const ry = bTop + i * bRow;
     const midY = ry + bRow / 2;
-    const pct = Math.round((b.count / bandTotal) * 100);
-    const pctStr = `${pct}%`;
+    const pctStr = formatPercent(b.count, bandTotal);
     ctx.save();
     ctx.globalAlpha *= clamp01(a);
     // One line per band: name | bar | count | percent. Count and percentage
     // live in fixed right-hand columns so every row lines up vertically, and
     // the bar gets the full middle track with no label chasing its tail.
     const nameSize = tall ? 19 : 15;
-    const countSize = tall ? 17 : 14.5;
+    const countSize = tall ? 15 : 12.5;
     const pctSize = tall ? 18 : 15.5;
     const barH = tall ? 7 : 6;
     const trackX = bX + nameCol;
@@ -395,12 +394,12 @@ export function drawSummaryDashboard(env: SceneEnv): void {
     drawText(ctx, formatInt(lang, b.count), bX + bW - pctCol, midY - countSize * 0.56, {
       size: countSize,
       family: FONT.mono,
-      weight: 700,
-      color: ink,
+      weight: 600,
+      color: '#64748B',
       align: 'right',
     });
     drawText(ctx, pctStr, bX + bW, midY - pctSize * 0.56, {
-      size: pctSize,
+      size: Math.min(pctSize, fitSize(ctx, pctStr, pctCol, pctSize, FONT.mono, 700, 11)),
       family: FONT.mono,
       weight: 700,
       color: '#334155',
@@ -444,7 +443,7 @@ export function drawSummaryDashboard(env: SceneEnv): void {
       ang += full;
     });
     const topMode = slices[0];
-    const topShare = Math.round((topMode.count / modeTotal) * 100);
+    const topShare = formatPercent(topMode.count, modeTotal);
     ctx.save();
     ctx.globalAlpha *= clamp01(dA);
     drawText(ctx, topMode.name, dcx, dcy - (tall ? 29 : 22), {
@@ -454,7 +453,7 @@ export function drawSummaryDashboard(env: SceneEnv): void {
       color: ink,
       align: 'center',
     });
-    drawText(ctx, `${topShare}%`, dcx, dcy - (tall ? 5 : 4), {
+    drawText(ctx, topShare, dcx, dcy - (tall ? 5 : 4), {
       size: tall ? 27 : 20,
       family: FONT.display,
       weight: 800,
@@ -464,21 +463,21 @@ export function drawSummaryDashboard(env: SceneEnv): void {
     ctx.restore();
 
     const lX = dcx + dR + dThick / 2 + (tall ? 28 : 22);
-    const lW = tall ? 184 : 190;
+    const lW = tall ? 196 : 202;
     const lRow = tall ? 30 : 26;
     const lTop = dcy - (slices.length * lRow) / 2 + (tall ? 1 : 0);
     const nameSize = tall ? 17 : 14.5;
     const shareSize = tall ? 17 : 14.5;
-    const countSize = tall ? 16 : 13.5;
-    const pctColW = tall ? 52 : 42;
-    const cntColW = tall ? 48 : 42;
+    const countSize = tall ? 14 : 12.5;
+    const pctColW = tall ? 80 : 68;
+    const cntColW = tall ? 42 : 38;
     const nameX = lX + (tall ? 20 : 18);
     const nameMaxW = lW - pctColW - cntColW - (tall ? 20 : 18) - 6;
     const cntX = lX + lW - pctColW;
     slices.forEach((s, i) => {
       const a = ease(0.2 + i * 0.03, 0.34 + i * 0.03);
       const ly = lTop + i * lRow;
-      const share = Math.round((s.count / modeTotal) * 100);
+      const share = formatPercent(s.count, modeTotal);
       ctx.save();
       ctx.globalAlpha *= clamp01(a);
       ctx.beginPath();
@@ -492,16 +491,16 @@ export function drawSummaryDashboard(env: SceneEnv): void {
         weight: 700,
         color: ink,
       });
-      // Count fills the gap before the share column, both right-aligned.
+      // Count is a quieter aux value; share stays bold so the two read apart.
       drawText(ctx, formatInt(lang, s.count), cntX, ly + (nameSize - countSize) * 0.6, {
         size: countSize,
         family: FONT.mono,
-        weight: 600,
-        color: ink,
+        weight: 500,
+        color: '#64748B',
         align: 'right',
       });
-      drawText(ctx, `${share}%`, lX + lW, ly, {
-        size: shareSize,
+      drawText(ctx, share, lX + lW, ly, {
+        size: Math.min(shareSize, fitSize(ctx, share, pctColW, shareSize, FONT.mono, 700, 11)),
         family: FONT.mono,
         weight: 700,
         color: '#475569',
@@ -634,7 +633,12 @@ export function drawSummaryDashboard(env: SceneEnv): void {
       value: formatInt(lang, data.longestStreak),
       unit: tr(lang, 'scenes.records.unitDays'),
       call: '',
-      rest: tr(lang, 'scenes.records.longestSub'),
+      rest: data.longestStreakRange
+        ? tr(lang, 'scenes.records.longestRange', {
+            start: formatDate(data.longestStreakRange.start, lang, 'compact'),
+            end: formatDate(data.longestStreakRange.end, lang, 'compact'),
+          })
+        : tr(lang, 'scenes.records.longestSub'),
     },
   ];
   const notes = [

@@ -1,5 +1,5 @@
 import { useT } from '../hooks/useT';
-import { formatInt } from '../lib/format';
+import { formatInt, formatPercent } from '../lib/format';
 import { awardStep } from '../lib/honors';
 import type { AwardProgress, HonorsStats } from '../types';
 
@@ -18,7 +18,7 @@ interface AwardRow {
 }
 
 function percent(n: number, d: number): string {
-  return d > 0 ? `${Math.round((n / d) * 100)}%` : '—';
+  return d > 0 ? formatPercent(n, d) : '—';
 }
 
 export function RecordsPanel({ honors }: Props) {

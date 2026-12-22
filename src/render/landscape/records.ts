@@ -3,7 +3,7 @@ import { C, FONT, type SceneEnv, clamp01, easeOutCubic, seg } from '../core';
 import { drawHairline, drawHeroNumber, drawText, fillRoundRect, fitSize, setFont } from '../draw';
 import { tr } from '../../lib/i18n';
 import { splitBandLabel } from '../../lib/band';
-import { formatDate, formatInt } from '../../lib/format';
+import { formatDate, formatInt, percentNumber } from '../../lib/format';
 
 interface Tile {
   key: string;
@@ -30,7 +30,7 @@ function buildTiles(env: SceneEnv): Tile[] {
       unit: parts.unit,
       sub: tr(lang, 'scenes.records.topBandSub', {
         count: formatInt(lang, data.bestBand.count),
-        pct: Math.round((data.bandMode?.topBandShare ?? 0) * 100),
+        pct: percentNumber(data.bandMode?.topBandShare ?? 0, 1),
       }),
       color: '#F97316',
     });

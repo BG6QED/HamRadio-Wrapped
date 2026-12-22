@@ -679,10 +679,14 @@ export function computeWrapped(
     .map(([mode, count]) => ({ mode, count }))
     .sort((a, b) => b.count - a.count || a.mode.localeCompare(b.mode));
 
-  // Active days & streaks
+  // Active days & streaks. Track the run's start so the winning streak can
+  // report its exact calendar range instead of only a day count.
   const activeDates = [...dayCounts.keys()].sort();
-  let longestStreak = 1;
+  let longestStreak = activeDates.length ? 1 : 0;
   let run = 1;
+  let runStart = activeDates[0] || '';
+  let streakStart = activeDates[0] || '';
+  let streakEnd = activeDates[0] || '';
   let busiestDate = activeDates[0];
   let busiestCount = 0;
   for (let i = 0; i < activeDates.length; i++) {
@@ -690,7 +694,12 @@ export function computeWrapped(
     if (i > 0) {
       const gap = (isoToMs(d) - isoToMs(activeDates[i - 1])) / DAY_MS;
       run = gap === 1 ? run + 1 : 1;
-      longestStreak = Math.max(longestStreak, run);
+      if (run === 1) runStart = d;
+      if (run > longestStreak) {
+        longestStreak = run;
+        streakStart = runStart;
+        streakEnd = d;
+      }
     }
     const c = dayCounts.get(d) || 0;
     if (c > busiestCount) {
@@ -877,6 +886,7 @@ export function computeWrapped(
     lastQso: lastInfo.q,
     activeDays: activeDates.length,
     longestStreak,
+    longestStreakRange: longestStreak > 0 ? { start: streakStart, end: streakEnd } : undefined,
     busiestDay: { date: busiestDate, count: busiestCount },
     dailyCounts: activeDates.map((date) => ({ date, count: dayCounts.get(date) || 0 })),
     heatmap,
