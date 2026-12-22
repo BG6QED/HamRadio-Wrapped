@@ -7,7 +7,12 @@ import { bandSortValue } from '../lib/band';
 import { gridToLatLon, haversineKm } from '../lib/geo';
 import { qsoCalendarDate, type WrappedComputeOptions } from '../lib/stats';
 import { parsePropModes, propModeLabel } from '../lib/propModes';
-import type { GeoPoint, HonorsStats, NormalizedQSO } from '../types';
+import { contestLabel, normalizeContestId } from '../lib/contests';
+import { normalizeSatelliteName } from '../lib/satellites';
+import { computeRarePrefixes } from '../lib/rarePrefixes';
+import type { GeoPoint, HonorsStats, NormalizedQSO, RarePropKind } from '../types';
+
+const RARE_KINDS: RarePropKind[] = ['EME', 'MS', 'AS', 'AUR'];
 
 interface Props {
   qsos: NormalizedQSO[];
@@ -60,9 +65,15 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
     const modes = new Map<string, number>();
     const bandMode = new Map<string, Map<string, number>>();
     const propCounts = new Map<string, number>();
+    const rarePropMap = new Map<RarePropKind, { count: number; calls: Set<string> }>();
     // Hint only: MSK144 contacts with no PROP_MODE. Never counted as propagation.
     let msk144NoProp = 0;
     const entities = new Map<string, { country?: string; province?: ChinaProvinceCode; count: number }>();
+    const contestMap = new Map<string, { count: number; firstDate: string; lastDate: string }>();
+    let contestQsoCount = 0;
+    const satMap = new Map<string, { name: string; count: number }>();
+    const satGrids = new Set<string>();
+    let satQsoCount = 0;
     const daily = new Map<string, number>();
     let first: NormalizedQSO | undefined;
     let last: NormalizedQSO | undefined;
@@ -96,9 +107,40 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       row.set(mode, (row.get(mode) || 0) + 1);
 
       if (q.propMode) {
-        for (const token of parsePropModes(q.propMode)) propCounts.set(token, (propCounts.get(token) || 0) + 1);
+        for (const token of parsePropModes(q.propMode)) {
+          propCounts.set(token, (propCounts.get(token) || 0) + 1);
+          if ((RARE_KINDS as string[]).includes(token)) {
+            const kind = token as RarePropKind;
+            const entry = rarePropMap.get(kind) ?? { count: 0, calls: new Set<string>() };
+            entry.count++;
+            entry.calls.add(q.call);
+            rarePropMap.set(kind, entry);
+          }
+        }
       } else if (/^MSK144$/i.test((q.mode || '').trim())) {
         msk144NoProp++;
+      }
+
+      const contestId = normalizeContestId(q.contestId);
+      if (contestId) {
+        contestQsoCount++;
+        const cur = contestMap.get(contestId);
+        if (cur) {
+          cur.count++;
+          if (date < cur.firstDate) cur.firstDate = date;
+          if (date > cur.lastDate) cur.lastDate = date;
+        } else {
+          contestMap.set(contestId, { count: 1, firstDate: date, lastDate: date });
+        }
+      }
+
+      const sat = normalizeSatelliteName(q.satName);
+      if (sat) {
+        satQsoCount++;
+        const cur = satMap.get(sat.displayName);
+        if (cur) cur.count++;
+        else satMap.set(sat.displayName, { name: sat.displayName, count: 1 });
+        if (q.gridsquare) satGrids.add(q.gridsquare.toUpperCase());
       }
 
       const key = entityKey(q);
@@ -150,6 +192,16 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       .map(([key, info]) => ({ key, country: info.country, province: info.province, count: info.count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 8);
+    const contests = [...contestMap.entries()]
+      .map(([id, info]) => ({ id, count: info.count, firstDate: info.firstDate, lastDate: info.lastDate }))
+      .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+      .slice(0, 6);
+    const satellites = [...satMap.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 6);
+    const rarePropList = RARE_KINDS.filter((kind) => rarePropMap.has(kind)).map((kind) => {
+      const info = rarePropMap.get(kind)!;
+      return { kind, count: info.count, calls: info.calls.size };
+    });
+    const rarePropQsoCount = rarePropList.reduce((sum, r) => sum + r.count, 0);
 
     return {
       hours,
@@ -159,8 +211,18 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       matrix,
       maxCell,
       propList,
+      rarePropList,
+      rarePropQsoCount,
       msk144NoProp,
       entityList,
+      entityTotal: entities.size,
+      contests,
+      contestCount: contestMap.size,
+      contestQsoCount,
+      satellites,
+      satCount: satMap.size,
+      satQsoCount,
+      satGridCount: satGrids.size,
       busiest,
       streak: longestStreak(daily),
       first,
@@ -172,6 +234,8 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       activeDays: daily.size,
     };
   }, [qsos, tzOpts, home]);
+
+  const rarePrefixes = useMemo(() => computeRarePrefixes(qsos), [qsos]);
 
   const career = useMemo(() => {
     const byYear = new Map<string, { qso: number; entities: Set<string> }>();
@@ -208,9 +272,17 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
   const maxCareerQso = Math.max(1, ...career.map((r) => r.qso));
   const maxCareerDxcc = Math.max(1, ...career.map((r) => r.cumulative));
   const maxEntity = Math.max(1, ...derived.entityList.map((e) => e.count));
+  const rareMax = Math.max(1, ...rarePrefixes.worked.map((r) => r.count));
+  const rarePropMax = Math.max(1, ...derived.rarePropList.map((r) => r.count));
   const weekdayLabels = t('insights.weekdays').split(',');
 
   const qsoDateTime = (q: NormalizedQSO): string => {
+    if (tzOpts.tzMode === 'local') {
+      const d = new Date(qsoTimestamp(q));
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      return `${formatDate(date, lang, 'compact')} ${time} ${t('player.tzLocal')}`;
+    }
     const time = (q.timeOn || '000000').padStart(6, '0');
     return `${formatDate(q.qsoDate, lang, 'compact')} ${time.slice(0, 2)}:${time.slice(2, 4)} UTC`;
   };
@@ -233,7 +305,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
         <div className="panel mini-panel">
           <div className="panel__head panel__head--compact">
             <h3 className="panel__title panel__title--sm">{t('insights.bandModeTitle')}</h3>
-            <span className="count-pill">{t('insights.bandModeHint')}</span>
+            <span className="panel__note">{t('insights.bandModeHint')}</span>
           </div>
           {derived.topBands.length > 0 && derived.topModes.length > 0 ? (
             <div
@@ -304,11 +376,14 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       </section>
 
       {/* ---------- Hour and weekday rhythm ---------- */}
-      <section className="insights-analytics insights-extra__row insights-extra__row--time">
+      <section className="insights-analytics insights-extra__row insights-extra__row--time" id="insights-rhythm">
         <div className="panel mini-panel">
           <div className="panel__head panel__head--compact">
             <h3 className="panel__title panel__title--sm">{t('insights.hourTitle')}</h3>
-            <span className="count-pill">{t('insights.hourHint')}</span>
+            <span className="panel__note">
+              {t('insights.insightPeakHour', { hour: String(peakHour).padStart(2, '0'), count: formatInt(lang, maxHour) })} ·{' '}
+              {tzOpts.tzMode === 'local' ? t('player.tzLocal') : 'UTC'}
+            </span>
           </div>
           <div className="month-bars month-bars--hours" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))', height: 132 }}>
             {derived.hours.map((count, hour) => (
@@ -351,10 +426,10 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
       </section>
 
       {/* ---------- Records ---------- */}
-      <section className="panel friends-card">
+      <section className="panel friends-card" id="insights-records">
         <div className="panel__head panel__head--compact">
           <h3 className="panel__title panel__title--sm">{t('insights.recordTitle')}</h3>
-          <span className="count-pill">{String(year)} · {formatInt(lang, derived.activeDays)}</span>
+          <span className="count-pill">{t('insights.activeDays', { count: formatInt(lang, derived.activeDays) })}</span>
         </div>
         <div className="record-grid">
           {records.map((r) => (
@@ -419,12 +494,151 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
         )}
       </section>
 
+      {/* ---------- More existing data: contests, satellites, rare prefixes, rare propagation ---------- */}
+      {(derived.contests.length > 0 || derived.satellites.length > 0 || rarePrefixes.worked.length > 0 || derived.rarePropList.length > 0) && (
+        <section className="insights-analytics insights-extra__row insights-extra__row--more" id="insights-more">
+          {derived.contests.length > 0 && (
+            <div className="panel mini-panel">
+              <div className="panel__head panel__head--compact">
+                <h3 className="panel__title panel__title--sm">{t('insights.contestPanelTitle')}</h3>
+                <span className="count-pill">{formatInt(lang, derived.contestCount)}</span>
+              </div>
+              <p className="panel__note">
+                {t('insights.contestPanelSummary', {
+                  contests: formatInt(lang, derived.contestCount),
+                  qso: formatInt(lang, derived.contestQsoCount),
+                  pct: qsos.length ? Math.round((derived.contestQsoCount / qsos.length) * 100) : 0,
+                })}
+              </p>
+              <div className="bar-list">
+                {derived.contests.map((c) => (
+                  <div
+                    key={c.id}
+                    className="bar-row bar-row--wide"
+                    title={`${contestLabel(c.id, lang)} · ${formatInt(lang, c.count)} · ${formatDate(c.firstDate, lang, 'compact')} – ${formatDate(c.lastDate, lang, 'compact')}`}
+                  >
+                    <span className="bar-row__name">{contestLabel(c.id, lang)}</span>
+                    <span className="bar-row__track">
+                      <span
+                        className="bar-row__fill bar-row__fill--amber"
+                        style={{ width: `${Math.max(4, (c.count / derived.contests[0].count) * 100)}%` }}
+                      />
+                    </span>
+                    <span className="bar-row__count">{formatInt(lang, c.count)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {derived.satellites.length > 0 && (
+            <div className="panel mini-panel">
+              <div className="panel__head panel__head--compact">
+                <h3 className="panel__title panel__title--sm">{t('insights.satPanelTitle')}</h3>
+                <span className="count-pill">{formatInt(lang, derived.satCount)}</span>
+              </div>
+              <p className="panel__note">
+                {t('insights.satPanelSummary', {
+                  qso: formatInt(lang, derived.satQsoCount),
+                  sats: formatInt(lang, derived.satCount),
+                })}
+                {derived.satGridCount > 0 ? ` · ${t('insights.satPanelGrids', { count: formatInt(lang, derived.satGridCount) })}` : ''}
+              </p>
+              <div className="bar-list">
+                {derived.satellites.map((s) => (
+                  <div key={s.name} className="bar-row bar-row--wide" title={`${s.name} · ${formatInt(lang, s.count)}`}>
+                    <span className="bar-row__name">{s.name}</span>
+                    <span className="bar-row__track">
+                      <span
+                        className="bar-row__fill bar-row__fill--cyan"
+                        style={{ width: `${Math.max(4, (s.count / derived.satellites[0].count) * 100)}%` }}
+                      />
+                    </span>
+                    <span className="bar-row__count">{formatInt(lang, s.count)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {rarePrefixes.worked.length > 0 && (
+            <div className="panel mini-panel">
+              <div className="panel__head panel__head--compact">
+                <h3 className="panel__title panel__title--sm">{t('insights.rarePanelTitle')}</h3>
+                <span className="count-pill">{formatInt(lang, rarePrefixes.worked.length)}</span>
+              </div>
+              <p className="panel__note">
+                {t('insights.rarePanelSummary', {
+                  count: formatInt(lang, rarePrefixes.worked.length),
+                  qso: formatInt(lang, rarePrefixes.qsoCount),
+                })}
+              </p>
+              <div className="bar-list">
+                {rarePrefixes.worked.slice(0, 6).map((r) => {
+                  const place = localizeCountry(r.entityEn, lang) || r.entityEn;
+                  return (
+                    <div
+                      key={r.prefix}
+                      className="bar-row bar-row--wide"
+                      title={`${t('scenes.rarePrefixes.rankLabel', { rank: r.rank })} · ${r.prefix} · ${place} · ${formatInt(lang, r.count)}`}
+                    >
+                      <span className="bar-row__name">{r.prefix} · {place}</span>
+                      <span className="bar-row__track">
+                        <span
+                          className="bar-row__fill bar-row__fill--amber"
+                          style={{ width: `${Math.max(4, (r.count / rareMax) * 100)}%` }}
+                        />
+                      </span>
+                      <span className="bar-row__count">{formatInt(lang, r.count)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {derived.rarePropList.length > 0 && (
+            <div className="panel mini-panel">
+              <div className="panel__head panel__head--compact">
+                <h3 className="panel__title panel__title--sm">{t('insights.rarePropPanelTitle')}</h3>
+                <span className="count-pill">{formatInt(lang, derived.rarePropList.length)}</span>
+              </div>
+              <p className="panel__note">
+                {t('insights.rarePropPanelSummary', {
+                  kinds: formatInt(lang, derived.rarePropList.length),
+                  qso: formatInt(lang, derived.rarePropQsoCount),
+                })}
+              </p>
+              <div className="bar-list">
+                {derived.rarePropList.map((r) => (
+                  <div key={r.kind} className="bar-row bar-row--wide" title={`${propName(r.kind, t)} · ${t('insights.rarePropCalls', { count: formatInt(lang, r.calls) })}`}>
+                    <span className="bar-row__name">{propName(r.kind, t)}</span>
+                    <span className="bar-row__track">
+                      <span
+                        className="bar-row__fill bar-row__fill--cyan"
+                        style={{ width: `${Math.max(4, (r.count / rarePropMax) * 100)}%` }}
+                      />
+                    </span>
+                    <span className="bar-row__count">{formatInt(lang, r.count)}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="panel__note">
+                {derived.rarePropList
+                  .map((r) => `${propName(r.kind, t)} · ${t('insights.rarePropCalls', { count: formatInt(lang, r.calls) })}`)
+                  .join(' / ')}
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* ---------- DXCC entities and road ---------- */}
-      <section className="insights-analytics insights-extra__row insights-extra__row--places">
+      <section className="insights-analytics insights-extra__row insights-extra__row--places" id="insights-places">
         <div className="panel mini-panel">
           <div className="panel__head panel__head--compact">
             <h3 className="panel__title panel__title--sm">{t('insights.entityTitle')}</h3>
-            <span className="count-pill">{formatInt(lang, derived.entityList.length)}</span>
+            <span className="count-pill">{formatInt(lang, derived.entityTotal)}</span>
           </div>
           {derived.entityList.length > 0 ? (
             <div className="bar-list">
@@ -515,7 +729,7 @@ export function InsightsExtra({ qsos, allQsos, year, tzOpts, honors, home }: Pro
         <section className="panel friends-card">
           <div className="panel__head panel__head--compact">
             <h3 className="panel__title panel__title--sm">{t('insights.careerTitle')}</h3>
-            <span className="count-pill">{t('insights.careerHint')}</span>
+            <span className="panel__note">{t('insights.careerHint')}</span>
           </div>
           <div className="career-chart">
             {career.map((row) => (

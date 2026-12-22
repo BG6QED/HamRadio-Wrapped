@@ -89,7 +89,7 @@ export function RecordsPanel({ honors }: Props) {
   const hasParks = act.activatedParks.length > 0 || act.workedParks.length > 0;
 
   return (
-    <section className="honors" aria-label={t('scenes.honors.label')}>
+    <section className="honors" id="insights-awards" aria-label={t('scenes.honors.label')}>
       <div className="honors__head">
         <div>
           <div className="section-label">{t('scenes.honors.label')}</div>

@@ -13,10 +13,12 @@ import {
   formatMonthName,
   formatMonthShort,
   periodLabel,
+  qsoTimestamp,
   sanitizeFilename,
   slugCall,
 } from '../lib/format';
 import { localizePlace } from '../lib/countries';
+import { computeLogHealth } from '../lib/logHealth';
 import { gridToLatLon } from '../lib/geo';
 import { downloadBlob } from '../lib/download';
 import { blobToDataUrl, isWeChatBrowser } from '../lib/wechat';
@@ -44,6 +46,7 @@ export function InsightsPage() {
   const years = useAppStore((s) => s.years);
   const data = useAppStore((s) => s.data);
   const displayTz = useAppStore((s) => s.displayTz);
+  const setDisplayTz = useAppStore((s) => s.setDisplayTz);
   const localYearBucket = useAppStore((s) => s.localYearBucket);
   const setLang = useAppStore((s) => s.setLang);
   const navigate = useAppStore((s) => s.navigate);
@@ -63,6 +66,20 @@ export function InsightsPage() {
     [displayTz, localYearBucket],
   );
   const hasLog = allQsos.length > 0;
+  const health = useMemo(() => computeLogHealth(allQsos), [allQsos]);
+  const healthTone = health.score >= 90 ? 'good' : health.score >= 75 ? 'fair' : 'low';
+  const healthStatus = t(
+    healthTone === 'good' ? 'insights.healthGood' : healthTone === 'fair' ? 'insights.healthFair' : 'insights.healthLow',
+  );
+  const healthNotes: Array<{ key: string; text: string; warn?: boolean }> = [];
+  if (health.duplicates > 0) {
+    healthNotes.push({ key: 'dup', text: t('insights.healthDuplicates', { count: formatInt(lang, health.duplicates) }), warn: true });
+  }
+  if (health.futureDates > 0) {
+    healthNotes.push({ key: 'future', text: t('insights.healthFuture', { count: formatInt(lang, health.futureDates) }), warn: true });
+  }
+  if (!healthNotes.length) healthNotes.push({ key: 'ok', text: t('insights.healthAllGood') });
+  if (!health.hasConfirmation) healthNotes.push({ key: 'conf', text: t('insights.healthNoConf') });
 
   // Keep the local year filter valid when a different log is loaded.
   useEffect(() => {
@@ -281,6 +298,30 @@ export function InsightsPage() {
   const maxBand = Math.max(1, ...topBands.map((b) => b.count));
   const maxMode = Math.max(1, ...topModes.map((m) => m.count));
   const heat = derived.heatmap;
+  const topBand = derived.bandStats[0];
+  const topMode = derived.modeStats[0];
+  const navItems = [
+    ['insights-overview', 'insights.navOverview'],
+    ['insights-calendar', 'insights.navCalendar'],
+    ['insights-bands', 'insights.navBands'],
+    ['insights-rhythm', 'insights.navRhythm'],
+    ['insights-records', 'insights.navRecords'],
+    ['insights-more', 'insights.navMore'],
+    ['insights-places', 'insights.navPlaces'],
+    ['insights-awards', 'insights.navAwards'],
+    ['insights-friends', 'insights.navFriends'],
+  ] as const;
+  const jumpTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const dayTime = (q: NormalizedQSO): string => {
+    if (displayTz === 'local') {
+      const d = new Date(qsoTimestamp(q));
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    if (!q.timeOn || q.timeOn === '000000') return '--:--';
+    return `${q.timeOn.slice(0, 2)}:${q.timeOn.slice(2, 4)}`;
+  };
 
   return (
     <div className="insights">
@@ -410,6 +451,27 @@ export function InsightsPage() {
                   ]}
                 />
               </label>
+              <div className="field field--tight insights-tz-field">
+                <span className="field__label">{t('player.timezone')}</span>
+                <div className="seg-mini" role="group" aria-label={t('player.timezone')}>
+                  <button
+                    type="button"
+                    className={displayTz === 'utc' ? 'is-active' : ''}
+                    aria-pressed={displayTz === 'utc'}
+                    onClick={() => void setDisplayTz('utc')}
+                  >
+                    {t('player.tzUtc')}
+                  </button>
+                  <button
+                    type="button"
+                    className={displayTz === 'local' ? 'is-active' : ''}
+                    aria-pressed={displayTz === 'local'}
+                    onClick={() => void setDisplayTz('local')}
+                  >
+                    {t('player.tzLocal')}
+                  </button>
+                </div>
+              </div>
               <div className="insights-filters__meta">
                 <span className="pill pill--soft">
                   {t('insights.activeWindow')}: {activeWindowLabel}
@@ -437,8 +499,16 @@ export function InsightsPage() {
               </section>
             ) : (
               <>
+                <nav className="insights-subnav" aria-label={t('insights.title')}>
+                  {navItems.map(([id, key]) => (
+                    <button key={id} type="button" onClick={() => jumpTo(id)}>
+                      {t(key)}
+                    </button>
+                  ))}
+                </nav>
+
                 {/* ---------- Summary ---------- */}
-                <section className="insights-stats">
+                <section className="insights-stats" id="insights-overview">
                   <div className="stat-card">
                     <span className="stat-card__value">{formatInt(lang, filtered.length)}</span>
                     <span className="stat-card__label">{t('insights.summaryQso')}</span>
@@ -457,8 +527,44 @@ export function InsightsPage() {
                   </div>
                 </section>
 
+                <section className="panel log-health" aria-label={t('insights.healthTitle')}>
+                  <div className="log-health__summary">
+                    <div className="section-label">{t('insights.healthTitle')}</div>
+                    <div className="log-health__score-row">
+                      <strong>{t('insights.healthScore', { score: health.score })}</strong>
+                      <span className={`log-health__badge is-${healthTone}`}>{healthStatus}</span>
+                    </div>
+                    <span className="panel__note">{t('insights.healthCount', { count: formatInt(lang, health.total) })}</span>
+                  </div>
+                  <div className="log-health__fields">
+                    {(
+                      [
+                        ['insights.healthGrid', health.grid],
+                        ['insights.healthCountry', health.country],
+                        ['insights.healthMode', health.mode],
+                        ['insights.healthTime', health.time],
+                      ] as const
+                    ).map(([key, pct]) => (
+                      <div key={key} className="log-health__field">
+                        <span>{t(key)}</span>
+                        <strong>{pct}%</strong>
+                        <i>
+                          <b style={{ width: `${pct}%` }} />
+                        </i>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="log-health__notes">
+                    {healthNotes.map((note) => (
+                      <span key={note.key} className={note.warn ? 'is-warn' : ''}>
+                        {note.text}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+
                 {/* ---------- Heatmap + selected day ---------- */}
-                <section className="insights-grid">
+                <section className="insights-grid" id="insights-calendar">
                   <div className="panel heat-card">
                     <div className="panel__head">
                       <div>
@@ -557,7 +663,10 @@ export function InsightsPage() {
                   </div>
 
                   <aside className="panel day-card" aria-live="polite">
-                    <div className="section-label">{t('insights.selectedDay')}</div>
+                    <div className="day-card__top">
+                      <div className="section-label">{t('insights.selectedDay')}</div>
+                      <span className="panel__note">{displayTz === 'local' ? t('player.tzLocal') : 'UTC'}</span>
+                    </div>
                     {selected ? (
                       <>
                         <div className="day-card__date">{formatDate(selected, lang, 'long')}</div>
@@ -571,10 +680,10 @@ export function InsightsPage() {
                             <ul className="day-list">
                               {selectedQsos.slice(0, MAX_DAY_ITEMS).map((q) => {
                                 const country = localizePlace(q.country, q.call, lang);
-                                const time = q.timeOn && q.timeOn !== '000000' ? `${q.timeOn.slice(0, 2)}:${q.timeOn.slice(2, 4)}` : null;
+                                const time = dayTime(q);
                                 return (
                                   <li key={q.id} className="day-row">
-                                    <span className="day-row__time">{time ?? '--:--'}</span>
+                                    <span className="day-row__time">{time}</span>
                                     <span className="day-row__call">{q.call}</span>
                                     <span className="day-row__country">{country || t('common.unknownPlace')}</span>
                                     <span className="day-row__tags">
@@ -608,12 +717,17 @@ export function InsightsPage() {
                 </section>
 
                 {/* ---------- Analytics ---------- */}
-                <section className="insights-analytics">
+                <section className="insights-analytics" id="insights-bands">
                   <div className="panel mini-panel">
                     <div className="panel__head panel__head--compact">
                       <h3 className="panel__title panel__title--sm">{t('insights.bandTitle')}</h3>
-                      <span className="count-pill">{t('insights.bandCount', { count: derived.bandStats.length })}</span>
+                      <span className="panel__note">{t('insights.bandCount', { count: derived.bandStats.length })}</span>
                     </div>
+                    {topBand && filtered.length > 0 && (
+                      <p className="panel__insight">
+                        {t('insights.insightTopBand', { name: topBand.name, pct: Math.round((topBand.count / filtered.length) * 100) })}
+                      </p>
+                    )}
                     <div className="bar-list">
                       {topBands.map((b) => (
                         <div key={b.name} className="bar-row" title={`${b.name} · ${t('insights.times', { count: b.count })}`}>
@@ -633,8 +747,13 @@ export function InsightsPage() {
                   <div className="panel mini-panel">
                     <div className="panel__head panel__head--compact">
                       <h3 className="panel__title panel__title--sm">{t('insights.modeTitle')}</h3>
-                      <span className="count-pill">{t('insights.modeCount', { count: derived.modeStats.length })}</span>
+                      <span className="panel__note">{t('insights.modeCount', { count: derived.modeStats.length })}</span>
                     </div>
+                    {topMode && filtered.length > 0 && (
+                      <p className="panel__insight">
+                        {t('insights.insightTopMode', { name: topMode.name, pct: Math.round((topMode.count / filtered.length) * 100) })}
+                      </p>
+                    )}
                     <div className="bar-list">
                       {topModes.map((m) => (
                         <div key={m.name} className="bar-row" title={`${m.name} · ${t('insights.times', { count: m.count })}`}>
@@ -654,7 +773,7 @@ export function InsightsPage() {
                   <div className="panel mini-panel">
                     <div className="panel__head panel__head--compact">
                       <h3 className="panel__title panel__title--sm">{t('insights.monthTitle')}</h3>
-                      <span className="count-pill">
+                      <span className="panel__note">
                         {t('insights.peakMonthValue', {
                           month: formatMonthName(lang, peakMonth),
                           count: formatInt(lang, derived.months[peakMonth]),
@@ -696,7 +815,7 @@ export function InsightsPage() {
                 <RecordsPanel honors={filteredHonors} />
 
                 {/* ---------- Top friends ---------- */}
-                <section className="panel friends-card">
+                <section className="panel friends-card" id="insights-friends">
                   <div className="panel__head panel__head--compact">
                     <h3 className="panel__title panel__title--sm">{t('insights.topFriendsTitle')}</h3>
                     <span className="count-pill">{formatInt(lang, derived.calls.size)}</span>

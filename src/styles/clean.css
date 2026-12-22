@@ -2544,6 +2544,168 @@ body {
   font-size: 12px;
   line-height: 1.65;
 }
+.panel__note {
+  margin: 0;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.panel__head + .panel__note {
+  margin: 4px 0 10px;
+}
+.bar-list + .panel__note {
+  margin-top: 8px;
+}
+.panel__insight {
+  margin: 8px 0 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.insights-subnav {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  padding: 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  scrollbar-width: none;
+}
+.insights-subnav::-webkit-scrollbar {
+  display: none;
+}
+.insights-subnav button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.insights-subnav button:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.insights [id] {
+  scroll-margin-top: 70px;
+}
+.log-health {
+  display: grid;
+  grid-template-columns: minmax(160px, 0.85fr) minmax(0, 1.8fr) minmax(160px, 1fr);
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 14px 18px;
+}
+.log-health__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.log-health__score-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.log-health__score-row strong {
+  color: #0f172a;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.log-health__badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #166534;
+  background: #dcfce7;
+}
+.log-health__badge.is-fair {
+  color: #92400e;
+  background: #fef3c7;
+}
+.log-health__badge.is-low {
+  color: #991b1b;
+  background: #fee2e2;
+}
+.log-health__fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.log-health__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  font-size: 10.5px;
+  color: #64748b;
+}
+.log-health__field strong {
+  font-size: 13px;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+.log-health__field i {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.log-health__field b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #10b981;
+}
+.log-health__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.4;
+}
+.log-health__notes .is-warn {
+  color: #b45309;
+  font-weight: 600;
+}
+.day-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.insights-tz-field .seg-mini {
+  height: 34px;
+}
 .count-pill {
   display: inline-block;
   padding: 3px 9px;
@@ -2984,6 +3146,9 @@ body {
 .insights-extra__row--places {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+.insights-extra__row--more {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .matrix-grid {
   display: grid;
   gap: 4px;
@@ -3250,8 +3415,13 @@ body {
 @media (max-width: 900px) {
   .insights-extra__row--matrix,
   .insights-extra__row--time,
-  .insights-extra__row--places {
+  .insights-extra__row--places,
+  .insights-extra__row--more {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .log-health {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
   }
 }
 
@@ -3536,6 +3706,12 @@ body {
   }
   .insights-filters {
     padding: 12px;
+  }
+  .log-health__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .insights-subnav {
+    top: 4px;
   }
   .insights-analytics {
     grid-template-columns: minmax(0, 1fr);
