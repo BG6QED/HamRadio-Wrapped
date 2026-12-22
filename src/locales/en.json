@@ -751,7 +751,9 @@
       "heroLabel": "{{date}} · busiest day of the year",
       "dailyAvg": "Daily average",
       "dailyAvgUnit": "QSOs / active day",
-      "dailyAvgSub": "{{total}} QSOs ÷ {{days}} active days"
+      "dailyAvgSub": "{{total}} QSOs ÷ {{days}} active days",
+      "peakHour": "Peak hour",
+      "peakHourSub": "{{count}} QSOs in this hour"
     },
     "bookends": {
       "label": "First & Last",
@@ -773,6 +775,7 @@
       "body": "Starting from your grid, {{count}} places lit up.\nEvery arc is a real contact.",
       "you": "You are here",
       "regions": "Places lit",
+      "contacts": "Total QSOs",
       "farthest": "Farthest",
       "legend": "{{count}} places · {{arcs}} arcs",
       "arcNote": "Every arc is one contact across a border"

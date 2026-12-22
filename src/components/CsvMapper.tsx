@@ -10,7 +10,7 @@ import {
   type CsvMapping,
   type CsvTable,
 } from '../lib/csv';
-import { LogParseError } from '../lib/parsers';
+import { LogParseError, parseErrorKey } from '../lib/parsers';
 import { Icon } from './icons';
 import { Select } from './Select';
 
@@ -71,7 +71,7 @@ export function CsvMapper({ table, fileName, onClose }: Props) {
       navigate('wrapped');
       onClose();
     } catch (err) {
-      if (err instanceof LogParseError) setError(t(err.code, err.params || {}));
+      if (err instanceof LogParseError) setError(t(parseErrorKey(err.code), err.params || {}));
       else setError(t('csv.parseFailed', { reason: err instanceof Error ? err.message : String(err) }));
     }
   };

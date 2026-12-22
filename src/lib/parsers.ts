@@ -7,6 +7,11 @@ import { dxccEntity, dxccEntityByName, dxccZoneDefaults, inferDxccFromCall } fro
 import { normalizeGrid } from './geo';
 import { normalizeDateString, normalizeTimeString, parseBoolean } from './format';
 
+/** Locale key for a parser error code (`csvEmpty` → `errors.csvEmpty`). */
+export function parseErrorKey(code: string): string {
+  return code.startsWith('errors.') ? code : `errors.${code}`;
+}
+
 export class LogParseError extends Error {
   code: string;
   params?: Record<string, unknown>;

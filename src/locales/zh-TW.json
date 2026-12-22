@@ -751,7 +751,9 @@
       "heroLabel": "{{date}} · 全年最熱鬧的一天",
       "dailyAvg": "日均通聯",
       "dailyAvgUnit": "次 / 活躍日",
-      "dailyAvgSub": "{{total}} 次 ÷ {{days}} 個活躍日"
+      "dailyAvgSub": "{{total}} 次 ÷ {{days}} 個活躍日",
+      "peakHour": "最常通聯時段",
+      "peakHourSub": "{{count}} 次通聯落在這一小時"
     },
     "bookends": {
       "label": "第一聲與最後一聲",
@@ -773,6 +775,7 @@
       "body": "從你的網格出發，點亮了 {{count}} 個地區。\n每一條弧線，都是一次真實的通聯。",
       "you": "你在這裡",
       "regions": "點亮地區",
+      "contacts": "通聯總數",
       "farthest": "最遠通聯",
       "legend": "{{count}} 個地區 · {{arcs}} 條弧線",
       "arcNote": "每一條弧線，都是一次跨越國界的通聯"

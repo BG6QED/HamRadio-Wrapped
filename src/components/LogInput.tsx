@@ -3,7 +3,7 @@ import { useT } from '../hooks/useT';
 import { useAppStore } from '../store/appStore';
 import { ingestLogFilesAsync } from '../lib/workerClient';
 import { formatInt } from '../lib/format';
-import { LogParseError } from '../lib/parsers';
+import { LogParseError, parseErrorKey } from '../lib/parsers';
 import {
   WavelogError,
   clearWavelogSession,
@@ -73,7 +73,7 @@ export function LogInput({ onCsv, onDone }: Props) {
   const [lotwProgress, setLotwProgress] = useState('');
 
   const describeError = (err: unknown): string => {
-    if (err instanceof LogParseError) return t(err.code, err.params || {});
+    if (err instanceof LogParseError) return t(parseErrorKey(err.code), err.params || {});
     if (err instanceof WavelogError) {
       switch (err.code) {
         case 'auth':
@@ -156,7 +156,7 @@ export function LogInput({ onCsv, onDone }: Props) {
       onDone?.();
     } catch (err) {
       if (err instanceof LogParseError) {
-        notify('error', err.code, err.params || {});
+        notify('error', parseErrorKey(err.code), err.params || {});
       } else {
         notify('error', 'errors.readFailed', { detail: err instanceof Error ? err.message : String(err) });
       }

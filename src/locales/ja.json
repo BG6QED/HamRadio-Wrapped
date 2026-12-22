@@ -751,7 +751,9 @@
       "heroLabel": "{{date}} · 年間で最も賑わった日",
       "dailyAvg": "1日あたりの交信",
       "dailyAvgUnit": "回 / アクティブ日",
-      "dailyAvgSub": "{{total}} 回 ÷ {{days}} アクティブ日"
+      "dailyAvgSub": "{{total}} 回 ÷ {{days}} アクティブ日",
+      "peakHour": "最も多い時間帯",
+      "peakHourSub": "この時間に {{count}} 回の交信"
     },
     "bookends": {
       "label": "最初のひと声と最後のひと声",
@@ -773,6 +775,7 @@
       "body": "あなたのグリッドから {{count}} の地域を照らしました。\nどの弧も、本物の交信です。",
       "you": "あなたはここ",
       "regions": "照らした地域",
+      "contacts": "交信合計",
       "farthest": "最遠交信",
       "legend": "{{count}} 地域 · {{arcs}} 本の弧",
       "arcNote": "どの弧も、国境を越えた1回の交信"
